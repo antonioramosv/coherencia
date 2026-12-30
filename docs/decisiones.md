@@ -18,3 +18,16 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 12 | 2026-12-30 | Antes del desempate por identificador, se busca que todos reciban una proporción parecida de bienes y dinero. | Evita que todo lo que da igual vaya a la misma persona, y se acerca a la igualdad de lotes del art. 1061 CC. |
 | 13 | 2026-12-30 | Un bien compartido entre varias herencias solo puede ir a quien hereda en todas ellas. | Si no, alguien recibiría parte de una herencia que no le corresponde. |
 | 14 | 2026-12-30 | Si se agota el cálculo sin encontrar un reparto, el resultado es `no_concluyente`. | No se puede afirmar que no existe solución sin haberlo demostrado. |
+
+## Pantallas del heredero
+
+Con prefijo propio para no chocar con la numeración de otros hitos. Son del diseño: falta aplicarlas en el servidor.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| UI-1 | 2026-12-31 | Las preferencias se rellenan en tres pasos: bienes, dinero y revisar. | Una sola cosa cada vez, pensando en el móvil y en personas mayores. |
+| UI-2 | 2026-12-31 | Un bien sin marcar cuenta como «Me da igual», y la revisión lo indica. | No obliga a contestar todo, y evita dar por respondido algo que no se ha visto. |
+| UI-3 | 2026-12-31 | El motivo es reservado salvo que la persona marque compartirlo. | Es la opción más privada. |
+| UI-4 | 2026-12-31 | El motivo de un rechazo solo lo lee quien coordina. **Pendiente de Antonio.** | La especificación no dice quién lo ve. Es la opción más privada. |
+| UI-5 | 2026-12-31 | En la aceptación se ve cuántas personas han respondido, no quiénes ni qué. | Evita la presión sobre quien falta. Con dos personas, se deduce igualmente quién ha respondido. |
+| UI-6 | 2026-12-31 | Con dos personas no se muestra el mínimo del grupo. | Revelaría la satisfacción de la otra (punto 5 de `plan-hito-1.md`). |

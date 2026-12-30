@@ -1,0 +1,104 @@
+/**
+ * Lo que necesita ver cada pantalla. No son las entidades de la base de datos:
+ * quien integre las pantallas convierte la respuesta de la API a estos tipos.
+ * Los importes son céntimos enteros y las fechas, ISO 8601.
+ */
+export type Centimos = number;
+
+export type Fase = 'inventario' | 'preferencias' | 'propuesta' | 'reclamaciones' | 'aceptacion';
+
+export interface Proceso {
+  nombre: string;
+  coordina: string;
+  /** Conflicto de interés: se muestra a todos. */
+  coordinaYHereda: boolean;
+  /** Último día de la fase. */
+  hasta?: string;
+}
+
+export type Categoria = 'inmueble' | 'vehiculo' | 'dinero' | 'inversion' | 'joya' | 'mueble' | 'arte' | 'recuerdo' | 'otro';
+export type OrigenValor = 'tasacion' | 'valor_referencia' | 'estimacion_acordada' | 'estimacion_coordinador';
+
+export interface Foto {
+  url: string;
+  alt: string;
+}
+
+/** Lo mínimo para dibujar un bien en cualquier pantalla. */
+export interface BienBreve {
+  id: string;
+  nombre: string;
+  categoria: Categoria;
+  /** Valor neto, sin las cargas del bien. */
+  valorCent: Centimos;
+  foto?: Foto;
+}
+
+export interface Bien extends BienBreve {
+  descripcion?: string;
+  origenValor: OrigenValor;
+  fechaValor: string;
+  /** Solo con varias herencias. */
+  herencia?: string;
+  datos?: { etiqueta: string; valor: string }[];
+  fuenteDatos?: string;
+  condiciones?: { texto: string; clausula: string; introducidaPor: string }[];
+  recuerdos: { id: string; autor: string; texto: string }[];
+}
+
+export type TipoAviso = 'bien_que_falta' | 'valor_cuestionado' | 'condicion_cuestionada';
+export interface Aviso {
+  tipo: TipoAviso;
+  /** Sin él, el aviso es sobre todo el inventario. */
+  bienId?: string;
+  texto: string;
+}
+
+export type Nivel = 'mucho' | 'gustaria' | 'igual' | 'no';
+
+export interface Preferencias {
+  /** Un bien sin marcar cuenta como «Me da igual». */
+  niveles: Record<string, Nivel>;
+  motivos: Record<string, { texto: string; compartido: boolean }>;
+  aportacionMaxCent: Centimos;
+}
+
+export interface BienRecibido extends BienBreve {
+  /** Legado aparte: no descuenta de la parte. */
+  aparte?: boolean;
+  /** Solo en copropiedad. */
+  porcentaje?: number;
+}
+
+export interface ParteDe {
+  id: string;
+  nombre: string;
+  parteCent: Centimos;
+  valorBienesCent: Centimos;
+  /** Positivo: recibe dinero. Negativo: aporta dinero. */
+  importeCent: Centimos;
+  bienes: BienRecibido[];
+}
+
+/** No contiene puntos, límites ni preferencias de otras personas. */
+export interface Propuesta {
+  version: number;
+  publicadaEn: string;
+  personas: ParteDe[];
+  /** Persona que está mirando la pantalla. */
+  yo: string;
+  explicacion: string[];
+  /** Porcentajes sobre los puntos alcanzables. `minimoGrupo` se omite con dos personas: revelaría el dato de la otra. */
+  satisfaccion?: { propia: number; minimoGrupo?: number };
+  /** Solo con varias herencias, y solo las de quien mira. */
+  porHerencia?: { nombre: string; parteCent: Centimos; valorBienesCent: Centimos }[];
+  ajustadaManualmente?: boolean;
+  optimo: boolean;
+  dependeDeVentas?: boolean;
+}
+
+export interface Respuesta {
+  decision: 'acepta' | 'rechaza';
+  motivo?: string;
+  fecha: string;
+}

@@ -18,6 +18,7 @@ Hito 1 (motor de reparto) terminado. El Hito 2 (base) espera a que Antonio lo pi
 
 - `packages/motor`: motor de reparto, puro (Hito 1)
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
+- `packages/ui`: pantallas del heredero con datos de ejemplo, sin conexión a la API
 - `apps/api`: NestJS y Prisma (Hito 2)
 - `apps/web`: React y Vite (Hito 2)
 - `docs/`: decisiones, planes, ampliación y prototipos
