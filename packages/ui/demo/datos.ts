@@ -118,7 +118,7 @@ const carmen: Caso = {
     {
       id: 'ana',
       nombre: 'Ana',
-      preferencias: preferencias(50_000, { piso: 'mucho', joyas: 'gustaria', piano: 'gustaria', reloj: 'igual', coche: 'no' }, { piso: { texto: 'Me gustaría vivir aquí.', compartido: true } }),
+      preferencias: preferencias(50_000, { piso: 'mucho', joyas: 'mucho', piano: 'gustaria', reloj: 'igual', coche: 'no' }, { piso: { texto: 'Me gustaría vivir aquí.', compartido: true } }),
     },
     { id: 'bruno', nombre: 'Bruno', preferencias: preferencias(0, { piso: 'mucho', finca: 'gustaria', reloj: 'gustaria', joyas: 'igual', piano: 'igual', coche: 'igual' }) },
     { id: 'carla', nombre: 'Carla', preferencias: preferencias(0, { coche: 'mucho', joyas: 'mucho', piano: 'gustaria', finca: 'igual', reloj: 'igual', piso: 'igual' }) },
