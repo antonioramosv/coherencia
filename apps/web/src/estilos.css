@@ -1,13 +1,12 @@
 @import "tailwindcss";
-@import "@fontsource-variable/source-sans-3";
-@import "@fontsource-variable/source-serif-4";
+@import "@fontsource-variable/figtree";
 @import "@coherencia/comun/tema.css";
 @import "@coherencia/ui/estilos.css";
 
 @layer base {
   html { color-scheme: light; }
   body { @apply bg-crudo text-tinta font-sans text-[18px] leading-normal; }
-  h1, h2, h3 { @apply font-serif font-semibold leading-tight; }
+  h1, h2, h3 { @apply font-serif font-bold leading-tight tracking-tight; }
   h1 { @apply text-[2rem] sm:text-[2.6rem]; }
   h2 { @apply text-[1.5rem]; }
   h3 { @apply text-[1.2rem]; }

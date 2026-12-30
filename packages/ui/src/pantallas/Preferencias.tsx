@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { Anillo } from '../componentes/anillo.js';
 import { Boton, Cabecera, Hecho, Imagen } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
 import { calcularEncaje, calcularPuntos, cupoDe } from '../preferencias.js';
@@ -90,26 +91,23 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
 
 type PropsPaso = { bienes: BienBreve[]; valor: Datos; onCambio: (valor: Datos) => void };
 
-/** Franja de 100 puntos: el ancho de cada bien es lo que pesa. */
-export const Fuerza = ({ bienes, puntos, niveles }: { bienes: BienBreve[]; puntos: Record<string, number>; niveles: Record<string, Nivel> }) => {
+/** Los 100 puntos en el anillo: cada tramo es lo que pesa un bien. Se queda a la vista mientras se elige. */
+const Puntos = ({ bienes, puntos, niveles, cupo }: { bienes: BienBreve[]; puntos: Record<string, number>; niveles: Record<string, Nivel>; cupo: string }) => {
   const tp = useTextos().preferencias;
-  const elegidos = bienes.filter((b) => puntos[b.id]);
+  const elegidos = bienes.filter((b) => puntos[b.id]).sort((a, b) => puntos[b.id] - puntos[a.id]);
   return (
-    <div className="co-fuerza">
-      <p>
-        <strong>{tp.fuerza}</strong>
-      </p>
-      <div role="img" aria-label={elegidos.length ? elegidos.map((b) => tp.fuerzaDe(b.nombre, puntos[b.id])).join('; ') : tp.fuerzaVacia}>
-        {elegidos.length ? (
-          elegidos.map((b) => (
-            <span key={b.id} className={`co-nivel-${niveles[b.id]}`} style={{ flexGrow: puntos[b.id] }}>
-              <b className={puntos[b.id] < 15 ? 'co-solo-ancho' : ''}>{b.nombre}</b>
-              {puntos[b.id]}
-            </span>
-          ))
-        ) : (
-          <span className="co-fuerza-vacia">{tp.fuerzaVacia}</span>
-        )}
+    <div className="co-puntos-anillo">
+      <Anillo tramos={elegidos.map((b) => ({ id: b.id, valor: puntos[b.id], tono: niveles[b.id] === 'mucho' ? 'principal' : 'medio' }))} total={100} grosor={26}>
+        <strong>100</strong>
+        <span>{tp.puntos}</span>
+      </Anillo>
+      <div>
+        <p>
+          <strong>{elegidos.length ? elegidos.map((b) => tp.puntosDe(b.nombre, puntos[b.id])).join(' · ') : tp.puntosVacio}</strong>
+        </p>
+        <p role="status" className="co-suave">
+          {cupo}
+        </p>
       </div>
     </div>
   );
@@ -129,32 +127,28 @@ const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Recor
 
   return (
     <>
-      <p>{tp.fuerzaAyuda}</p>
-      <Fuerza bienes={bienes} puntos={puntos} niveles={valor.niveles} />
-      <p role="status">{tp.cupo(cupo, Math.max(0, cupo - muchos.length))}</p>
-      <div className="co-rejilla">
+      <p className="co-medida">{tp.puntosAyuda}</p>
+      <Puntos bienes={bienes} puntos={puntos} niveles={valor.niveles} cupo={tp.cupo(cupo, Math.max(0, cupo - muchos.length))} />
+      <div className="co-elecciones">
         {bienes.map((b) => {
           const nivel = valor.niveles[b.id];
           return (
             <fieldset key={b.id} className={`co-eleccion ${nivel ? `co-eleccion-${nivel}` : ''}`}>
               <legend className="co-oculto">{b.nombre}</legend>
-              <div className="co-eleccion-bien">
-                <Imagen bien={b} decorativa />
-                <div>
-                  <h3 aria-hidden="true">{b.nombre}</h3>
-                  <p>{euros(b.valorCent)}</p>
-                  {puntos[b.id] > 0 && <p className="co-pesa">{tp.pesa(puntos[b.id])}</p>}
-                </div>
+              <Imagen bien={b} decorativa />
+              <div className="co-fila">
+                <h3 aria-hidden="true">{b.nombre}</h3>
+                <p>{euros(b.valorCent)}</p>
               </div>
               <div className="co-opciones">
                 {NIVELES.map((n) => (
                   <label key={n} className={n === 'mucho' && nivel !== 'mucho' && muchos.length >= cupo ? 'co-sin-cupo' : ''}>
                     <input type="radio" name={`nivel-${b.id}`} value={n} checked={nivel === n} onChange={() => elegir(b.id, n)} />
-                    <i className={`co-marca co-marca-${n}`} aria-hidden="true" />
                     <span>{tp.niveles[n]}</span>
                   </label>
                 ))}
               </div>
+              <p className="co-pesa">{puntos[b.id] > 0 && tp.pesa(puntos[b.id])}</p>
               {bloqueado === b.id && (
                 <p role="alert" className="co-nota">
                   {tp.cupoLleno(lista(muchos.map((m) => m.nombre)), muchos.length === 1)}

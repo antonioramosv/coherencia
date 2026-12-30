@@ -64,3 +64,6 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-4 | 2026-12-31 | Retirada: ya no hay rechazo, sino alegación (decisión 28). | Falta decidir en el Hito 6 quién lee cada alegación. |
 | UI-5 | 2026-12-31 | En la aceptación se ve cuántas personas han respondido, no quiénes ni qué. | Evita la presión sobre quien falta. Con dos personas, se deduce igualmente quién ha respondido. |
 | UI-6 | 2026-12-31 | Con dos personas no se muestra el mínimo del grupo. | Revelaría la satisfacción de la otra (punto 5 de `plan-hito-1.md`). |
+| UI-7 | 2026-12-31 | Identidad: un anillo que se cierra como símbolo y para explicar el reparto, y fotos grandes de los bienes. Fondo blanco, berenjena y letra Figtree. | Elección de Antonio, que pide además un tono serio: colores apagados, formas contenidas y sin adornos. Sustituye al fondo crudo, el verde y la serifa de la sección 7. |
+| UI-8 | 2026-12-31 | En el anillo, la vuelta completa es la parte de cada persona. Lo que aporta va por fuera, en el color del dinero. | Así se ve que todas las partes se completan, y aportar no parece una pérdida. |
+| UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). |
