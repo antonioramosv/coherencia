@@ -31,6 +31,20 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 25 | 2026-12-30 | El almacén de fotos y documentos se añade en el Hito 3. | Hasta entonces no se usa. |
 | 26 | 2026-12-30 | Prisma queda fijado en 7.10.1. | La versión 8 del comando todavía no tiene cliente a juego. |
 | 27 | 2026-12-30 | Se explica cada bien no recibido que tenga más de la mitad de los puntos del favorito, agrupados por motivo. | Antes, quien recibía uno de dos bienes igual de importantes no veía nada sobre el otro. |
+| 28 | 2026-12-31 | Al final, cada heredero acepta o alega. La regla de cierre se configura en cada proceso. | Decisión de Antonio. Las reglas concretas esperan a la consulta legal, y se construyen en el Hito 6. |
+| 29 | 2026-12-31 | Con unanimidad, la propuesta se repite hasta que todos acepten, sin máximo de versiones. | Decisión de Antonio. Sustituye al máximo de 3 de la especificación. |
+| 30 | 2026-12-31 | Fotos y documentos se descargan por la API, que comprueba el permiso cada vez, en lugar de con enlaces firmados. | Un enlace firmado se puede reenviar. Así, además, deja de funcionar al perder el acceso. |
+| 31 | 2026-12-31 | Los archivos se guardan en una carpeta privada. El almacén compatible con S3 se añade al desplegar. | En local evita otro servicio. Falta decidir el alojamiento, y solo hay que cambiar una clase. |
+| 32 | 2026-12-31 | El PDF se dibuja con PDFKit, no a partir de HTML. | No necesita un navegador en el servidor, y es accesible y fácil de instalar en Windows. |
+| 33 | 2026-12-31 | El mapa es el del IGN y se sirve a través de la API. | El navegador no revela a terceros qué zona mira cada persona. |
+| 34 | 2026-12-31 | La foto y el plano originales del Catastro se ven en la app, con su origen, pero no se incluyen en el PDF. | Su licencia está pendiente de la consulta legal, y el PDF es lo que más circula. |
+| 35 | 2026-12-31 | Un aviso de «bien que falta» solo lo leen su autor y quien coordina. | Puede hablar de una herencia que otras personas no ven. |
+| 36 | 2026-12-31 | Si cambia el valor, los bienes o las deudas, se borra la confirmación de quien ya había visto esa herencia. | Confirmó otra cosa. No basta con haber entrado alguna vez. |
+| 37 | 2026-12-31 | Quien coordina no confirma el inventario, y quien representa confirma por su representado. | Quien coordina lo ha preparado. |
+| 38 | 2026-12-31 | El motivo para seguir sin una confirmación se guarda con la versión congelada, no en el registro. | El registro no se puede borrar y el motivo puede contener datos personales. El registro sí indica que faltaban confirmaciones. |
+| 39 | 2026-12-31 | Un bien de varias herencias se ve entero desde cualquiera de ellas, pero en el total solo cuenta la parte que corresponde. | No se puede enseñar medio piso, y así no se descubre nada de la otra herencia. |
+| 40 | 2026-12-31 | El dinero se guarda como un bien de una sola herencia, sin cargas. | La especificación lo suma al dinero de su herencia. |
+| 41 | 2026-12-31 | PAUSADO y SIN_ACUERDO llegan con el Hito 6. | Forman parte del cierre. |
 
 ## Pantallas del heredero
 
@@ -41,6 +55,6 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-1 | 2026-12-31 | Las preferencias se rellenan en tres pasos: bienes, dinero y revisar. | Una sola cosa cada vez, pensando en el móvil y en personas mayores. |
 | UI-2 | 2026-12-31 | Un bien sin marcar cuenta como «Me da igual», y la revisión lo indica. | No obliga a contestar todo, y evita dar por respondido algo que no se ha visto. |
 | UI-3 | 2026-12-31 | El motivo es reservado salvo que la persona marque compartirlo. | Es la opción más privada. |
-| UI-4 | 2026-12-31 | El motivo de un rechazo solo lo lee quien coordina. **Pendiente de Antonio.** | La especificación no dice quién lo ve. Es la opción más privada. |
+| UI-4 | 2026-12-31 | Retirada: ya no hay rechazo, sino alegación (decisión 28). | Falta decidir en el Hito 6 quién lee cada alegación. |
 | UI-5 | 2026-12-31 | En la aceptación se ve cuántas personas han respondido, no quiénes ni qué. | Evita la presión sobre quien falta. Con dos personas, se deduce igualmente quién ha respondido. |
 | UI-6 | 2026-12-31 | Con dos personas no se muestra el mínimo del grupo. | Revelaría la satisfacción de la otra (punto 5 de `plan-hito-1.md`). |

@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["node"], "experimentalDecorators": true, "emitDecoratorMetadata": true, "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": true },
+  "compilerOptions": { "types": ["node", "multer"], "experimentalDecorators": true, "emitDecoratorMetadata": true, "allowImportingTsExtensions": true, "rewriteRelativeImportExtensions": true },
   "include": ["src", "test"]
 }

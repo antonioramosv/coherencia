@@ -44,3 +44,7 @@ export const crearProceso = async (p: Persona, miNombre = 'Marta') => {
   const anadir = async (d: object): Promise<string> => (await p.agente.post(`${url}/participantes`).send(d).expect(201)).body.id;
   return { id: body.id as string, url, detalle, anadir, herenciaId: (await detalle()).herencias[0].id as string };
 };
+
+export const crearBien = (herenciaId: string, d: object = {}) => ({
+  categoria: 'INMUEBLE', nombre: 'Piso', valorCent: 15_000_000, origenValor: 'TASACION', fechaValor: '2026-05-01', herencias: [{ herenciaId, num: 1, den: 1 }], ...d,
+});

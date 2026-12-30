@@ -7,4 +7,4 @@ await db.connect();
 await db.query('DROP DATABASE IF EXISTS coherencia_e2e WITH (FORCE)');
 await db.query('CREATE DATABASE coherencia_e2e');
 await db.end();
-execFileSync('pnpm', ['--dir', '../api', 'run', 'migrate'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { cwd: '../api', stdio: 'inherit' });

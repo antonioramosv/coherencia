@@ -7,15 +7,26 @@ import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
 import { PrismaService } from './comun/prisma.service.ts';
+import { AdjuntosService } from './patrimonio/adjuntos.service.ts';
+import { Almacen, AlmacenEnDisco } from './patrimonio/almacen.ts';
+import { AvisosService } from './patrimonio/avisos.service.ts';
+import { BienesService } from './patrimonio/bienes.service.ts';
+import { CatastroService } from './patrimonio/catastro.service.ts';
+import { ComentariosService } from './patrimonio/comentarios.service.ts';
+import { MapaController } from './patrimonio/mapa.controller.ts';
+import { PatrimonioController } from './patrimonio/patrimonio.controller.ts';
+import { PdfService } from './patrimonio/pdf.service.ts';
 import { FasesService } from './procesos/fases.service.ts';
 import { ParticipantesService } from './procesos/participantes.service.ts';
 import { ProcesosController } from './procesos/procesos.controller.ts';
 import { ProcesosService } from './procesos/procesos.service.ts';
 
 @Module({
-  controllers: [AccesoController, ProcesosController],
+  controllers: [AccesoController, ProcesosController, PatrimonioController, MapaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
+    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService,
+    { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa
     { provide: APP_GUARD, useClass: SesionGuard },

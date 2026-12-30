@@ -31,7 +31,7 @@ const abrir = () => e.prisma.proceso.update({ where: { id: p.id }, data: { fase:
 
 describe('cuotas', () => {
   it('indica lo que falta y desaparece al sumar 1', async () => {
-    const codigos = async () => (await p.detalle()).pendientes.map((x: { codigo: string }) => x.codigo).sort();
+    const codigos = async () => (await p.detalle()).pendientes.map((x: { codigo: string }) => x.codigo).filter((c: string) => c !== 'SIN_BIENES').sort();
     expect(await codigos()).toEqual(['CUOTAS_NO_SUMAN_UNO', 'FALTAN_HEREDEROS']);
     const ids: string[] = [];
     for (const nombre of ['Ana', 'Bruno', 'Carla']) ids.push(await p.anadir({ nombre, rol: 'HEREDERO', email: correo('h') }));

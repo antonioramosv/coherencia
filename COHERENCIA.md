@@ -37,7 +37,7 @@ Este documento es la fuente de verdad para construir la primera versión (MVP). 
 | Rol | Quién es | Qué puede hacer |
 |---|---|---|
 | **Coordinador** | Crea el proceso. Puede ser albacea, contador-partidor o un familiar | Gestiona inventario, condiciones, participantes y fases; genera propuestas; resuelve reclamaciones |
-| **Heredero** | Persona con una cuota en alguna de las herencias | Ve el inventario, expresa preferencias, reclama, acepta o rechaza |
+| **Heredero** | Persona con una cuota en alguna de las herencias | Ve el inventario, expresa preferencias, reclama, acepta o alega |
 | **Representante** | Actúa por un heredero menor o que necesita apoyo | Lo mismo que el heredero, en su nombre, y consta en el registro |
 | **Observador** | Abogado, notario, mediador o familiar sin cuota | Solo lectura; nunca ve preferencias individuales |
 
@@ -134,14 +134,16 @@ Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los d
 - **Intercambio directo:** un heredero propone a otro cambiar bienes. Si ambos aceptan y las cuentas cuadran, se incorpora a la siguiente versión.
 - El coordinador responde a todas: *aceptada*, *aceptada en parte* o *rechazada*, siempre con motivo.
 - Las reclamaciones de valor o de datos aceptadas crean una nueva versión del inventario y recalculan. Las demás crean una nueva versión de la propuesta.
-- Máximo de 3 versiones publicadas **[DECIDIR]**. Después, la app sugiere aceptar, mediar o cerrar sin acuerdo.
+- No hay un máximo de versiones: con unanimidad se repite hasta que todos acepten. Si se alarga, la app sugiere mediar o cerrar sin acuerdo, pero lo decide quien coordina.
 
 ### Fase 5. Aceptación (7 días)
-- Cada heredero acepta o rechaza **una versión concreta**. Rechazar exige un motivo.
+- Cada heredero **acepta o alega** sobre **una versión concreta**. No existe un rechazo sin más: alegar exige un motivo y siempre recibe respuesta.
+- Cada proceso tiene una **regla de cierre**, que se elige al configurarlo y ven todos. Depende de quién reparte y de lo que dispone el testamento. La regla general es la unanimidad. La app solo ofrece reglas con base legal y explica qué puede hacer quien no esté conforme. **[Lista de reglas pendiente de la consulta legal]**
 - Con varias herencias se acepta el conjunto completo, no una herencia suelta.
 - Si se publica otra versión, las aceptaciones anteriores dejan de valer.
-- **Si todos aceptan:** CERRADO.
-- **Si alguien rechaza:** nueva versión o SIN_ACUERDO.
+- **Si se cumple la regla de cierre:** CERRADO.
+- **Con unanimidad:** cada alegación puede llevar a una nueva versión, y se repite hasta que todos acepten.
+- SIN_ACUERDO se elige a mano, nunca es automático.
 
 ### Final
 - **CERRADO:** solo lectura. Se genera un PDF con inventario, reparto, compensaciones, aceptaciones y fechas, para llevar al notario o abogado. Con varias herencias, detalla cada una.
@@ -313,7 +315,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 - Los permisos se aplican en el **servidor**. Si el coordinador pide preferencias en fase abierta, la API responde 403 y no incluye los datos en ningún otro endpoint.
 - Hay tests automáticos para **cada celda** de esta tabla.
 - Acceso por enlace mágico al correo: un solo uso, caducidad de 15 minutos y respuesta idéntica exista o no la cuenta. Las invitaciones caducan a los 14 días y se pueden revocar.
-- Adjuntos en almacenamiento privado con enlaces firmados de corta duración. Eliminar los metadatos de ubicación de las fotos.
+- Adjuntos en almacenamiento privado. Cada descarga comprueba la sesión y el permiso. Eliminar los metadatos de ubicación de las fotos.
 - Las consultas al Catastro salen del servidor y solo llevan la referencia, la dirección o las coordenadas.
 - Alojamiento en la UE, cifrado en tránsito y en reposo, y sin analítica de terceros en el MVP.
 - Exportación y borrado de datos personales. Conservación de expedientes cerrados: 12 meses **[DECIDIR]**.
@@ -343,7 +345,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 13. Mis preferencias: marcar, ver cómo se reparte la fuerza, aportación máxima, revisar y enviar.
 14. Mi propuesta: qué recibo, qué dinero, por qué y el reparto completo.
 15. Reclamar o proponer un intercambio.
-16. Aceptar o rechazar, con resumen y confirmación.
+16. Aceptar o alegar, con resumen y confirmación.
 
 **Diseño**
 - Pensado primero para móvil. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
@@ -393,10 +395,10 @@ Referencias: [Código Civil, sección de la partición](https://papelea.com/es/l
 | API | NestJS, REST con OpenAPI |
 | Datos | PostgreSQL + Prisma |
 | Validación | Zod, con esquemas compartidos |
-| Archivos | Almacenamiento compatible con S3 (MinIO en local) |
+| Archivos | Interfaz propia; carpeta privada en local y compatible con S3 al desplegar |
 | Correo | Interfaz propia; Mailpit en local |
 | Catastro | Interfaz propia sobre el servicio público; respuestas grabadas en los tests |
-| PDF | HTML a PDF en el servidor |
+| PDF | Se genera en el servidor con PDFKit |
 | Tests | Vitest, fast-check (propiedades), Playwright (extremo a extremo) |
 
 ```
@@ -405,7 +407,7 @@ apps/web         React
 packages/motor   Motor de reparto (puro, sin dependencias de la API)
 packages/comun   Esquemas Zod, tipos y formato de dinero
 docs/            decisiones.md
-docker-compose.yml   PostgreSQL, MinIO, Mailpit
+docker-compose.yml   PostgreSQL y Mailpit
 ```
 
 **Reglas técnicas**

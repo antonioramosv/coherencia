@@ -4,6 +4,7 @@ import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Proceso, Rol, Usuario } from '../generado/client.ts';
+import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type DatosEvento, registrar } from './eventos.ts';
 import { FasesService } from './fases.service.ts';
 
@@ -38,16 +39,18 @@ export class ProcesosService {
   async detalle({ proceso, yo, coordina, abierto }: Acceso): Promise<DetalleProceso> {
     const base = { ...resumen(proceso, yo.rol), version: proceso.version };
     if (!abierto) return { ...base, herencias: [], participantes: [], pendientes: [] };
-    const [herencias, participantes] = await Promise.all([
+    const [herencias, participantes, bienes] = await Promise.all([
+
       this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, include: { cuotas: { orderBy: { creadoEn: 'asc' } } }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.participante.findMany({ where: { procesoId: proceso.id }, orderBy: { creadoEn: 'asc' } }),
+      this.prisma.bien.count({ where: { procesoId: proceso.id } }),
     ]);
     const heredan = new Set(herencias.flatMap((h) => h.cuotas.map((c) => c.participanteId)));
     return {
       ...base,
       herencias: herencias.map((h) => ({ ...h, fechaFallecimiento: h.fechaFallecimiento?.toISOString().slice(0, 10) ?? null })),
       participantes: participantes.map((p) => ({ ...p, hereda: heredan.has(p.id), soyYo: p.id === yo.id, email: coordina || p.id === yo.id ? p.email : null })),
-      pendientes: coordina && proceso.fase === 'BORRADOR' ? this.fases.pendientesDeBorrador(herencias, participantes) : [],
+      pendientes: coordina && proceso.fase === 'BORRADOR' ? this.fases.pendientesDeBorrador(herencias, participantes, bienes) : [],
     };
   }
 
@@ -85,6 +88,8 @@ export class ProcesosService {
       const ids = (await tx.herencia.findMany({ where: { procesoId: a.proceso.id }, select: { id: true } })).map((h) => h.id);
       if (!ids.includes(id)) throw new NotFoundException();
       if (ids.length === 1) throw conflicto('ULTIMA_HERENCIA', 'Hace falta al menos una herencia.');
+      if (await tx.herencia.count({ where: { id, OR: [{ bienes: { some: {} } }, { deudas: { some: {} } }] } }))
+        throw conflicto('TIENE_BIENES', 'Elimina o mueve antes sus bienes y deudas.');
       await tx.herencia.delete({ where: { id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'HERENCIA_ELIMINADA', { herenciaId: id });
     });
@@ -108,23 +113,27 @@ export class ProcesosService {
     });
   }
 
-  async actividad({ proceso, coordina }: Acceso): Promise<Evento[]> {
-    const [eventos, participantes, herencias] = await Promise.all([
+  async actividad(a: Acceso): Promise<Evento[]> {
+    const { proceso, coordina } = a;
+    const ve = await herenciasVisibles(this.prisma, a);
+    const [eventos, participantes, herencias, bienes] = await Promise.all([
       this.prisma.evento.findMany({
-        where: { procesoId: proceso.id, ...(coordina ? {} : { visibilidad: 'TODOS' }) }, orderBy: { creadoEn: 'desc' }, take: 200,
+        where: { procesoId: proceso.id, ...(coordina ? {} : { visibilidad: 'TODOS' }) }, orderBy: { creadoEn: 'desc' }, take: 500,
       }),
       this.prisma.participante.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
       this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
+      this.prisma.bien.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
     ]);
-    const nombres = new Map([...participantes, ...herencias].map((x) => [x.id, x.nombre]));
-    return eventos.map((e) => {
+    const nombres = new Map([...participantes, ...herencias, ...bienes].map((x) => [x.id, x.nombre]));
+    const visible = (d: DatosEvento) => coordina || !d.herencias || d.herencias.some((h) => ve.has(h));
+    return eventos.filter((e) => visible(e.datos as DatosEvento)).slice(0, 200).map((e) => {
       const d = e.datos as DatosEvento;
       return {
         id: e.id,
         accion: e.accion as Evento['accion'],
         creadoEn: e.creadoEn.toISOString(),
         actor: nombres.get(e.actorId ?? '') ?? null,
-        sobre: nombres.get(d.participanteId ?? d.herenciaId ?? '') ?? null,
+        sobre: nombres.get(d.bienId ?? d.participanteId ?? d.herenciaId ?? '') ?? null,
       };
     });
   }

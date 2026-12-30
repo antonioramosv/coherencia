@@ -91,7 +91,7 @@ export const Herencia = z.object({
   cuotas: z.array(z.object({ participanteId: id, num: z.number(), den: z.number() })),
   version,
 });
-export const PENDIENTES = ['FALTAN_HEREDEROS', 'CUOTAS_NO_SUMAN_UNO', 'HEREDERO_SIN_CUOTA', 'HEREDERO_SIN_CONTACTO'] as const;
+export const PENDIENTES = ['FALTAN_HEREDEROS', 'CUOTAS_NO_SUMAN_UNO', 'HEREDERO_SIN_CUOTA', 'HEREDERO_SIN_CONTACTO', 'SIN_BIENES'] as const;
 export const Pendiente = z.object({ codigo: z.enum(PENDIENTES), herenciaId: id.optional(), participanteId: id.optional() });
 export const DetalleProceso = ResumenProceso.extend({
   version,
@@ -103,6 +103,9 @@ export const DetalleProceso = ResumenProceso.extend({
 export const ACCIONES = [
   'PROCESO_CREADO', 'PROCESO_CAMBIADO', 'HERENCIA_CREADA', 'HERENCIA_CAMBIADA', 'HERENCIA_ELIMINADA', 'CUOTAS_CAMBIADAS',
   'PARTICIPANTE_CREADO', 'PARTICIPANTE_CAMBIADO', 'PARTICIPANTE_ELIMINADO', 'INVITACION_ENVIADA', 'INVITACION_REVOCADA', 'INVITACION_ACEPTADA',
+  'BIEN_CREADO', 'BIEN_CAMBIADO', 'VALOR_CAMBIADO', 'BIEN_ELIMINADO', 'DEUDA_CREADA', 'DEUDA_CAMBIADA', 'DEUDA_ELIMINADA',
+  'FOTO_ANADIDA', 'DOCUMENTO_ANADIDO', 'ADJUNTO_ELIMINADO', 'CATASTRO_CONSULTADO', 'COMENTARIO_CREADO', 'RECUERDO_CREADO', 'AVISO_CREADO', 'AVISO_RESUELTO', 'COMENTARIO_ELIMINADO',
+  'INVENTARIO_CONFIRMADO', 'INVENTARIO_ABIERTO', 'INVENTARIO_REABIERTO', 'INVENTARIO_CONGELADO', 'INVENTARIO_CONGELADO_SIN_CONFIRMAR',
 ] as const;
 export const Evento = z.object({
   id,

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { documento } from '../src/app.ts';
-import { arrancar, crearProceso, type Entorno, type Persona } from './ayuda.ts';
+import { arrancar, crearBien, crearProceso, type Entorno, type Persona } from './ayuda.ts';
 
 /** Recorre las rutas reales de la API, así que una ruta nueva queda cubierta sin tocar este test. */
 let e: Entorno;
@@ -19,8 +19,15 @@ beforeAll(async () => {
   ana = await e.entrar('ana');
   const participanteId = await p.anadir({ nombre: 'Ana', rol: 'HEREDERO', email: ana.email });
   await e.prisma.participante.update({ where: { id: participanteId }, data: { usuarioId: (await e.prisma.usuario.findUniqueOrThrow({ where: { email: ana.email } })).id } });
+  const cambios = { version: 0, cuotas: [{ participanteId, num: 1, den: 1 }] };
+  await marta.agente.put(`${p.url}/herencias/${p.herenciaId}/cuotas`).send(cambios).expect(204);
   await e.prisma.proceso.update({ where: { id: p.id }, data: { fase: 'INVENTARIO' } });
-  ids = { procesoId: p.id, herenciaId: p.herenciaId, participanteId };
+  const crear = async (ruta: string, d: object) => (await marta.agente.post(`${p.url}/${ruta}`).send(d).expect(201)).body.id as string;
+  const bienId = await crear('bienes', crearBien(p.herenciaId));
+  const deudaId = await crear('deudas', { herenciaId: p.herenciaId, concepto: 'Funeral', importeCent: 100 });
+  const comentarioId = await crear(`bienes/${bienId}/comentarios`, { tipo: 'RECUERDO', texto: 'x' });
+  const { id: adjuntoId } = await e.prisma.adjunto.create({ data: { bienId, tipo: 'DOCUMENTO', nombre: 'x', mime: 'application/pdf', bytes: 1, clave: 'x', paraTodos: false } });
+  ids = { bienId, deudaId, comentarioId, adjuntoId, z: '1', x: '0', y: '0', procesoId: p.id, herenciaId: p.herenciaId, participanteId };
   rutas = Object.entries(documento(e.app).paths).flatMap(([ruta, metodos]) =>
     Object.keys(metodos).map((m) => ({ metodo: m as 'get', ruta, url: ruta.replace(/\{(\w+)\}/g, (_, k: string) => ids[k] ?? `falta-${k}`) })),
   );
@@ -51,7 +58,11 @@ describe('permisos en todas las rutas', () => {
   });
 
   it('un heredero no puede hacer cambios de quien coordina', async () => {
-    for (const { metodo, url, ruta } of deProceso().filter((r) => r.metodo !== 'get'))
+    const suyas = [
+      'post /api/procesos/{procesoId}/inventario/confirmacion', 'post /api/procesos/{procesoId}/bienes/{bienId}/comentarios',
+      'post /api/procesos/{procesoId}/avisos', 'delete /api/procesos/{procesoId}/comentarios/{comentarioId}',
+    ];
+    for (const { metodo, url, ruta } of deProceso().filter((r) => r.metodo !== 'get' && !suyas.includes(`${r.metodo} ${r.ruta}`)))
       expect([ruta, (await ana.agente[metodo](url).send({})).status]).toEqual([ruta, 403]);
   });
 

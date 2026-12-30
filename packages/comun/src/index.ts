@@ -1,2 +1,4 @@
+export * from './dinero.js';
 export * from './fracciones.js';
 export * from './esquemas.js';
+export * from './patrimonio.js';
