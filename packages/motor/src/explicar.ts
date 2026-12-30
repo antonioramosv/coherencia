@@ -8,6 +8,7 @@ import { lista, porId, suma, type Evaluacion, type Problema } from './preparar.j
 export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 'optimo' | 'cortado' | 'manual'): string[][] =>
   p.personas.map((persona, i) => {
     const frases: string[] = [];
+    const porSeparado = p.clases.every((c) => c.length === 1) && p.bloques.every((b) => b.length === 1);
     const nombreDe = new Map(p.entrada.bienes.map((b) => [b.id, b.nombre]));
     const pts = (id: string) => persona.puntos[id] ?? 0;
     const mios = p.unidades.flatMap((u, n) => (destino[n] === i ? u.bienes : []));
@@ -20,20 +21,28 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
     if (mejores.length === 1)
       frases.push(`${mejores[0].nombre} es ${empatados === 1 ? 'el bien al que' : 'uno de los bienes a los que'} diste más puntos: ${favorito} de 100.`);
     for (const f of p.fijas.filter((x) => x.personaId === persona.id))
-      frases.push(
-        f.aparte
-          ? `Además de tu parte, recibes ${nombreDe.get(f.bienId)} por una condición de la herencia.`
-          : `Tienes el ${f.porcentaje} % de ${nombreDe.get(f.bienId)}, en copropiedad.`,
-      );
+      if (!f.aparte) frases.push(`Tienes el ${f.porcentaje} % de ${nombreDe.get(f.bienId)}, en copropiedad.`);
+      else {
+        frases.push(`Además de tu parte, recibes ${nombreDe.get(f.bienId)} por una condición de la herencia.`);
+        const carga = p.entrada.bienes.find((b) => b.id === f.bienId)!.cargaCent ?? 0;
+        const paga = p.entrada.obligatorias!.some((o) => o.bienId === f.bienId && o.pagaCarga);
+        if (carga)
+          frases.push(paga ? `Su deuda, de ${formatearEuros(carga)}, la pagas tú, como dice el testamento.` : `Su deuda, de ${formatearEuros(carga)}, la paga la herencia.`);
+      }
     for (const o of p.entrada.obligatorias ?? [])
-      if (o.personaId === persona.id && !o.aparte) frases.push(`${nombreDe.get(o.bienId)} te corresponde por una condición: ${o.motivo}`.replace(/([^.!?])$/, '$1.'));
+      if (o.personaId === persona.id && o.aparte === false) frases.push(`${nombreDe.get(o.bienId)} te corresponde por una condición: ${o.motivo}`.replace(/([^.!?])$/, '$1.'));
 
     // Dinero
-    const enVida = suma(p.herencias.flatMap((h) => (h.donacionesEnVida ?? []).filter((d) => d.personaId === persona.id).map((d) => d.importeCent)));
+    const enVida = suma(p.enVida[i]);
     if (enVida) frases.push(`Tu parte ya descuenta ${formatearEuros(enVida)} que recibiste en vida.`);
     const [parte, valor, saldo] = [p.parteTotal[i], e.valorTotal[i], e.saldo[i]].map(formatearEuros);
-    if (e.saldo[i] < 0) {
-      const dentro = -e.saldo[i] <= persona.aportacionMaxCent;
+    const dentro = e.aporta[i] <= persona.aportacionMaxCent;
+    const dif = p.herencias.map((h, k) => ({ h, d: e.valor[i][k] - p.parte[i][k] })).filter(({ h }) => h.cuotas.some((c) => c.personaId === persona.id));
+    const mixto = dif.some((x) => x.d > 0) && dif.some((x) => x.d < 0);
+    if (mixto && porSeparado) {
+      const cada = dif.filter((x) => x.d).map(({ h, d }) => `${d > 0 ? 'aportas' : 'recibes'} ${formatearEuros(Math.abs(d))} en «${h.nombre}»`);
+      frases.push(`Tus bienes valen ${valor} y tu parte es de ${parte}. Cada herencia cuadra por separado: ${lista(cada)}.`);
+    } else if (e.saldo[i] < 0) {
       frases.push(
         `Tus bienes valen ${valor}, ${formatearEuros(-e.saldo[i])} más que tu parte (${parte}). Aportas esa cantidad, ${dentro ? 'dentro del' : 'por encima del'} máximo que indicaste.`,
       );
@@ -44,10 +53,14 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
     else frases.push(`Tus bienes valen ${valor}, justo tu parte. No aportas ni recibes dinero.`);
 
     // Compensación entre herencias
-    const dif = p.herencias.map((h, k) => ({ h, d: e.valor[i][k] - p.parte[i][k] })).filter(({ h }) => h.cuotas.some((c) => c.personaId === persona.id));
-    if (dif.some((x) => x.d > 0) && dif.some((x) => x.d < 0))
+    const adelanta = e.aporta[i] - Math.max(0, -e.saldo[i]);
+    if (mixto && !porSeparado)
       frases.push(
         `Si miras cada herencia por separado, tus bienes valen ${lista(dif.filter((x) => x.d).map(({ h, d }) => `${formatearEuros(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} que tu parte en «${h.nombre}»`))}. Las diferencias se compensan en el conjunto.`,
+      );
+    if (adelanta > 0 && !(mixto && porSeparado))
+      frases.push(
+        `Además, adelantas ${formatearEuros(adelanta)} para pagar a quienes no heredan en todas las herencias. Los recuperas con lo que te corresponde en las demás.`,
       );
 
     // Los bienes que de verdad quería y no recibe: más de la mitad de los puntos del favorito.

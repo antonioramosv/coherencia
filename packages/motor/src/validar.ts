@@ -46,9 +46,20 @@ export const validar = (e: Entrada): void => {
     fracciones(h.cuotas, `${d}, cuotas`);
     unicos(h.cuotas.map((c) => c.personaId), `${d}, cuotas`);
     h.cuotas.forEach((c) => existe(personas, c.personaId, `${d}, cuotas`));
-    for (const x of h.donacionesEnVida ?? []) {
-      importe(x.importeCent, `${d}, donación en vida`);
-      exige(h.cuotas.some((c) => c.personaId === x.personaId), `${d}: la donación es a alguien sin cuota`);
+  }
+  for (const x of e.donaciones ?? []) {
+    const d = `donación a ${x.personaId}`;
+    existe(personas, x.personaId, 'donación');
+    importe(x.valorHoyCent, `${d}, valor de hoy`);
+    exige(typeof x.dispensa === 'boolean', `${d}: hay que indicar si hubo dispensa`);
+    exige(x.donantes.length === 1 || x.donantes.length === 2, `${d}: uno o dos donantes`);
+    const ids = x.donantes.filter((id) => id !== null);
+    exige(ids.length > 0, `${d}: ningún donante tiene su herencia en el proceso`);
+    unicos(ids, `${d}, donantes`);
+    for (const id of ids) {
+      existe(herencias, id, d);
+      const h = e.herencias.find((y) => y.id === id);
+      exige(!h || h.cuotas.some((c) => c.personaId === x.personaId), `${d}: no tiene cuota en la herencia ${id}`);
     }
   }
   for (const p of e.personas) {
@@ -69,6 +80,7 @@ export const validar = (e: Entrada): void => {
     const d = `bien ${b.id}`;
     importe(b.valorCent, `${d}, valor`);
     importe(b.cargaCent ?? 0, `${d}, carga`);
+    importe(b.gravamenCent ?? 0, `${d}, gravamen`);
     fracciones(b.herencias, `${d}, herencias`);
     unicos(b.herencias.map((h) => h.herenciaId), `${d}, herencias`);
     b.herencias.forEach((h) => existe(herencias, h.herenciaId, d));
@@ -85,6 +97,8 @@ export const validar = (e: Entrada): void => {
     existe(bienes, r.bienId, 'condición');
     existe(personas, r.personaId, 'condición');
   }
+  for (const o of e.obligatorias ?? [])
+    exige(!o.pagaCarga || o.aparte !== false, `condición sobre ${o.bienId}: «pagaCarga» solo se aplica si el bien va aparte`);
   const agrupados = (e.grupos ?? []).flat();
   agrupados.forEach((id) => existe(bienes, id, 'grupo'));
   unicos(agrupados, 'grupos');

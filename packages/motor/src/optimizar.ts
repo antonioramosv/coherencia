@@ -1,5 +1,5 @@
 import type { Fila, Modelo, Resolver, Termino } from './lineal.js';
-import { comparar, evaluar, suma, valorEquilibrado, type Evaluacion, type Problema } from './preparar.js';
+import { comparar, debeClase, evaluar, suma, valorEquilibrado, type Evaluacion, type Problema } from './preparar.js';
 
 export interface Reparto {
   destino: number[];
@@ -10,6 +10,23 @@ export type Busqueda = { tipo: 'encontrado'; reparto: Reparto; optimo: boolean }
 const x = (i: number, n: number) => `x${i}_${n}`;
 /** Holgura para comparar enteros con un solucionador de coma flotante. */
 const MEDIO = 0.5;
+
+/**
+ * Lo que debe cada clase en cada bloque, como variables `q`, y su suma por clase.
+ * Con una sola herencia no añade nada: basta el límite de cada persona.
+ */
+const deudasDeClase = (p: Problema, valorEn: (i: number, h: number) => Termino[]): { clase: number[]; debe: Termino[]; filas: Fila[] }[] =>
+  p.herencias.length === 1
+    ? []
+    : p.clases.map((clase, c) => {
+        const debe = p.bloques.map((_, b) => ({ coef: 1, v: `q${c}_${b}` }));
+        const filas = p.bloques.map((bloque, b): Fila => ({
+          terminos: [...clase.flatMap((i) => bloque.flatMap((h) => valorEn(i, h))), { coef: -1, v: debe[b].v }],
+          op: '<=',
+          valor: suma(clase.flatMap((i) => bloque.map((h) => p.parte[i][h] - p.fijoValor[i][h]))),
+        }));
+        return { clase, debe, filas };
+      });
 
 export const optimizar = (p: Problema, resolver: Resolver): Busqueda => {
   const personas = p.personas.map((_, i) => i);
@@ -27,6 +44,9 @@ export const optimizar = (p: Problema, resolver: Resolver): Busqueda => {
   const valorDe = (i: number) => terminos(i, (n) => p.unidades[n].valor);
   const fijo = p.fijoValor.map(suma);
   for (const i of personas) filas.push({ terminos: valorDe(i), op: '<=', valor: p.limite[i] - fijo[i] });
+  const deudas = deudasDeClase(p, (i, h) => terminos(i, (n) => p.unidades[n].valorPorHerencia[h]));
+  for (const { clase, debe, filas: propias } of deudas)
+    filas.push(...propias, { terminos: debe, op: '<=', valor: suma(clase.map((i) => p.personas[i].aportacionMaxCent)) });
 
   const leer = (valores: Map<string, number>): number[] | null => {
     const d = unidades.map((n) => personas.findIndex((i) => puede[i][n] && (valores.get(x(i, n)) ?? 0) > MEDIO));
@@ -104,6 +124,9 @@ export const optimizar = (p: Problema, resolver: Resolver): Busqueda => {
   const aporta: Termino[] = personas.map((i) => ({ coef: 1, v: `a${i}` }));
   for (const i of personas)
     filas.push({ terminos: [...valorDe(i), { coef: -1, v: `a${i}` }], op: '<=', valor: p.parteTotal[i] - fijo[i] });
+  // Si una clase debe más de lo que suman sus saldos, alguien adelanta la diferencia
+  for (const { clase, debe } of deudas)
+    filas.push({ terminos: [...debe, ...clase.map((i) => ({ coef: -1, v: `a${i}` }))], op: '<=', valor: 0 });
   if (mejor!.e.aportaciones > 0 && !paso('Minimize', aporta, (e) => e.aportaciones)) return terminar(false);
   filas.push({ terminos: aporta, op: '<=', valor: mejor!.e.aportaciones + MEDIO });
 
@@ -142,12 +165,12 @@ export interface Falta {
 
 /**
  * Importe mínimo que falta para que exista un reparto, sin mirar preferencias.
- * `quienes` limita quién puede aumentar su aportación; `sin` retira una unidad.
+ * `quienes` limita quién puede aumentar su aportación; `sin` retira una unidad; `tope` limita cada aumento.
  */
 export const faltaMinima = (
   p: Problema,
   resolver: Resolver,
-  { quienes, sin }: { quienes?: number[]; sin?: number } = {},
+  { quienes, sin, tope }: { quienes?: number[]; sin?: number; tope?: number[] } = {},
 ): Falta | 'imposible' | 'cortada' => {
   const personas = p.personas.map((_, i) => i);
   const unidades = p.unidades.map((_, n) => n).filter((n) => n !== sin);
@@ -163,6 +186,16 @@ export const faltaMinima = (
     if (aumentan.includes(i)) terminos.push({ coef: -1, v: `f${i}` });
     filas.push({ terminos, op: '<=', valor: p.limite[i] - suma(p.fijoValor[i]) });
   }
+  const deudas = deudasDeClase(p, (i, h) =>
+    pares.filter((q) => q.i === i).map((q) => ({ coef: p.unidades[q.n].valorPorHerencia[h], v: x(i, q.n) })),
+  );
+  for (const { clase, debe, filas: propias } of deudas)
+    filas.push(...propias, {
+      terminos: [...debe, ...clase.filter((i) => aumentan.includes(i)).map((i) => ({ coef: -1, v: `f${i}` }))],
+      op: '<=',
+      valor: suma(clase.map((i) => p.personas[i].aportacionMaxCent)),
+    });
+  if (tope) for (const i of aumentan) filas.push({ terminos: [{ coef: 1, v: `f${i}` }], op: '<=', valor: tope[i] });
   const s = resolver({
     sentido: 'Minimize',
     objetivo: aumentan.map((i) => ({ coef: 1, v: `f${i}` })),
@@ -170,9 +203,15 @@ export const faltaMinima = (
     binarias: pares.map((q) => x(q.i, q.n)),
   });
   if (s.estado !== 'optima') return s.estado;
-  const valor = p.fijoValor.map(suma);
-  for (const { i, n } of pares) if ((s.valores.get(x(i, n)) ?? 0) > MEDIO) valor[i] += p.unidades[n].valor;
-  const porPersona = valor.map((v, i) => Math.max(0, v - p.limite[i]));
+  const valor = p.fijoValor.map((v) => [...v]);
+  for (const { i, n } of pares)
+    if ((s.valores.get(x(i, n)) ?? 0) > MEDIO) p.unidades[n].valorPorHerencia.forEach((v, h) => (valor[i][h] += v));
+  const porPersona = valor.map((v, i) => Math.max(0, suma(v) - p.limite[i]));
+  for (const clase of p.clases) {
+    const falta = debeClase(p, clase, valor) - suma(clase.map((i) => p.personas[i].aportacionMaxCent + porPersona[i]));
+    if (falta > 0) porPersona[clase.find((i) => aumentan.includes(i)) ?? clase[0]] += falta;
+  }
+  if (tope?.some((t, i) => porPersona[i] > t)) return 'cortada';
   if (porPersona.some((f, i) => f > 0 && !aumentan.includes(i))) return 'cortada';
   return { total: suma(porPersona), porPersona };
 };
