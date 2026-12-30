@@ -1,3 +1,5 @@
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
 export const PUERTOS = { api: 3100, web: 5174, smtp: 1026 };
@@ -13,9 +15,9 @@ export default defineConfig({
   use: { deviceScaleFactor: process.env.CAPTURAS ? 2 : 1, actionTimeout: 10_000, baseURL: web, locale: 'es-ES', viewport: { width: 375, height: 812 } },
   webServer: [
     {
-      command: 'node e2e/base.mjs && node ../api/dist/main.js',
+      command: 'node e2e/base.mjs && node --import ./e2e/red.mjs ../api/dist/main.js',
       url: `http://localhost:${PUERTOS.api}/api/docs`,
-      env: { DATABASE_URL, BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
+      env: { DATABASE_URL, ARCHIVOS_DIR: join(tmpdir(), 'coherencia-e2e'), BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
     },
     { command: 'pnpm vite', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
   ],

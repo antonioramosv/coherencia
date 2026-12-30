@@ -1,40 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import { type Browser, expect, type Page, test } from '@playwright/test';
-import { SMTPServer } from 'smtp-server';
-import { PUERTOS } from '../playwright.config.ts';
+import { expect, test } from '@playwright/test';
+import { boton, conCorreo, enlaceDe, otraPersona, revisar } from './ayuda.ts';
 
-const correos: { para: string; texto: string }[] = [];
-const smtp = new SMTPServer({
-  authOptional: true,
-  disabledCommands: ['STARTTLS'],
-  onData(flujo, sesion, listo) {
-    let texto = '';
-    flujo.on('data', (d: Buffer) => (texto += d.toString()));
-    flujo.on('end', () => {
-      // Deshace los cortes de línea de quoted-printable
-      correos.push({ para: sesion.envelope.rcptTo[0].address, texto: texto.replace(/=\r?\n/g, '').replace(/=3D/g, '=') });
-      listo();
-    });
-  },
-});
-test.beforeAll(() => new Promise<void>((ok) => void smtp.listen(PUERTOS.smtp, ok)));
-test.afterAll(() => new Promise<void>((ok) => smtp.close(() => ok())));
-
-const enlaceDe = async (para: string, ruta: string) => {
-  const buscar = () => correos.filter((c) => c.para === para).map((c) => new RegExp(`http://localhost:\\d+${ruta}#[\\w-]{43}`).exec(c.texto)?.[0]).filter(Boolean).at(-1);
-  await expect.poll(buscar).toBeTruthy();
-  return buscar()!;
-};
-/** Accesible según axe y sin desplazamiento horizontal. */
-const revisar = async (page: Page) => {
-  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${String(++captura).padStart(2, '0')}.png`, fullPage: true });
-};
-let captura = 0;
-const otraPersona = async (b: Browser) => (await b.newContext({ locale: 'es-ES', viewport: { width: 375, height: 812 } })).newPage();
-const boton = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
+conCorreo();
 
 test('de crear una herencia a que alguien acepte la invitación', async ({ page, browser }) => {
   await test.step('Marta entra solo con el teclado', async () => {
@@ -60,7 +27,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await page.getByLabel('Nombre para este reparto').fill('Familia Vidal');
     await page.getByLabel('Nombre de la persona fallecida').fill('Rosa Vidal');
     await page.getByLabel(/Fecha de fallecimiento/).fill('2026-03-02');
-    await page.getByLabel(/Territorio/).fill('Galicia');
+    await page.getByLabel('¿Qué reglas de herencia se aplican?').selectOption({ label: 'Galicia' });
     await page.getByLabel('Sí').check();
     await revisar(page);
     await boton(page, 'Continuar').click();
@@ -104,7 +71,9 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await boton(page, 'Guardar cuotas').click();
     await expect(page.getByRole('status')).toContainText('Guardado');
     await page.getByRole('link', { name: 'Siguiente' }).click();
-    await expect(page.getByText('están completas')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Lo que hay' })).toBeVisible();
+    await page.getByRole('link', { name: 'Siguiente' }).click();
+    await expect(page.getByRole('link', { name: 'Todavía no hay ningún bien.' })).toBeVisible();
     await revisar(page);
   });
 

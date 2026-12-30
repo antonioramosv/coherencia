@@ -61,6 +61,8 @@ export const ResolverAviso = z.object({ respuesta: texto(1000) });
 /** Llega como formulario, por eso son textos. */
 export const SubirAdjunto = z.object({ tipo: z.enum(TIPOS_ADJUNTO), paraTodos: z.enum(['true', 'false']).default('true') });
 
+export const CambiarAdjunto = z.object({ paraTodos: z.boolean() });
+
 export const CambiarFase = z.object({
   a: z.enum(['INVENTARIO', 'PREFERENCIAS']),
   plazoDias: z.number().int().min(1).max(180).default(14),
@@ -87,9 +89,9 @@ export const Adjunto = z.object({
   mime: z.string(),
   bytes: z.number(),
   paraTodos: z.boolean(),
-  origen: z.enum(['PERSONA', 'CATASTRO']),
   creadoEn: z.string(),
 });
+export const DocumentoDeHerencia = Adjunto.extend({ herenciaId: id });
 export const Comentario = z.object({
   id,
   bienId: id.nullable(),
@@ -142,6 +144,8 @@ export const Inventario = z.object({
   fase: z.string(),
   bienes: z.array(Bien),
   deudas: z.array(Deuda),
+  /** Los de cada herencia entera. Los de un bien van con él. */
+  documentos: z.array(DocumentoDeHerencia),
   comentarios: z.array(Comentario),
   /** Lo que hay en las herencias que ve quien pregunta: bienes y dinero menos cargas y deudas. */
   totalCent: z.number(),
@@ -180,6 +184,7 @@ export const AvisosCatastro = z.object({ avisos: z.array(z.string()) });
 export type Bien = z.infer<typeof Bien>;
 export type Deuda = z.infer<typeof Deuda>;
 export type Adjunto = z.infer<typeof Adjunto>;
+export type DocumentoDeHerencia = z.infer<typeof DocumentoDeHerencia>;
 export type Comentario = z.infer<typeof Comentario>;
 export type Inventario = z.infer<typeof Inventario>;
 export type DatosCatastro = z.infer<typeof DatosCatastro>;

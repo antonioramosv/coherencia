@@ -1,5 +1,5 @@
 import type { DetalleProceso, Fase } from '@coherencia/comun';
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, useEffect, useId, useRef } from 'react';
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router';
 import { type Clave, t } from './textos/index.ts';
 
@@ -61,13 +61,24 @@ export const Opciones = <T extends string>({ titulo, nombre, valor, cambiar, opc
   </fieldset>
 );
 
-export const Selector = ({ etiqueta, valor, cambiar, opciones }: { etiqueta: string; valor: string; cambiar: (v: string) => void; opciones: { id: string; nombre: string }[] }) => {
+export const AreaTexto = ({ etiqueta, ayuda, opcional, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement> & { etiqueta: string; ayuda?: string; opcional?: boolean }) => {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="font-semibold">{etiqueta} {opcional && <span className="font-normal text-suave">{t('app.opcional')}</span>}</label>
+      {ayuda && <p id={`${id}-a`} className="text-base text-suave">{ayuda}</p>}
+      <textarea id={id} rows={3} className={`${entrada} mt-1`} aria-describedby={ayuda ? `${id}-a` : undefined} {...p} />
+    </div>
+  );
+};
+
+export const Selector = ({ etiqueta, valor, cambiar, opciones, opcional, vacio = t('personas.elegir') }: { etiqueta: string; valor: string; cambiar: (v: string) => void; opciones: { id: string; nombre: string }[]; vacio?: string; opcional?: boolean }) => {
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">{etiqueta}</label>
-      <select id={id} required value={valor} onChange={(e) => cambiar(e.target.value)} className={`${entrada} mt-1`}>
-        <option value="">{t('personas.elegir')}</option>
+      <select id={id} required={!opcional} value={valor} onChange={(e) => cambiar(e.target.value)} className={`${entrada} mt-1`}>
+        <option value="">{vacio}</option>
         {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
       </select>
     </div>

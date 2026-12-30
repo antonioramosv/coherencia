@@ -77,10 +77,11 @@ Solo la ve el coordinador.
 ### 3.1 Patrimonio
 El inventario se puede usar sin iniciar un reparto y termina en un PDF con todo lo que hay.
 
-- **Inmuebles:** la persona escribe la dirección, pega la referencia catastral o toca el mapa. La app trae del Catastro la dirección, el uso, la superficie, el año, el plano y la foto de la fachada. La persona confirma y añade el valor.
+- **Inmuebles:** la persona escribe la dirección, pega la referencia catastral o toca el mapa. La app trae del Catastro la dirección, el uso, la superficie, el año y la posición. La foto y el plano oficiales se enlazan, no se copian, por su licencia. La persona confirma y añade el valor.
 - El Catastro público no da el titular, el valor catastral ni el valor de referencia. La app guía para conseguirlos y permite subir el documento. No cubre País Vasco ni Navarra: allí se rellena a mano.
 - **Otros bienes:** alta desde una foto y pocos campos. Una lista de "dónde mirar" ayuda con cuentas, vehículos y seguros.
-- **Vista del patrimonio:** mapa y tarjetas con foto, total por tipo y qué falta por identificar, valorar o documentar.
+- **Documentos:** cada bien y cada herencia tienen los suyos. Quien coordina elige si los ven todas las personas o solo quien coordina. Una vista los reúne para consultarlos.
+- **Vista del patrimonio:** mapa con una chincheta por bien, vista previa y acceso a su ficha, y tarjetas con foto, total por tipo y qué falta por identificar, valorar o documentar.
 - Cada dato guarda su origen y su fecha.
 
 ### 3.2 Voluntad y condiciones
@@ -279,7 +280,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **BienHerencia** | bien, herencia, parte_num, parte_den |
 | **DatoExterno** | bien, fuente, contenido (JSON), consultado_en |
 | **Condicion** | herencia, tipo, bienes, participante, importe_cent, cláusula, introducida_por |
-| **Adjunto** | bien, tipo (foto o documento), clave_almacenamiento, visible_para |
+| **Adjunto** | bien o herencia, tipo (foto o documento), clave_almacenamiento, visible_para |
 | **Deuda** | herencia, concepto, importe_cent |
 | **InventarioVersion** | proceso, número, contenido congelado (JSON), publicado_en |
 | **Comentario** | bien, autor, texto, tipo (comentario, recuerdo, bien que falta, valor cuestionado, condición cuestionada), estado |
@@ -373,7 +374,7 @@ Referencia para construir el producto, **no asesoramiento jurídico**. Un abogad
 - El testador puede encargar la partición a alguien que no sea coheredero, y existe el contador-partidor dativo cuando no hay acuerdo (art. 1057 CC). Es una de las salidas de SIN_ACUERDO.
 - Hay que guardar la posible igualdad entre los lotes (art. 1061 CC), y un bien indivisible puede adjudicarse a uno que compense en dinero a los demás (art. 1062 CC). El motor sigue esa lógica.
 - **Varias herencias:** cada una es una comunidad distinta y los excesos se miden en cada una. En un caso con las herencias de un padre y una madre, el Tribunal Superior de Justicia de Galicia descartó que la compensación recíproca fuera una donación (sentencia 111/2026, según el [resumen publicado](https://www.fiscal-impuestos.com/ISD-ITPO-extincion-simultanea-comunidades-hereditarias-excesos)). Puede haber otros impuestos.
-- **Territorio:** los derechos civiles propios, como el gallego, pueden tener reglas distintas. El campo `territorio` solo muestra un aviso en el MVP.
+- **Territorio:** los derechos civiles propios, como el gallego, pueden tener reglas distintas. El territorio se elige de una lista (común, Galicia, otro, no lo sé, extranjero). El inventario sirve para todos. El reparto, al principio, solo para el derecho común y Galicia.
 - **Menores o personas con apoyos:** la app avisa de que puede hacer falta autorización o un representante distinto si hay conflicto de interés.
 - **Aceptar en la app no equivale a formalizar la partición.** Se muestra antes de aceptar y en el PDF.
 - **Compensaciones y ventas** pueden tener efectos fiscales: avisar y recomendar consulta.

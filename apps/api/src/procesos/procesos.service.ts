@@ -88,8 +88,8 @@ export class ProcesosService {
       const ids = (await tx.herencia.findMany({ where: { procesoId: a.proceso.id }, select: { id: true } })).map((h) => h.id);
       if (!ids.includes(id)) throw new NotFoundException();
       if (ids.length === 1) throw conflicto('ULTIMA_HERENCIA', 'Hace falta al menos una herencia.');
-      if (await tx.herencia.count({ where: { id, OR: [{ bienes: { some: {} } }, { deudas: { some: {} } }] } }))
-        throw conflicto('TIENE_BIENES', 'Elimina o mueve antes sus bienes y deudas.');
+      if (await tx.herencia.count({ where: { id, OR: [{ bienes: { some: {} } }, { deudas: { some: {} } }, { documentos: { some: {} } }] } }))
+        throw conflicto('TIENE_BIENES', 'Elimina o mueve antes sus bienes, deudas y documentos.');
       await tx.herencia.delete({ where: { id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'HERENCIA_ELIMINADA', { herenciaId: id });
     });

@@ -13,7 +13,7 @@ export const prepararFoto = async (datos: Uint8Array): Promise<Buffer> => {
       .jpeg({ quality: 82, mozjpeg: true })
       .toBuffer();
   } catch {
-    throw new BadRequestException('No podemos leer esa imagen. Prueba con una foto en JPG o PNG.');
+    throw new BadRequestException({ statusCode: 400, codigo: 'IMAGEN_ILEGIBLE', message: 'No podemos leer ese archivo. Prueba con una foto en JPG o PNG, o con un PDF si es un documento.' });
   }
 };
 

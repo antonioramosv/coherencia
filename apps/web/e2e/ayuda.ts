@@ -1,0 +1,48 @@
+import AxeBuilder from '@axe-core/playwright';
+import { type Browser, expect, type Page, test } from '@playwright/test';
+import { SMTPServer } from 'smtp-server';
+import { PUERTOS } from '../playwright.config.ts';
+
+const correos: { para: string; texto: string }[] = [];
+const smtp = new SMTPServer({
+  authOptional: true,
+  disabledCommands: ['STARTTLS'],
+  onData(flujo, sesion, listo) {
+    let texto = '';
+    flujo.on('data', (d: Buffer) => (texto += d.toString()));
+    flujo.on('end', () => {
+      // Deshace los cortes de línea de quoted-printable
+      correos.push({ para: sesion.envelope.rcptTo[0].address, texto: texto.replace(/=\r?\n/g, '').replace(/=3D/g, '=') });
+      listo();
+    });
+  },
+});
+export const conCorreo = () => {
+  test.beforeAll(() => new Promise<void>((ok) => void smtp.listen(PUERTOS.smtp, ok)));
+  test.afterAll(() => new Promise<void>((ok) => smtp.close(() => ok())));
+};
+
+export const enlaceDe = async (para: string, ruta: string) => {
+  const buscar = () => correos.filter((c) => c.para === para).map((c) => new RegExp(`http://localhost:\\d+${ruta}#[\\w-]{43}`).exec(c.texto)?.[0]).filter(Boolean).at(-1);
+  await expect.poll(buscar).toBeTruthy();
+  return buscar()!;
+};
+/** Accesible según axe y sin desplazamiento horizontal. */
+export const revisar = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${String(++captura).padStart(2, '0')}.png`, fullPage: true });
+};
+let captura = 0;
+export const otraPersona = async (b: Browser) => (await b.newContext({ locale: 'es-ES', viewport: { width: 375, height: 812 } })).newPage();
+export const boton = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
+export const entrar = async (page: Page, correo: string) => {
+  await page.goto('/entrar');
+  await page.getByLabel('Tu correo').fill(correo);
+  await boton(page, 'Recibir enlace').click();
+  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+  await page.goto(await enlaceDe(correo, '/entrar/confirmar'));
+  await boton(page, 'Entrar').click();
+  await expect(page).toHaveURL(/\/$/);
+};

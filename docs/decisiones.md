@@ -37,7 +37,7 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 31 | 2026-12-31 | Los archivos se guardan en una carpeta privada. El almacén compatible con S3 se añade al desplegar. | En local evita otro servicio. Falta decidir el alojamiento, y solo hay que cambiar una clase. |
 | 32 | 2026-12-31 | El PDF se dibuja con PDFKit, no a partir de HTML. | No necesita un navegador en el servidor, y es accesible y fácil de instalar en Windows. |
 | 33 | 2026-12-31 | El mapa es el del IGN y se sirve a través de la API. | El navegador no revela a terceros qué zona mira cada persona. |
-| 34 | 2026-12-31 | La foto y el plano originales del Catastro se ven en la app, con su origen, pero no se incluyen en el PDF. | Su licencia está pendiente de la consulta legal, y el PDF es lo que más circula. |
+| 34 | 2026-12-31 | La foto y el plano oficiales del Catastro no se guardan ni se muestran: se enlaza a su sede. Los datos y el contorno dibujado sobre el mapa citan la fuente. | Su licencia no permite difundir la información original (consulta legal, punto 21). |
 | 35 | 2026-12-31 | Un aviso de «bien que falta» solo lo leen su autor y quien coordina. | Puede hablar de una herencia que otras personas no ven. |
 | 36 | 2026-12-31 | Si cambia el valor, los bienes o las deudas, se borra la confirmación de quien ya había visto esa herencia. | Confirmó otra cosa. No basta con haber entrado alguna vez. |
 | 37 | 2026-12-31 | Quien coordina no confirma el inventario, y quien representa confirma por su representado. | Quien coordina lo ha preparado. |
@@ -45,6 +45,12 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 39 | 2026-12-31 | Un bien de varias herencias se ve entero desde cualquiera de ellas, pero en el total solo cuenta la parte que corresponde. | No se puede enseñar medio piso, y así no se descubre nada de la otra herencia. |
 | 40 | 2026-12-31 | El dinero se guarda como un bien de una sola herencia, sin cargas. | La especificación lo suma al dinero de su herencia. |
 | 41 | 2026-12-31 | PAUSADO y SIN_ACUERDO llegan con el Hito 6. | Forman parte del cierre. |
+| 42 | 2026-12-31 | El territorio es una lista obligatoria. Impedir el reparto fuera del derecho común y Galicia se añade con el Hito 4. | Consulta legal, punto 16. El inventario sirve en todos los territorios. |
+| 43 | 2026-12-31 | De un bien ganancial se pide solo la parte de la persona fallecida. | Consulta legal, punto 6. Es la opción más simple: no hay que modelar el régimen matrimonial. |
+| 44 | 2026-12-31 | Se avisa de los valores con más de un año. | Consulta legal, punto 7: conviene valorar todo en fechas cercanas. |
+| 45 | 2026-12-31 | Las personas sin cuota cuyo acuerdo es necesario, como el viudo, llegan con el Hito 6. | Consulta legal, punto 8. Solo afecta a la aceptación. |
+| 46 | 2026-12-31 | Cada herencia tiene también sus documentos, con la misma visibilidad que los de un bien. Un documento nuevo empieza reservado a quien coordina, y se puede cambiar después. | Petición de Antonio. Compartir un testamento debe ser una decisión, no un descuido. |
+| 47 | 2026-12-31 | Cualquier bien, menos el dinero, se puede situar en el mapa. Un objeto puede tomar la posición del inmueble donde está. Las chinchetas cercanas se agrupan. | Petición de Antonio, para herencias con muchos bienes. |
 
 ## Pantallas del heredero
 

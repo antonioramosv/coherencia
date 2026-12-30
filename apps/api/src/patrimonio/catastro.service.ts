@@ -7,8 +7,6 @@ import { PrismaService } from '../comun/prisma.service.ts';
 import type { Prisma } from '../generado/client.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { Almacen } from './almacen.ts';
-import { prepararFoto } from './archivos.ts';
 import { BienesService } from './bienes.service.ts';
 
 const MAX_POR_HORA = 60;
@@ -25,7 +23,7 @@ export class CatastroService {
   catastro = new Catastro();
   private readonly usos = new Map<string, { n: number; hasta: number }>();
 
-  constructor(private readonly prisma: PrismaService, private readonly fases: FasesService, private readonly bienes: BienesService, private readonly almacen: Almacen) {}
+  constructor(private readonly prisma: PrismaService, private readonly fases: FasesService, private readonly bienes: BienesService) {}
 
   /** La cola es común a todas las personas: nadie puede acapararla. */
   private limitar(a: Acceso) {
@@ -71,51 +69,40 @@ export class CatastroService {
     });
   }
 
-  /** Trae datos, posición, plano y foto de un bien ya guardado. Se puede repetir: sustituye lo anterior. */
+  /**
+   * Trae datos y posición de un bien ya guardado. Se puede repetir: sustituye lo anterior.
+   * La foto y el plano originales no se piden: la licencia del Catastro no permite difundirlos.
+   */
   async completar(a: Acceso, bienId: string): Promise<{ avisos: string[] }> {
     const bien = await this.bienes.buscar(this.prisma, a, bienId);
     if (!bien.refCatastral) throw conflicto('SIN_REFERENCIA', 'Añade antes la referencia catastral.');
     const referencia = bien.refCatastral;
-    const f = await this.pedir(a, () => this.catastro.obtenerFicha(referencia));
-    const i = f.resultado.tipo === 'inmueble' ? f.resultado.inmueble : null;
-    const primero = i ?? (f.resultado.tipo === 'varios' ? f.resultado.inmuebles[0] : undefined);
+    const { r, sitio } = await this.pedir(a, async () => ({
+      r: await this.catastro.buscarPorReferencia(referencia),
+      sitio: await this.catastro.localizar(referencia).catch((e) => { if (e instanceof ErrorCatastro) return null; throw e; }),
+    }));
+    const i = r.tipo === 'inmueble' ? r.inmueble : null;
+    const primero = i ?? (r.tipo === 'varios' ? r.inmuebles[0] : undefined);
     const datos: DatosCatastro = {
       direccion: primero?.direccion ?? '', uso: i?.uso ?? null, superficieM2: i?.superficieConstruidaM2 ?? null, parcelaM2: i?.parcela.superficieM2 ?? null,
-      anio: i?.anioConstruccion ?? null, contorno: f.localizacion?.contorno ?? null, enlace: i?.enlaceCatastro ?? null, consultadoEn: i?.consultadoEn ?? new Date().toISOString(),
+      anio: i?.anioConstruccion ?? null, contorno: sitio?.contorno ?? null, enlace: i?.enlaceCatastro ?? null, consultadoEn: i?.consultadoEn ?? new Date().toISOString(),
     };
-    const archivos: { nombre: string; mime: string; datos: Uint8Array; clave: string }[] = [];
-    const anadir = async (nombre: string, mime: string, d: Uint8Array) => archivos.push({ nombre, mime, datos: d, clave: await this.almacen.guardar(d) });
-    let viejos: string[];
-    try {
-      if (f.fotoFachada) await anadir('Fachada', 'image/jpeg', await prepararFoto(f.fotoFachada));
-      if (f.plano) await anadir('Plano', 'image/png', f.plano.png);
-      viejos = await this.prisma.$transaction(async (tx) => {
-        await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
-        const b = await this.bienes.buscar(tx, a, bienId);
-        if (b.refCatastral !== referencia) throw conflicto('CAMBIO_SIMULTANEO', 'La referencia ha cambiado mientras tanto. Prueba otra vez.');
-        const contenido = datos as unknown as Prisma.InputJsonValue;
-        await tx.datoExterno.upsert({
-          where: { bienId_fuente: { bienId, fuente: 'CATASTRO' } },
-          create: { bienId, fuente: 'CATASTRO', contenido, consultadoEn: new Date(datos.consultadoEn) },
-          update: { contenido, consultadoEn: new Date(datos.consultadoEn) },
-        });
-        // Si esta vez falla la foto o el plano, se conserva el que hubiera
-        const nuevos = archivos.map((x) => x.nombre);
-        const sobran = b.adjuntos.filter((x) => x.origen === 'CATASTRO' && nuevos.includes(x.nombre));
-        await tx.adjunto.deleteMany({ where: { id: { in: sobran.map((x) => x.id) } } });
-        await tx.adjunto.createMany({ data: archivos.map(({ datos: d, ...x }) => ({ ...x, bienId, tipo: 'FOTO' as const, bytes: d.length, origen: 'CATASTRO' })) });
-        await tx.bien.update({
-          where: { id: bienId },
-          data: { version: { increment: 1 }, direccion: b.direccion ?? (datos.direccion || null), ...(f.localizacion ? { lat: f.localizacion.centro.lat, lon: f.localizacion.centro.lon } : {}) },
-        });
-        await registrar(tx, a.proceso.id, a.yo.id, 'CATASTRO_CONSULTADO', { bienId, herencias: b.herencias.map((h) => h.herenciaId) });
-        return sobran.map((x) => x.clave);
+    await this.prisma.$transaction(async (tx) => {
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
+      const b = await this.bienes.buscar(tx, a, bienId);
+      if (b.refCatastral !== referencia) throw conflicto('CAMBIO_SIMULTANEO', 'La referencia ha cambiado mientras tanto. Prueba otra vez.');
+      const contenido = datos as unknown as Prisma.InputJsonValue;
+      await tx.datoExterno.upsert({
+        where: { bienId_fuente: { bienId, fuente: 'CATASTRO' } },
+        create: { bienId, fuente: 'CATASTRO', contenido, consultadoEn: new Date(datos.consultadoEn) },
+        update: { contenido, consultadoEn: new Date(datos.consultadoEn) },
       });
-    } catch (e) {
-      await this.bienes.borrarArchivos(archivos.map((x) => x.clave));
-      throw e;
-    }
-    await this.bienes.borrarArchivos(viejos);
-    return { avisos: f.avisos };
+      await tx.bien.update({
+        where: { id: bienId },
+        data: { version: { increment: 1 }, direccion: b.direccion ?? (datos.direccion || null), ...(sitio ? { lat: sitio.centro.lat, lon: sitio.centro.lon } : {}) },
+      });
+      await registrar(tx, a.proceso.id, a.yo.id, 'CATASTRO_CONSULTADO', { bienId, herencias: b.herencias.map((h) => h.herenciaId) });
+    });
+    return { avisos: sitio ? [] : ['No hemos podido situar el inmueble en el mapa. Puedes probar más tarde.'] };
   }
 }

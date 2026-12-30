@@ -1,6 +1,6 @@
 import { createRequire } from 'node:module';
 import { Injectable } from '@nestjs/common';
-import { type Bien, escribirFraccion, euros } from '@coherencia/comun';
+import { type Bien, escribirFraccion, euros, type Territorio } from '@coherencia/comun';
 import PDFDocument from 'pdfkit';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
@@ -20,10 +20,11 @@ const CATEGORIA: Record<Bien['categoria'], string> = {
   INMUEBLE: 'Inmuebles', VEHICULO: 'Vehículos', DINERO: 'Dinero', INVERSION: 'Inversiones', JOYA: 'Joyas', MUEBLE: 'Muebles', ARTE: 'Arte', RECUERDO: 'Recuerdos', OTRO: 'Otros bienes',
 };
 const ORIGEN = { TASACION: 'tasación', VALOR_REFERENCIA: 'valor de referencia', ESTIMACION_ACORDADA: 'estimación acordada', ESTIMACION_COORDINADOR: 'estimación de quien coordina' };
+const TERRITORIO: Partial<Record<Territorio, string>> = { COMUN: 'derecho civil común', GALICIA: 'Galicia', OTRO: 'otro derecho civil propio', EXTRANJERO: 'con elementos en el extranjero' };
 const DESTINO = { REPARTIR: '', VENDER: 'Se va a vender', DONAR: 'Se va a donar' };
 const fecha = (f: string | Date) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'Europe/Madrid' }).format(new Date(f));
 export const AVISO_LEGAL =
-  'Coherencia ayuda a llegar a un acuerdo, pero no presta asesoramiento jurídico ni fiscal. Para que el reparto tenga efectos legales, formalizadlo con un profesional.';
+  'Coherencia ayuda a preparar un acuerdo y no presta asesoramiento jurídico ni fiscal. Lo que aceptéis puede tener consecuencias. Revisadlo con un profesional antes de aceptar.';
 
 @Injectable()
 export class PdfService {
@@ -51,7 +52,7 @@ export class PdfService {
     doc.moveDown(0.8);
     const visibles = new Set(inv.bienes.flatMap((b) => b.herencias.map((h) => h.herenciaId)).concat(inv.deudas.map((d) => d.herenciaId)));
     for (const h of herencias.filter((x) => visibles.has(x.id)))
-      p(`${h.nombre}: ${[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), h.territorio].filter(Boolean).join(', ')}`);
+      p(`${h.nombre}: ${[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), TERRITORIO[h.territorio]].filter(Boolean).join(', ')}`);
     doc.moveDown(0.8);
     escribir('H2', 'titulo', 15, VERDE, 'Resumen');
     const grupos = (Object.keys(CATEGORIA) as Bien['categoria'][]).map((c) => ({ c, suyos: inv.bienes.filter((b) => b.categoria === c) })).filter((g) => g.suyos.length);
@@ -66,8 +67,7 @@ export class PdfService {
       escribir('H2', 'titulo', 15, VERDE, CATEGORIA[c]);
       for (const b of suyos) {
         doc.moveDown(0.6);
-        // La foto y el plano originales del Catastro no se incluyen: su licencia está por confirmar
-        const foto = b.adjuntos.find((x) => x.tipo === 'FOTO' && x.origen === 'PERSONA');
+        const foto = b.adjuntos.find((x) => x.tipo === 'FOTO');
         hueco(foto ? 230 : 90);
         escribir('H3', 'fuerte', 12.5, TINTA, b.nombre);
         if (foto) {

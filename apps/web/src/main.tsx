@@ -9,7 +9,11 @@ import { Confirmar, Entrar, Invitacion } from './paginas/acceso.tsx';
 import { Lista, Nueva } from './paginas/lista.tsx';
 import { NoExiste } from './paginas/noExiste.tsx';
 import { Preparar } from './paginas/preparar.tsx';
-import { Actividad, Proceso } from './paginas/proceso.tsx';
+import { Actividad, ConProceso, Proceso } from './paginas/proceso.tsx';
+import { NuevoBien } from './patrimonio/Nuevo.tsx';
+import { FichaBien } from './patrimonio/Ficha.tsx';
+import { Gestion } from './patrimonio/Gestion.tsx';
+import { Inventario } from './patrimonio/Inventario.tsx';
 import { t, usarIdioma } from './textos/index.ts';
 
 const Marco = () => {
@@ -26,10 +30,19 @@ const Marco = () => {
           {yo && <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer px-2 underline underline-offset-4">{t('app.salir')}</button>}
         </div>
       </header>
-      <main id="contenido" className="mx-auto max-w-5xl px-4 py-7"><Outlet /></main>
+      <Outlet />
     </>
   );
 };
+const Pagina = () => <main id="contenido" className="mx-auto max-w-5xl px-4 py-7"><Outlet /></main>;
+/** La pantalla de quien hereda trae su propia cabecera y ocupa todo el ancho. */
+const Patrimonio = () => (
+  <ConProceso>
+    {(p) => (p.miRol === 'COORDINADOR'
+      ? <main id="contenido" className="mx-auto max-w-5xl px-4 py-7"><p className="mb-5"><Link to={`/procesos/${p.id}`}>{p.nombre}</Link></p><Gestion p={p} /></main>
+      : <div id="contenido"><Inventario p={p} /></div>)}
+  </ConProceso>
+);
 
 const ConSesion = () => {
   const yo = useQuery(consultas.yo);
@@ -44,6 +57,8 @@ createRoot(document.getElementById('raiz')!).render(
       <BrowserRouter>
         <Routes>
           <Route element={<Marco />}>
+            <Route element={<ConSesion />}><Route path="procesos/:procesoId/patrimonio" element={<Patrimonio />} /></Route>
+            <Route element={<Pagina />}>
             <Route path="entrar" element={<Entrar />} />
             <Route path="entrar/confirmar" element={<Confirmar />} />
             <Route path="invitacion" element={<Invitacion />} />
@@ -52,9 +67,12 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="nueva" element={<Nueva />} />
               <Route path="procesos/:procesoId" element={<Proceso />} />
               <Route path="procesos/:procesoId/actividad" element={<Actividad />} />
+              <Route path="procesos/:procesoId/bienes/nuevo/:que" element={<NuevoBien />} />
+              <Route path="procesos/:procesoId/bienes/:bienId" element={<FichaBien />} />
               <Route path="procesos/:procesoId/preparar/:paso" element={<Preparar />} />
             </Route>
             <Route path="*" element={<NoExiste />} />
+            </Route>
           </Route>
         </Routes>
       </BrowserRouter>
