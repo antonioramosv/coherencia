@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qué te gustaría</title>
+<meta name="claude:search" content="Prototipo de la pantalla de preferencias de Coherencia, una aplicación para repartir una herencia. Quien la usa marca cuánto le importa cada bien y ve cómo se reparte su fuerza de 100 puntos y cuánto suma frente a su parte. Fondo crudo y verde profundo, con tarjetas ilustradas.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#f6f1e4;--ink:#1d2b25;--soft:#56635b;--g:#1f5140;--g2:#7fa48f;--g3:#dfe8dc;--card:#fffdf7;--line:#cfc8b4;--gold:#d9a93f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.12;margin:0}
+h1{font-size:clamp(32px,6vw,46px)}h2{font-size:25px}h3{font-size:21px}p{margin:0}
+.w{max-width:1120px;margin:auto;padding:0 16px}
+header{background:var(--g);color:#fff;padding-block:26px 30px}
+header p{max-width:62ch;margin-top:8px;color:#e4eee6}
+.mos{display:flex;gap:4px;height:112px;margin-top:20px}
+.mos div{border-radius:10px;background:var(--g2);color:#12281f;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:flex-grow .35s;flex-basis:0;font-weight:600;font-size:16px;line-height:1.2}
+.mos .m{background:var(--gold)}.mos svg{width:38px;height:38px;flex:none}.mos .s span{display:none}
+.mos .v{background:#2d6451;color:#e4eee6;padding:12px;text-align:center}
+main.w{padding-block:28px 40px;display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}aside{position:sticky;top:16px;align-self:start}}
+.cs{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));margin-top:14px}
+fieldset{margin:0;border:2px solid var(--line);border-radius:16px;background:var(--card);padding:14px}
+fieldset.m{border-color:var(--gold)}fieldset.g{border-color:var(--g2)}fieldset.n{background:#ece6d6}
+.t{display:flex;gap:12px;align-items:center;margin-bottom:12px}.t svg{width:58px;height:58px;flex:none;background:var(--g3);border-radius:12px;padding:8px}
+.t p{color:var(--soft)}.o{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.o label{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:4px 8px;border:1.5px solid var(--line);border-radius:10px;text-align:center;font-size:17px;line-height:1.15;cursor:pointer;background:#fff}
+.o input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.o label:has(:checked){background:var(--g);border-color:var(--g);color:#fff;font-weight:600}
+.o label:has(:focus-visible),button:focus-visible,input[type=range]:focus-visible{outline:3px solid #0b6bcb;outline-offset:2px}
+aside{display:grid;gap:20px;background:var(--g3);border-radius:18px;padding:20px}
+.b{height:26px;background:#fff;border-radius:8px;position:relative;margin:34px 0 8px}.b i{position:absolute;inset:0 auto 0 0;background:var(--g);border-radius:8px;transition:width .3s}
+.b u{position:absolute;top:-8px;bottom:-8px;width:3px;background:var(--ink)}.b b{position:absolute;top:-34px;font-size:16px;white-space:nowrap;transform:translateX(-50%)}
+input[type=range]{width:100%;height:48px;accent-color:var(--g);margin:0}
+.big{font:600 30px "Source Serif 4",Georgia,serif}
+button{font:600 18px "Source Sans 3",sans-serif;min-height:52px;border-radius:12px;border:2px solid var(--g);background:var(--g);color:#fff;padding:8px 20px;cursor:pointer;width:100%}
+button.x{background:none;color:var(--g)}
+.av{background:var(--card);border-radius:12px;padding:14px}small{font-size:16px;color:var(--soft)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<header><div class="w"><h1>Qué te gustaría</h1><p>Marca lo que te importa. Tu fuerza es siempre la misma: cuantas más cosas elijas, menos pesa cada una.</p><div class="mos" id="mos" role="img"></div></div></header>
+<main class="w"><section><h2>Los bienes</h2><p id="cupo" aria-live="polite"></p><div class="cs" id="cs"></div></section>
+<aside><div><h2>¿Encaja con tu parte?</h2><div class="b" id="b"></div><p id="enc" aria-live="polite"></p></div>
+<div><label for="ap"><h3>Dinero que podrías aportar</h3></label><p class="big" id="apv"></p><input type="range" id="ap" min="0" max="60000" step="1000" value="40000"><small>Solo haría falta si recibes bienes por encima de tu parte.</small></div>
+<div class="av" id="res" aria-live="polite"></div>
+<button id="env">Revisar y enviar</button><button class="x" id="rei">Empezar de nuevo</button><small>Datos de ejemplo. Nadie más ve tus preferencias mientras la fase está abierta.</small></aside></main>
+<script>{
+const $=i=>document.getElementById(i),P=110000,CUPO=2;
+const s=d=>`<svg viewBox="0 0 48 48" fill="none" stroke="#1d2b25" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
+const B=[["Piso",150000,s('<path d="M9 43V7h30v36zM20 43V33h8v10M16 14h4M28 14h4M16 23h4M28 23h4"/>')],
+["Finca",60000,s('<path d="M3 41h42M6 41c6-12 14-12 20 0M31 41V27M31 28c-9 0-9-18 0-20 9 2 9 20 0 20z"/>')],
+["Coche",12000,s('<path d="M5 34V25l6-2 5-9h16l6 9 5 2v9zM16 23h20"/><circle cx="14" cy="35" r="4" fill="#dfe8dc"/><circle cx="34" cy="35" r="4" fill="#dfe8dc"/>')],
+["Joyas",9000,s('<circle cx="24" cy="31" r="12"/><path d="M17 8h14l4 5-11 9-11-9zM13 13h22"/>')],
+["Piano",3000,s('<path d="M7 40V9h34v31M7 24h34M7 33h34M14 24v9M21 24v9M27 24v9M34 24v9"/>')],
+["Reloj",6000,s('<circle cx="24" cy="24" r="11"/><path d="M24 17v7l5 3M18 14l1-10h10l1 10M18 34l1 10h10l1-10"/>')]];
+const N=[["m","Me importa mucho"],["g","Me gustaría"],["i","Me da igual"],["n","No lo quiero"]],W={m:3,g:1,i:0,n:0};
+const E=n=>n.toLocaleString("es-ES",{useGrouping:"always"})+" €";
+let st={v:["m","i","i","g","g","i"],ap:40000,ok:0};
+const pts=()=>{const w=st.v.map(x=>W[x]),t=w.reduce((a,b)=>a+b,0);if(!t)return w;const p=w.map(x=>Math.floor(x*100/t));
+ let r=100-p.reduce((a,b)=>a+b,0);w.map((x,i)=>[x*100%t,i]).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,r).forEach(([,i])=>p[i]++);return p};
+$("cs").innerHTML=B.map(([n,v,d],j)=>`<fieldset id="f${j}"><legend hidden>${n}</legend><div class="t">${d}<div><h3>${n}</h3><p>${E(v)} <span id="p${j}"></span></p></div></div><div class="o">${N.map(([k,t])=>`<label><input type="radio" name="b${j}" id="r${j}${k}" value="${k}" aria-label="${n}: ${t}">${t}</label>`).join("")}</div></fieldset>`).join("");
+const draw=()=>{const p=pts(),m=st.v.filter(x=>x=="m").length,q=st.v.reduce((a,x,j)=>a+(x=="m"?B[j][1]:0),0),tope=P+st.ap,mx=Math.max(q,tope)*1.12;
+ $("mos").innerHTML=p.some(x=>x)?p.map((x,j)=>x?`<div class="${st.v[j]=="m"?"m":""} ${x<17?"s":""}" style="flex-grow:${x}">${B[j][2]}<span>${B[j][0]}</span>${x}</div>`:"").join(""):'<div class="v" style="flex-grow:1">Todavía no has elegido nada. Tu parte en dinero no cambia.</div>';
+ $("mos").setAttribute("aria-label","Reparto de tu fuerza: "+(p.map((x,j)=>x?`${B[j][0]} ${x} de 100`:"").filter(Boolean).join(", ")||"sin elegir"));
+ B.forEach((_,j)=>{$("f"+j).className=st.v[j];$("r"+j+st.v[j]).checked=true;$("p"+j).textContent=p[j]?`· pesa ${p[j]} de 100`:""});
+ $("cupo").textContent=m<CUPO?`Puedes marcar ${CUPO} bienes como «Me importa mucho». Te queda${CUPO-m>1?"n":""} ${CUPO-m}.`:`Ya has marcado ${CUPO} bienes como «Me importa mucho». Para elegir otro, cambia antes uno de ellos.`;
+ N&&B.forEach((_,j)=>{const r=$("r"+j+"m");r.disabled=m>=CUPO&&st.v[j]!="m";r.parentNode.style.opacity=r.disabled?.45:1});
+ $("b").innerHTML=`<i style="width:${q/mx*100}%"></i><u style="left:${tope/mx*100}%"></u><b style="left:${Math.min(tope/mx*100,68)}%">Hasta ${E(tope)}</b>`;
+ $("enc").textContent=!q?"Marca lo que más te importa y verás si cabe en tu parte.":q<=tope?`Lo que más te importa suma ${E(q)}. Cabe en tu parte (${E(P)})${q>P?`, aportando ${E(q-P)}`:""}.`:`Lo que más te importa suma ${E(q)}. Con tu parte (${E(P)}) y lo que podrías aportar, no puedes recibirlo todo: faltan ${E(q-tope)}.`;
+ $("apv").textContent=E(st.ap);$("ap").value=st.ap;
+ $("res").hidden=!st.ok;$("res").textContent="En la aplicación, aquí verías el resumen antes de enviar. Podrías cambiarlo hasta que se cierre la fase."};
+$("cs").addEventListener("change",e=>{st.v[+e.target.name.slice(1)]=e.target.value;st.ok=0;draw()});
+$("ap").addEventListener("input",e=>{st.ap=+e.target.value;draw()});
+$("env").addEventListener("click",()=>{st.ok=1;draw()});
+$("rei").addEventListener("click",()=>{st={v:B.map(()=>"i"),ap:0,ok:0};draw()});
+const h=window.claude?.hot;h?.snapshot?.(()=>st);const go=d=>{if(d?.v)st=d;draw()};h?.ready?h.ready(go):go(h?.data);
+}</script></body></html>

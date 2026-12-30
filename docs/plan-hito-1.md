@@ -26,7 +26,7 @@ Contrapartida: la suma total de puntos pesa menos, porque solo decide entre repa
 
 ### Dinero y reglas del reparto
 
-1. **Legados.** La especificación los trata como asignaciones obligatorias, que descuentan de la parte de quien los recibe. Un legado puede ir aparte de la cuota, y entonces cambia el dinero de todos. Lo debe confirmar el abogado. Mientras tanto, el motor descuenta toda asignación obligatoria; un legado aparte se dejaría fuera del inventario.
+1. **Legados.** La especificación los trata como asignaciones obligatorias, que descuentan de la parte de quien los recibe. Un legado puede ir aparte de la cuota, y entonces cambia el dinero de todos. El motor admitirá los dos tipos y el coordinador elegirá, con confirmación de un profesional.
 2. **Puntos de un bien que se vende o se dona.** Si alguien dio 80 puntos al piso y se vende, le quedan 20. Propuesta: no reescalar, porque nadie eligió esos otros puntos. Alternativa: volver a preguntar.
 3. **Muchos "me da igual".** Si varios bienes tienen 0 puntos de todos, el desempate por identificador puede darlos todos a la misma persona. El dinero cuadra, pero puede parecer arbitrario. El coordinador puede ajustarlo a mano.
 4. **Cargas mayores que el valor.** Un bien con valor neto negativo es posible y el motor lo admite.
@@ -60,24 +60,25 @@ Contrapartida: la suma total de puntos pesa menos, porque solo decide entre repa
 
 ## 4. Plan del Hito 1
 
-**Alcance:** solo `packages/motor` y la configuración mínima del monorepo. Sin API, web ni base de datos.
+**Alcance:** solo `packages/motor` y la configuración mínima del monorepo. Sin API, web ni base de datos. Incluye las restricciones de origen y el cálculo conjunto de `docs/ampliacion.md`.
 
 1. **Monorepo mínimo:** pnpm, TypeScript estricto y Vitest.
-2. **Tests de los casos A y B**, escritos primero y en rojo.
-3. **Dinero y cuotas:** fracciones exactas, mayor resto y validación de la entrada (cuotas que suman 1, identificadores únicos, puntos que suman 100 o 0).
-4. **Fuerza bruta**, solo para tests, con los mismos objetivos.
-5. **Solucionador con HiGHS:** objetivos en cadena y desempate. Cada solución se vuelve a comprobar con enteros antes de devolverla.
-6. **Vender, donar, copropiedad y asignaciones obligatorias**, y el aviso de falta de liquidez si `L < 0`.
-7. **Sin solución:** causa, importe mínimo que falta en total y por persona, y qué bien se podría vender para desbloquearlo.
-8. **Explicaciones** con plantillas en español.
-9. **Pruebas aleatorias con fast-check:** saldos que suman `L`, parte exacta al céntimo, límites respetados, independencia del orden y coincidencia con la fuerza bruta hasta 4 herederos y 7 bienes.
+2. **Tests de los casos A, B y C**, escritos primero y en rojo.
+3. **Dinero y cuotas:** fracciones exactas, mayor resto por herencia y validación de la entrada.
+4. **Fuerza bruta**, solo para tests, con los mismos objetivos y restricciones.
+5. **Solucionador con HiGHS:** varias herencias, objetivos en orden y desempate. Cada solución se vuelve a comprobar con enteros antes de devolverla.
+6. **Restricciones de origen:** obligatorias, legados aparte, exclusiones, grupos, no vender y donaciones en vida.
+7. **Vender, donar y copropiedad**, y el aviso de falta de liquidez.
+8. **Sin solución:** causa, importe mínimo que falta en total y por persona, condiciones que se contradicen y qué bien se podría vender.
+9. **Explicaciones** con plantillas en español, también para lo que se compensa entre herencias.
+10. **Pruebas aleatorias con fast-check:** saldos que suman el dinero total, parte exacta al céntimo, límites y restricciones respetados, independencia del orden y coincidencia con la fuerza bruta hasta 4 herederos y 7 bienes, con una o dos herencias.
 
-**Entrada:** herederos (cuota, aportación máxima, puntos y bienes no queridos), bienes (valor, carga, destino, copropiedad), dinero, deudas y asignaciones obligatorias.
+**Entrada:** herencias (dinero, deudas, cuotas y donaciones en vida), personas (aportación máxima, puntos y bienes no queridos), bienes (herencia o porcentajes, valor, carga y destino) y restricciones.
 
 **Salida, una de tres:**
 
-- `reparto`: asignaciones, saldos, satisfacciones, explicaciones, `optimo` y versión del motor.
+- `reparto`: asignaciones, saldos totales y por herencia, satisfacciones, explicaciones, `optimo` y versión del motor.
 - `sin_solucion`: causas y salidas posibles.
-- `falta_liquidez`: importe que falta.
+- `falta_liquidez`: importe que falta y en qué herencia.
 
-**Hecho cuando:** pasan los casos A y B y las pruebas aleatorias.
+**Hecho cuando:** pasan los casos A, B y C y las pruebas aleatorias.

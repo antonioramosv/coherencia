@@ -1,6 +1,6 @@
 # Coherencia
 
-Aplicación web para repartir una herencia por fases. La especificación (`COHERENCIA.md`) es la fuente de verdad. Los huecos resueltos están en `docs/decisiones.md`.
+Aplicación web para repartir una herencia por fases. La especificación (`COHERENCIA.md`, pendiente de añadir) es la fuente de verdad, con la ampliación propuesta en `docs/ampliacion.md`. Los huecos resueltos están en `docs/decisiones.md`.
 
 ## Estado
 
@@ -21,7 +21,7 @@ Disponibles cuando se cree el monorepo, en el Hito 1:
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
 - `apps/api`: NestJS y Prisma (Hito 2)
 - `apps/web`: React y Vite (Hito 2)
-- `docs/`: decisiones y planes
+- `docs/`: decisiones, planes, ampliación y prototipos
 
 ## Reglas que no se pueden romper
 
@@ -30,7 +30,7 @@ Disponibles cuando se cree el monorepo, en el Hito 1:
 3. **Eventos solo de inserción**, también en la base de datos. Nunca contienen puntos ni motivos privados.
 4. **`fase` cambia en un único servicio.** Cada transición valida sus condiciones y escribe su evento en la misma transacción.
 5. **El motor es puro**: sin base de datos ni red. No depende de `apps/` ni del orden de entrada.
-6. **`Σ saldos = L` siempre.** Si falla, error y ningún resultado.
+6. **`Σ saldos = L` siempre**, con `L` como dinero de todas las herencias del proceso. Si falla, error y ningún resultado.
 
 ## Convenciones
 
