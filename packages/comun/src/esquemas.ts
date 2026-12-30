@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const FASES = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO', 'PAUSADO', 'SIN_ACUERDO'] as const;
 export const ROLES = ['COORDINADOR', 'HEREDERO', 'REPRESENTANTE', 'OBSERVADOR'] as const;
 export const ESTADOS_INVITACION = ['SIN_INVITAR', 'ENVIADA', 'ACEPTADA'] as const;
+/** Qué derecho civil se aplica. Decide qué reglas y avisos corresponden. */
+export const TERRITORIOS = ['COMUN', 'GALICIA', 'OTRO', 'NO_LO_SE', 'EXTRANJERO'] as const;
+export type Territorio = (typeof TERRITORIOS)[number];
 export type Fase = (typeof FASES)[number];
 export type Rol = (typeof ROLES)[number];
 export type EstadoInvitacion = (typeof ESTADOS_INVITACION)[number];
@@ -23,7 +26,7 @@ const herencia = {
   nombre: texto(120),
   fallecidoNombre: texto(120),
   fechaFallecimiento: fechaPasada.nullish(),
-  territorio: texto(80).nullish(),
+  territorio: z.enum(TERRITORIOS),
   hayTestamento: z.boolean().nullish(),
 };
 export const CrearHerencia = z.object(herencia);
@@ -86,7 +89,7 @@ export const Herencia = z.object({
   nombre: z.string(),
   fallecidoNombre: z.string(),
   fechaFallecimiento: z.string().nullable(),
-  territorio: z.string().nullable(),
+  territorio: z.enum(TERRITORIOS),
   hayTestamento: z.boolean().nullable(),
   cuotas: z.array(z.object({ participanteId: id, num: z.number(), den: z.number() })),
   version,
@@ -104,7 +107,7 @@ export const ACCIONES = [
   'PROCESO_CREADO', 'PROCESO_CAMBIADO', 'HERENCIA_CREADA', 'HERENCIA_CAMBIADA', 'HERENCIA_ELIMINADA', 'CUOTAS_CAMBIADAS',
   'PARTICIPANTE_CREADO', 'PARTICIPANTE_CAMBIADO', 'PARTICIPANTE_ELIMINADO', 'INVITACION_ENVIADA', 'INVITACION_REVOCADA', 'INVITACION_ACEPTADA',
   'BIEN_CREADO', 'BIEN_CAMBIADO', 'VALOR_CAMBIADO', 'BIEN_ELIMINADO', 'DEUDA_CREADA', 'DEUDA_CAMBIADA', 'DEUDA_ELIMINADA',
-  'FOTO_ANADIDA', 'DOCUMENTO_ANADIDO', 'ADJUNTO_ELIMINADO', 'CATASTRO_CONSULTADO', 'COMENTARIO_CREADO', 'RECUERDO_CREADO', 'AVISO_CREADO', 'AVISO_RESUELTO', 'COMENTARIO_ELIMINADO',
+  'FOTO_ANADIDA', 'DOCUMENTO_ANADIDO', 'ADJUNTO_ELIMINADO', 'VISIBILIDAD_CAMBIADA', 'CATASTRO_CONSULTADO', 'COMENTARIO_CREADO', 'RECUERDO_CREADO', 'AVISO_CREADO', 'AVISO_RESUELTO', 'COMENTARIO_ELIMINADO',
   'INVENTARIO_CONFIRMADO', 'INVENTARIO_ABIERTO', 'INVENTARIO_REABIERTO', 'INVENTARIO_CONGELADO', 'INVENTARIO_CONGELADO_SIN_CONFIRMAR',
 ] as const;
 export const Evento = z.object({

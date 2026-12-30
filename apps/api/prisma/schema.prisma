@@ -38,6 +38,16 @@ enum EstadoInvitacion {
   @@map("estado_invitacion")
 }
 
+enum Territorio {
+  COMUN
+  GALICIA
+  OTRO
+  NO_LO_SE
+  EXTRANJERO
+
+  @@map("territorio")
+}
+
 model Usuario {
   id            String         @id @default(uuid()) @db.Uuid
   email         String         @unique
@@ -108,12 +118,13 @@ model Herencia {
   nombre             String
   fallecidoNombre    String         @map("fallecido_nombre")
   fechaFallecimiento DateTime?      @map("fecha_fallecimiento") @db.Date
-  territorio         String?
+  territorio         Territorio     @default(NO_LO_SE)
   hayTestamento      Boolean?       @map("hay_testamento")
   version            Int            @default(0)
   cuotas             Cuota[]
   bienes             BienHerencia[]
   deudas             Deuda[]
+  documentos         Adjunto[]
   creadoEn           DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn      DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -313,8 +324,11 @@ model DatoExterno {
 
 model Adjunto {
   id            String      @id @default(uuid()) @db.Uuid
-  bienId        String      @map("bien_id") @db.Uuid
-  bien          Bien        @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  /// De un bien o de una herencia entera: siempre uno de los dos, y solo uno.
+  bienId        String?     @map("bien_id") @db.Uuid
+  bien          Bien?       @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  herenciaId    String?     @map("herencia_id") @db.Uuid
+  herencia      Herencia?   @relation(fields: [herenciaId], references: [id])
   tipo          TipoAdjunto
   nombre        String
   mime          String
@@ -323,12 +337,11 @@ model Adjunto {
   clave         String      @unique @map("clave_almacenamiento")
   /// false: solo lo ve quien coordina.
   paraTodos     Boolean     @default(true) @map("visible_para_todos")
-  /// PERSONA o CATASTRO.
-  origen        String      @default("PERSONA")
   creadoEn      DateTime    @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime    @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@index([bienId])
+  @@index([herenciaId])
   @@map("adjunto")
 }
 

@@ -1,4 +1,4 @@
-import type { DetalleProceso, Evento, ResumenProceso, Yo } from '@coherencia/comun';
+import type { DetalleProceso, Evento, Inventario, ResumenProceso, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { t } from './textos/index.ts';
 
@@ -13,8 +13,8 @@ export const llamar = async <T>(metodo: string, ruta: string, cuerpo?: unknown):
   try {
     r = await fetch(`/api${ruta}`, {
       method: metodo,
-      headers: cuerpo === undefined ? {} : { 'Content-Type': 'application/json' },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      headers: cuerpo === undefined || cuerpo instanceof FormData ? {} : { 'Content-Type': 'application/json' },
+      body: cuerpo === undefined || cuerpo instanceof FormData ? cuerpo : JSON.stringify(cuerpo),
     });
   } catch {
     throw new ErrorApi(0, t('error.red'));
@@ -22,8 +22,9 @@ export const llamar = async <T>(metodo: string, ruta: string, cuerpo?: unknown):
   if (r.status === 204) return undefined as T;
   const datos = await r.json().catch(() => ({}));
   if (r.ok) return datos as T;
-  // Los mensajes 409, 410 y 429 están escritos para la persona; el resto, no
-  const propio = [409, 410, 429].includes(r.status) && typeof datos.message === 'string' ? (datos.message as string) : null;
+  if (r.status === 413) throw new ErrorApi(413, t('bien.pesa'));
+  // Los que llevan código, los 410 y los 429 están escritos para la persona; el resto, no
+  const propio = (datos.codigo || [410, 429].includes(r.status)) && typeof datos.message === 'string' ? (datos.message as string) : null;
   throw new ErrorApi(
     r.status,
     datos.codigo === 'YA_EXISTE' ? t('error.correoRepetido') : (propio ?? t(r.status === 400 ? 'error.datos' : 'error.general')),
@@ -39,6 +40,7 @@ export const consultas = {
   yo: queryOptions({ queryKey: ['yo'], queryFn: () => llamar<Yo>('GET', '/yo').catch((e: ErrorApi) => (e.estado === 401 ? null : Promise.reject(e))) }),
   procesos: queryOptions({ queryKey: ['procesos'], queryFn: () => llamar<ResumenProceso[]>('GET', '/procesos') }),
   proceso: (id: string) => queryOptions({ queryKey: ['procesos', id], queryFn: () => llamar<DetalleProceso>('GET', `/procesos/${id}`) }),
+  inventario: (id: string) => queryOptions({ queryKey: ['procesos', id, 'inventario'], queryFn: () => llamar<Inventario>('GET', `/procesos/${id}/inventario`) }),
   actividad: (id: string) => queryOptions({ queryKey: ['procesos', id, 'actividad'], queryFn: () => llamar<Evento[]>('GET', `/procesos/${id}/actividad`) }),
 };
 
@@ -51,3 +53,13 @@ export const useCambio = (procesoId: string) => {
     onSettled: () => qc.invalidateQueries({ queryKey: ['procesos'] }),
   });
 };
+
+export const subirArchivo = (procesoId: string, lugar: `bienes/${string}/adjuntos` | `herencias/${string}/documentos`, tipo: 'FOTO' | 'DOCUMENTO', archivo: File, paraTodos = true) => {
+  if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
+  const f = new FormData();
+  f.set('tipo', tipo);
+  f.set('paraTodos', String(paraTodos));
+  f.set('archivo', archivo);
+  return llamar<{ id: string }>('POST', `/procesos/${procesoId}/${lugar}`, f);
+};
+export const urlAdjunto = (procesoId: string, id: string) => `/api/procesos/${procesoId}/adjuntos/${id}`;

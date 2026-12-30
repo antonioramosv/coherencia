@@ -4,10 +4,11 @@ import { Link, Navigate, useParams } from 'react-router';
 import { useCambio } from '../api.ts';
 import { Boton, Campo, Enlace, Fallo, nombreDe, Opciones, papelDe, Selector, Tarjeta, Titulo } from '../componentes.tsx';
 import { t } from '../textos/index.ts';
+import { AbrirInventario, Gestion } from '../patrimonio/Gestion.tsx';
 import { CamposHerencia, deHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
 import { ConProceso } from './proceso.tsx';
 
-const PASOS = ['herencias', 'personas', 'cuotas', 'revision'] as const;
+const PASOS = ['herencias', 'personas', 'cuotas', 'bienes', 'revision'] as const;
 type Paso = (typeof PASOS)[number];
 
 export const Preparar = () => {
@@ -21,9 +22,9 @@ export const Preparar = () => {
         if (n < 0 || p.miRol !== 'COORDINADOR' || p.fase !== 'BORRADOR') return <Navigate to={`/procesos/${p.id}`} replace />;
         const avisar = (id: string, si: boolean) => setSinGuardar((antes) => [...antes.filter((x) => x !== id), ...(si ? [id] : [])]);
         const ruta = (i: number) => `/procesos/${p.id}/preparar/${PASOS[i]}`;
-        const Contenido = { herencias: Herencias, personas: Personas, cuotas: Cuotas, revision: Revision }[PASOS[n]];
+        const Contenido = { herencias: Herencias, personas: Personas, cuotas: Cuotas, bienes: Gestion, revision: Revision }[PASOS[n]];
         return (
-          <div className="mx-auto grid max-w-2xl gap-6">
+          <div className={`mx-auto grid gap-6 ${paso === 'bienes' ? '' : 'max-w-2xl'}`}>
             <nav aria-label={p.nombre}>
               <p><Link to={`/procesos/${p.id}`}>{p.nombre}</Link> <span className="text-suave">· {t('paso.de', { n: n + 1, total: PASOS.length })}</span></p>
               <ol className="mt-1 flex flex-wrap gap-x-5">
@@ -261,7 +262,7 @@ const Cuotas = ({ p, avisar }: ConAviso) => (
   </>
 );
 
-const DONDE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas' } as const;
+const DONDE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes' } as const;
 const Revision = ({ p }: P) => (
   <>
     <Titulo>{t('revision.titulo')}</Titulo>
@@ -276,6 +277,6 @@ const Revision = ({ p }: P) => (
           ))}
         </ul>
       </Tarjeta>
-    ) : <Tarjeta><p className="font-semibold">{t('revision.completa')}</p><p className="mt-2">{t('revision.bienes')}</p></Tarjeta>}
+    ) : <Tarjeta><p className="font-semibold">{t('revision.completa')}</p><p className="my-2">{t('revision.bienes')}</p><AbrirInventario p={p} /></Tarjeta>}
   </>
 );

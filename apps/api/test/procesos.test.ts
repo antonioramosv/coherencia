@@ -72,7 +72,7 @@ describe('cuotas', () => {
   });
 
   it('varias herencias en un proceso, y al menos una', async () => {
-    const { body } = await marta.agente.post(`${p.url}/herencias`).send({ nombre: 'Herencia de Pepe', fallecidoNombre: 'Pepe' }).expect(201);
+    const { body } = await marta.agente.post(`${p.url}/herencias`).send({ territorio: 'COMUN', nombre: 'Herencia de Pepe', fallecidoNombre: 'Pepe' }).expect(201);
     expect((await p.detalle()).herencias).toHaveLength(2);
     await marta.agente.delete(`${p.url}/herencias/${body.id}`).expect(204);
     await marta.agente.delete(`${p.url}/herencias/${p.herenciaId}`).expect(409);

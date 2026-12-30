@@ -251,7 +251,7 @@ describe('fotos y documentos', () => {
     const m = await sharp(r.body as Buffer).metadata();
     expect([m.format, m.width, m.exif, m.xmp, m.iptc]).toEqual(['jpeg', 1600, undefined, undefined, undefined]);
     expect((r.body as Buffer).includes('Marta')).toBe(false);
-    expect((await ver(marta)).bienes[0].adjuntos[0]).toMatchObject({ nombre: 'salón ñ.jpg', origen: 'PERSONA' });
+    expect((await ver(marta)).bienes[0].adjuntos[0]).toMatchObject({ nombre: 'salón ñ.jpg' });
   });
 
   it('decide el tipo por el contenido y no guarda lo que no reconoce', async () => {
@@ -262,6 +262,28 @@ describe('fotos y documentos', () => {
     const r = await marta.agente.get(`${p.url}/adjuntos/${body.id}`).expect(200);
     expect(r.headers['content-type']).toBe('application/pdf');
     expect(r.headers['content-disposition']).toBe("attachment; filename*=UTF-8''nota.pdf");
+  });
+
+  it('los documentos de una herencia siguen la misma visibilidad', async () => {
+    const { ana } = await abierto();
+    const url = `${p.url}/herencias/${p.herenciaId}/documentos`;
+    const enviar = (quien: Persona, tipo: string, paraTodos: string, nombre: string) => quien.agente.post(url).field('tipo', tipo).field('paraTodos', paraTodos).attach('archivo', Buffer.from('%PDF-1.4'), nombre);
+    const { body: testamento } = await enviar(marta, 'DOCUMENTO', 'false', 'testamento.pdf').expect(201);
+    const { body: defuncion } = await enviar(marta, 'DOCUMENTO', 'true', 'defuncion.pdf').expect(201);
+    await enviar(marta, 'FOTO', 'true', 'x.jpg').expect(400);
+    await enviar(ana, 'DOCUMENTO', 'true', 'x.pdf').expect(403);
+    expect((await ver(marta)).documentos).toHaveLength(2);
+    expect((await ver(ana)).documentos.map((x: { nombre: string }) => x.nombre)).toEqual(['defuncion.pdf']);
+    await ana.agente.get(`${p.url}/adjuntos/${defuncion.id}`).expect(200);
+    await ana.agente.get(`${p.url}/adjuntos/${testamento.id}`).expect(404);
+    await ana.agente.patch(`${p.url}/adjuntos/${defuncion.id}`).send({ paraTodos: false }).expect(403);
+    await marta.agente.patch(`${p.url}/adjuntos/${testamento.id}`).send({ paraTodos: true }).expect(204);
+    await ana.agente.get(`${p.url}/adjuntos/${testamento.id}`).expect(200);
+    await marta.agente.patch(`${p.url}/adjuntos/${testamento.id}`).send({ paraTodos: false }).expect(204);
+    await ana.agente.get(`${p.url}/adjuntos/${testamento.id}`).expect(404);
+    expect(JSON.stringify((await ana.agente.get(`${p.url}/actividad`).expect(200)).body)).not.toMatch(/VISIBILIDAD/);
+    await marta.agente.delete(`${p.url}/adjuntos/${testamento.id}`).expect(204);
+    expect((await ver(marta)).documentos).toHaveLength(1);
   });
 
   it('un documento reservado no se ve ni se menciona', async () => {
@@ -276,7 +298,7 @@ describe('fotos y documentos', () => {
 
 describe('Catastro', () => {
   const RESPUESTAS = '../../packages/catastro/test/respuestas/';
-  const falso = (jpeg: Buffer, png: Buffer) => (async (u: string | URL | Request) => {
+  const falso = (async (u: string | URL | Request) => {
     const url = String(u);
     const json = (f: string) => new Response(readFileSync(RESPUESTAS + f), { headers: { 'content-type': 'application/json' } });
     if (url.includes('Consulta_DNPRC')) return json('referencia-vivienda.json');
@@ -284,14 +306,11 @@ describe('Catastro', () => {
     if (url.includes('Consulta_DNPLOC')) return json('direccion-varios.json');
     if (url.includes('Consulta_CPMRC')) return json('centro.json');
     if (url.includes('wfsCP')) return new Response(readFileSync(`${RESPUESTAS}contorno.xml`), { headers: { 'content-type': 'text/xml' } });
-    if (url.includes('RecuperarFoto')) return new Response(new Uint8Array(jpeg), { headers: { 'content-type': 'image/jpeg' } });
-    if (url.includes('ServidorWMS')) return new Response(new Uint8Array(png), { headers: { 'content-type': 'image/png' } });
     throw new Error('Llamada no prevista');
   }) as typeof fetch;
 
-  it('identifica un inmueble desde su dirección y guarda datos, plano y foto', async () => {
-    const lienzo = sharp({ create: { width: 40, height: 30, channels: 3, background: '#aaa' } });
-    e.app.get(CatastroService).catastro = new Catastro({ fetch: falso(await lienzo.clone().jpeg().toBuffer(), await lienzo.clone().png().toBuffer()), intervaloMs: 0 });
+  it('identifica un inmueble desde su dirección y guarda sus datos, sin foto ni plano oficiales', async () => {
+    e.app.get(CatastroService).catastro = new Catastro({ fetch: falso, intervaloMs: 0 });
     const via = JSON.parse(readFileSync(`${RESPUESTAS}vias.json`, 'utf8')).consulta_callejeroResult.callejero.calle[0].dir;
     const r = await marta.agente.post(`${p.url}/catastro/direccion`).send({ provincia: 'Madrid', municipio: 'Madrid', via: { tipo: via.tv, nombre: via.nv }, numero: '1' }).expect(200);
     expect(r.body.resultado.tipo).toBe('INMUEBLES');
@@ -302,7 +321,7 @@ describe('Catastro', () => {
     const [b] = (await ver(marta)).bienes;
     expect(b.catastro.superficieM2).toBeGreaterThan(0);
     expect(b.lat).toBeGreaterThan(27);
-    expect(b.adjuntos.map((x: { nombre: string; origen: string }) => [x.nombre, x.origen]).sort()).toEqual([['Fachada', 'CATASTRO'], ['Plano', 'CATASTRO']]);
+    expect(b.adjuntos).toEqual([]);
     const pdf = await marta.agente.get(`${p.url}/inventario/pdf`).expect(200);
     expect((pdf.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
   });
