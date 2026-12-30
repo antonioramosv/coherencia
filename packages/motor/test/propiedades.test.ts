@@ -55,7 +55,10 @@ const entrada = (maxPersonas = 4, maxBienes = 7): fc.Arbitrary<Entrada> =>
           herencias: compartido
             ? [{ herenciaId: 'h0', num: 1, den: 3 }, { herenciaId: 'h1', num: 2, den: 3 }]
             : [{ herenciaId: hs[r(hs.length)], num: 1, den: 1 }],
-          copropiedad: destino === 'copropiedad' ? [{ personaId: ps[n - 1], porcentaje: pc }, { personaId: ps[n - 2], porcentaje: 100 - pc }] : undefined,
+          copropiedad:
+            destino !== 'copropiedad' ? undefined
+            : n > 2 && r(2) ? ps.slice(-3).map((personaId) => ({ personaId, num: 1, den: 3 }))
+            : [{ personaId: ps[n - 1], num: pc, den: 100 }, { personaId: ps[n - 2], num: 100 - pc, den: 100 }],
         };
       });
       const personas = ps.map((id) => {
@@ -68,6 +71,7 @@ const entrada = (maxPersonas = 4, maxBienes = 7): fc.Arbitrary<Entrada> =>
           aportacionMaxCent: r(2) ? 0 : cent(80),
           puntos: Object.fromEntries(bienes.map((b, j) => [b.id, pts[j]])),
           noQuiere: no,
+          compartiria: bienes.filter((b) => !no.includes(b.id) && r(3) === 0).map((b) => b.id),
         };
       });
       const comun = ps.filter((id) => herencias.every((h) => h.cuotas.some((c) => c.personaId === id)));
@@ -131,6 +135,16 @@ describe('propiedades con datos aleatorios', () => {
           expect(s.valorBienesCent + s.importeCent).toBe(s.parteCent);
           expect(s.porHerencia.reduce((t, h) => t + h.importeCent, 0)).toBe(s.importeCent);
           expect(s.explicacion.length).toBeGreaterThan(0);
+        }
+        // Compartir es siempre voluntario, y aplicar la opción da un reparto que mejora como se dijo
+        for (const o of r.opcionesCompartir) {
+          vistos.compartir = (vistos.compartir ?? 0) + 1;
+          expect(o.copropiedad.length).toBeGreaterThan(1);
+          expect(o.copropiedad.every((c) => e.personas.find((p) => p.id === c.personaId)!.compartiria!.includes(o.bienId))).toBe(true);
+          expect(o.minimoCompartiendo).toBeGreaterThan(o.minimoActual);
+          const con: Entrada = { ...e, bienes: e.bienes.map((b) => (b.id === o.bienId ? { ...b, destino: 'copropiedad', copropiedad: o.copropiedad } : b)) };
+          expect(fuerzaBruta(con)).not.toBeNull();
+          expect((await calcularReparto(con)).tipo).toBe('reparto');
         }
         // Evaluar a mano el mismo reparto da las mismas cuentas
         const m = evaluarReparto(e, bruta.destino);

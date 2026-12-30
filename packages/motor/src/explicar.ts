@@ -21,7 +21,12 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
     if (mejores.length === 1)
       frases.push(`${mejores[0].nombre} es ${empatados === 1 ? 'el bien al que' : 'uno de los bienes a los que'} diste más puntos: ${favorito} de 100.`);
     for (const f of p.fijas.filter((x) => x.personaId === persona.id))
-      if (!f.aparte) frases.push(`Tienes el ${f.porcentaje} % de ${nombreDe.get(f.bienId)}, en copropiedad.`);
+      if (!f.aparte) {
+        const { num, den } = f.parte;
+        const otras = p.fijas.filter((x) => x.bienId === f.bienId && x.personaId !== persona.id).map((x) => p.personas.find((q) => q.id === x.personaId)!.nombre);
+        const cuanto = num * 2 === den ? 'la mitad' : den === 100 ? `el ${num} %` : `${num}/${den}`;
+        frases.push(`Compartes ${nombreDe.get(f.bienId)} con ${lista(otras)}: tienes ${cuanto}, que descuenta de tu parte.`);
+      }
       else {
         frases.push(`Además de tu parte, recibes ${nombreDe.get(f.bienId)} por una condición de la herencia.`);
         const carga = p.entrada.bienes.find((b) => b.id === f.bienId)!.cargaCent ?? 0;

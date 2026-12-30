@@ -127,7 +127,7 @@ describe('destinos y dinero', () => {
     expect(r.saldos.every((s) => s.parteCent === 6_000_000)).toBe(true);
   });
   it('copropiedad: resta la parte de cada persona', async () => {
-    const r = await reparto(conBien(casoB(), 'piso', { destino: 'copropiedad', copropiedad: [{ personaId: 'ana', porcentaje: 60 }, { personaId: 'bruno', porcentaje: 40 }] }));
+    const r = await reparto(conBien(casoB(), 'piso', { destino: 'copropiedad', copropiedad: [{ personaId: 'ana', num: 60, den: 100 }, { personaId: 'bruno', num: 40, den: 100 }] }));
     expect(quien(r, 'piso')).toEqual(['ana', 'bruno']);
     expect(saldo(r, 'ana').valorBienesCent).toBeGreaterThanOrEqual(9_000_000);
   });

@@ -45,6 +45,8 @@ export interface Persona {
   /** Puntos por bien. Suman 100, o 0 si la persona no respondió o le da igual todo. */
   puntos: Record<string, number>;
   noQuiere?: string[];
+  /** Bienes que aceptaría compartir en copropiedad. Es tan privado como los puntos. */
+  compartiria?: string[];
 }
 
 export type Destino = 'repartir' | 'vender' | 'donar' | 'copropiedad';
@@ -60,8 +62,8 @@ export interface Bien {
   /** Herencia a la que pertenece, o varias por fracciones que suman 1. */
   herencias: (Fraccion & { herenciaId: string })[];
   destino: Destino;
-  /** Solo con destino «copropiedad». Porcentajes enteros que suman 100. */
-  copropiedad?: { personaId: string; porcentaje: number }[];
+  /** Solo con destino «copropiedad». Fracciones que suman 1. Siempre con el acuerdo de todas estas personas. */
+  copropiedad?: Cuota[];
   /** Condición de origen: el bien no se puede vender. */
   noVender?: boolean;
 }
@@ -106,7 +108,8 @@ export interface Entrada {
 export interface Asignacion {
   bienId: string;
   personaId: string;
-  porcentaje: number;
+  /** 1/1 salvo en copropiedad. */
+  parte: Fraccion;
   obligatoria: boolean;
   aparte: boolean;
 }
@@ -152,7 +155,22 @@ export type Aviso =
    */
   | { tipo: 'mejor_en_conjunto'; minimoActual: number; minimoConjunto: number; mensaje: string }
   /** Hay otro reparto con menos aportaciones: el exceso no es inevitable y puede tener impuestos. */
-  | { tipo: 'exceso_evitable'; aportacionesCent: Centimos; minimoCent: Centimos; mensaje: string };
+  | { tipo: 'exceso_evitable'; aportacionesCent: Centimos; minimoCent: Centimos; mensaje: string }
+  | { tipo: 'copropiedad'; bienId: string; mensaje: string };
+
+/**
+ * Compartir un bien mejoraría a la persona menos satisfecha, y todas las que lo compartirían aceptaron hacerlo.
+ * Revela preferencias: solo para quien coordina, con la fase cerrada. Para aplicarla, se pone el bien
+ * con destino «copropiedad» y estas fracciones, y se recalcula.
+ */
+export interface OpcionCompartir {
+  bienId: string;
+  copropiedad: Cuota[];
+  /** Porcentajes sobre lo que podía recibir la persona menos satisfecha. */
+  minimoActual: number;
+  minimoCompartiendo: number;
+  mensaje: string;
+}
 
 export interface ResultadoReparto {
   tipo: 'reparto';
@@ -166,6 +184,8 @@ export interface ResultadoReparto {
   /** true si nadie necesita compensar entre herencias. */
   cuadraPorHerencia: boolean;
   avisos: Aviso[];
+  /** De mayor a menor mejora. Vacío si no hay ninguna, sin decir por qué. */
+  opcionesCompartir: OpcionCompartir[];
   asignaciones: Asignacion[];
   saldos: Saldo[];
 }
@@ -183,7 +203,6 @@ export type Salida =
   /** Bastaría con que esta persona aumentara su aportación. */
   | { tipo: 'aumentar_aportacion_de'; personaId: string; importeCent: Centimos; mensaje: string }
   | { tipo: 'vender'; bienesIds: string[]; mensaje: string }
-  | { tipo: 'copropiedad'; bienesIds: string[]; mensaje: string }
   | { tipo: 'revisar_condiciones'; mensaje: string };
 
 export interface ResultadoSinSolucion {

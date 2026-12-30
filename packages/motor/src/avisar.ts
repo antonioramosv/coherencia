@@ -31,6 +31,10 @@ export const avisosDeCondiciones = (p: Problema): Aviso[] => {
       tipo: 'donacion_dispensada', personaId,
       mensaje: `La donación en vida a ${persona(personaId)} no se descuenta, porque quien donó lo dispensó. Sí cuenta para comprobar las legítimas, y Coherencia no las calcula.`,
     })),
+    ...p.entrada.bienes.filter((b) => b.destino === 'copropiedad').sort((a, b) => porId(a.id, b.id)).map((b): Aviso => ({
+      tipo: 'copropiedad', bienId: b.id,
+      mensaje: `«${b.nombre}» queda en copropiedad. Cualquiera de sus dueños podrá pedir en cualquier momento que se divida o se venda, salvo que pactéis no hacerlo, como máximo durante diez años que se pueden prorrogar. Conviene dejar por escrito quién lo usa, quién paga los gastos y cómo se sale.`,
+    })),
   ];
 };
 

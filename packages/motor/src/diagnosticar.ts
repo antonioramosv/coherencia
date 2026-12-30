@@ -63,8 +63,6 @@ export const diagnosticarLimites = (p: Problema, resolver: Resolver): { causas: 
     if (typeof f === 'object')
       salidas.push({ tipo: 'vender', bienesIds: ids(u), mensaje: `Vender ${nombre(u)} y repartir el dinero.` });
   });
-  for (const u of grandes)
-    salidas.push({ tipo: 'copropiedad', bienesIds: ids(u), mensaje: `Dejar ${nombre(u)} en copropiedad, con los porcentajes que acordéis.` });
 
   if (p.entrada.obligatorias?.some((o) => o.aparte === false)) {
     const libre = preparar({ ...p.entrada, obligatorias: p.entrada.obligatorias.filter((o) => o.aparte !== false) }, true);

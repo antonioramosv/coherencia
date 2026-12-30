@@ -2,10 +2,11 @@ import { avisoCompensa, avisoExcesoEvitable, avisoMejorEnConjunto, avisosDeCondi
 import { formatearEuros } from './dinero.js';
 import { diagnosticarLimites, sinDestino } from './diagnosticar.js';
 import { explicar } from './explicar.js';
+import { opcionesDeCompartir } from './compartir.js';
 import { crearResolver } from './lineal.js';
 import { optimizar } from './optimizar.js';
 import { evaluar, montarSaldos, porId, preparar, suma, type Evaluacion, type Problema } from './preparar.js';
-import type { Asignacion, Aviso, Entrada, Opciones, Resultado, ResultadoReparto } from './tipos.js';
+import type { Asignacion, Aviso, Entrada, OpcionCompartir, Opciones, Resultado, ResultadoReparto } from './tipos.js';
 import { EntradaInvalida, validar } from './validar.js';
 
 export const VERSION_MOTOR = '0.2.0';
@@ -40,12 +41,12 @@ const previo = (e: Entrada): { separado: Problema; conjunto: Problema | null } |
   return { separado: p, conjunto: compensable ? conjunto : null };
 };
 
-const montar = (p: Problema, destino: number[], ev: Evaluacion, origen: 'optimo' | 'cortado' | 'manual', cuadraPorHerencia: boolean, avisos: Aviso[]): ResultadoReparto => {
+const montar = (p: Problema, destino: number[], ev: Evaluacion, origen: 'optimo' | 'cortado' | 'manual', cuadraPorHerencia: boolean, avisos: Aviso[], opcionesCompartir: OpcionCompartir[]): ResultadoReparto => {
   const textos = explicar(p, destino, ev, origen);
   const asignaciones: Asignacion[] = [
     ...p.fijas,
     ...p.unidades.flatMap((u, n) =>
-      u.bienes.map((b) => ({ bienId: b.id, personaId: p.personas[destino[n]].id, porcentaje: 100, obligatoria: u.obligatoria, aparte: false })),
+      u.bienes.map((b) => ({ bienId: b.id, personaId: p.personas[destino[n]].id, parte: { num: 1, den: 1 }, obligatoria: u.obligatoria, aparte: false })),
     ),
   ].sort((a, b) => porId(a.bienId, b.bienId) || porId(a.personaId, b.personaId));
   return {
@@ -56,6 +57,7 @@ const montar = (p: Problema, destino: number[], ev: Evaluacion, origen: 'optimo'
     dependeDeVentas: p.entrada.bienes.some((b) => b.destino === 'vender'),
     cuadraPorHerencia,
     avisos: [...avisosDeCondiciones(p), ...(cuadraPorHerencia ? [] : [avisoCompensa(p, ev)]), ...avisos],
+    opcionesCompartir,
     asignaciones,
     saldos: montarSaldos(p, destino, ev).map((s, i) => ({ ...s, explicacion: textos[i] })),
   };
@@ -79,7 +81,7 @@ export const calcularReparto = async (e: Entrada, opciones: Opciones = {}): Prom
       const avisos = avisoExcesoEvitable(separado, ev, resolver);
       const junto = conjunto && optimizar(conjunto, resolver);
       if (junto?.tipo === 'encontrado') avisos.push(...avisoMejorEnConjunto(conjunto!, ev, junto.reparto.e));
-      return montar(separado, destino, ev, b.optimo ? 'optimo' : 'cortado', true, avisos);
+      return montar(separado, destino, ev, b.optimo ? 'optimo' : 'cortado', true, avisos, opcionesDeCompartir(separado, ev, false, resolver));
     }
     if (!conjunto && b.tipo === 'imposible') return { tipo: 'sin_solucion', versionMotor, ...diagnosticarLimites(separado, resolver) };
     demostrado = b.tipo === 'imposible';
@@ -91,7 +93,8 @@ export const calcularReparto = async (e: Entrada, opciones: Opciones = {}): Prom
       const origen = b.optimo && demostrado ? 'optimo' : 'cortado';
       const avisos = avisoExcesoEvitable(conjunto, ev, resolver);
       const porSeparado = evaluar(separado, destino);
-      return porSeparado.cumple ? montar(separado, destino, porSeparado, origen, true, avisos) : montar(conjunto, destino, ev, origen, false, avisos);
+      const opciones = opcionesDeCompartir(conjunto, ev, true, resolver);
+      return porSeparado.cumple ? montar(separado, destino, porSeparado, origen, true, avisos, opciones) : montar(conjunto, destino, ev, origen, false, avisos, opciones);
     }
     if (b.tipo === 'imposible') return { tipo: 'sin_solucion', versionMotor, ...diagnosticarLimites(conjunto, resolver) };
   }
@@ -121,5 +124,5 @@ export const evaluarReparto = (
   const porSeparado = evaluar(p, destino);
   const usado = porSeparado.cumple || !inicio.conjunto ? p : inicio.conjunto;
   const ev = usado === p ? porSeparado : evaluar(usado, destino);
-  return { reparto: montar(usado, destino, ev, 'manual', usado === p, []), publicable: ev.cumple };
+  return { reparto: montar(usado, destino, ev, 'manual', usado === p, [], []), publicable: ev.cumple };
 };

@@ -24,7 +24,7 @@ export interface Alcance {
 }
 
 export interface Problema extends Alcance {
-  /** Unidades internas por cada punto: 1, o 100 si hay copropiedades. */
+  /** Unidades internas por cada punto: 1, o el denominador común de las copropiedades. */
   escala: number;
   entrada: Entrada;
   personas: Persona[];
@@ -85,8 +85,8 @@ export const preparar = (entrada: Entrada, conjunto = false): Problema => {
   const bienes = [...entrada.bienes].sort((a, b) => porId(a.id, b.id));
   const iPersona = new Map(personas.map((p, i) => [p.id, i]));
   const causas: Causa[] = [];
-  // Solo la copropiedad necesita centésimas de punto
-  const escala = bienes.some((b) => b.destino === 'copropiedad') ? 100 : 1;
+  // Solo la copropiedad necesita fracciones de punto
+  const escala = Number(bienes.flatMap((b) => b.copropiedad ?? []).reduce((d, c) => mcm(d, BigInt(c.den)), 1n));
   const contradiccion = (bs: Bien[], mensaje: string) =>
     causas.push({ tipo: 'condiciones_contradictorias', bienesIds: bs.map((b) => b.id), mensaje });
 
@@ -220,18 +220,18 @@ export const preparar = (entrada: Entrada, conjunto = false): Problema => {
   for (const b of copropiedades) {
     const cs = [...b.copropiedad!].sort((x, y) => porId(x.personaId, y.personaId));
     netoPorHerencia(b).forEach((v, k) =>
-      repartirImporte(v, cs.map((c) => ({ num: c.porcentaje, den: 100 }))).forEach((x, n) => {
+      repartirImporte(v, cs).forEach((x, n) => {
         fijoValor[iPersona.get(cs[n].personaId)!][k] += x;
       }),
     );
     for (const c of cs) {
       const i = iPersona.get(c.personaId)!;
-      fijoPuntos[i] += (personas[i].puntos[b.id] ?? 0) * c.porcentaje;
-      fijas.push({ bienId: b.id, personaId: c.personaId, porcentaje: c.porcentaje, obligatoria: false, aparte: false });
+      fijoPuntos[i] += (personas[i].puntos[b.id] ?? 0) * c.num * (escala / c.den);
+      fijas.push({ bienId: b.id, personaId: c.personaId, parte: { num: c.num, den: c.den }, obligatoria: false, aparte: false });
     }
   }
   for (const [bienId, o] of obligatoriaDe)
-    if (o.aparte) fijas.push({ bienId, personaId: o.personaId, porcentaje: 100, obligatoria: true, aparte: true });
+    if (o.aparte) fijas.push({ bienId, personaId: o.personaId, parte: { num: 1, den: 1 }, obligatoria: true, aparte: true });
 
   // Peso: con una sola herencia es la cuota; con varias, cada cuota pesa según el tamaño de su herencia
   const denominador = herencias.flatMap((h) => h.cuotas).reduce((d, c) => mcm(d, BigInt(c.den)), 1n);

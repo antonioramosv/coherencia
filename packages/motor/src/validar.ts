@@ -1,4 +1,4 @@
-import { sumanUno } from './dinero.js';
+import { mcm, sumanUno } from './dinero.js';
 import type { Entrada, Fraccion } from './tipos.js';
 
 export class EntradaInvalida extends Error {
@@ -10,6 +10,8 @@ export class EntradaInvalida extends Error {
 
 /** 10.000 millones de euros. Mantiene todas las sumas dentro de los enteros exactos. */
 const MAXIMO = 1e12;
+/** Tope del denominador común de las copropiedades, para que los puntos sigan siendo exactos. */
+const MAX_DENOMINADOR = 10_000n;
 
 export const validar = (e: Entrada): void => {
   const mal: string[] = [];
@@ -75,6 +77,10 @@ export const validar = (e: Entrada): void => {
     const total = pts.reduce((s, [, n]) => s + n, 0);
     exige(total === 0 || total === 100, `${d}: los puntos suman ${total} y deben sumar 100 o 0`);
     p.noQuiere?.forEach((id) => existe(bienes, id, `${d}, no quiere`));
+    p.compartiria?.forEach((id) => {
+      existe(bienes, id, `${d}, compartiría`);
+      exige(!p.noQuiere?.includes(id), `${d}: compartiría «${id}», que no quiere`);
+    });
   }
   for (const b of e.bienes) {
     const d = `bien ${b.id}`;
@@ -84,11 +90,11 @@ export const validar = (e: Entrada): void => {
     fracciones(b.herencias, `${d}, herencias`);
     unicos(b.herencias.map((h) => h.herenciaId), `${d}, herencias`);
     b.herencias.forEach((h) => existe(herencias, h.herenciaId, d));
-    exige((b.destino === 'copropiedad') === !!b.copropiedad, `${d}: los porcentajes van solo con destino «copropiedad»`);
+    exige((b.destino === 'copropiedad') === !!b.copropiedad, `${d}: las partes van solo con destino «copropiedad»`);
     if (b.copropiedad) {
       const c = b.copropiedad;
-      exige(c.every((x) => Number.isInteger(x.porcentaje) && x.porcentaje > 0), `${d}: porcentajes enteros mayores que 0`);
-      exige(c.reduce((s, x) => s + x.porcentaje, 0) === 100, `${d}: los porcentajes no suman 100`);
+      exige(c.length > 1, `${d}: la copropiedad es de dos personas o más`);
+      fracciones(c, `${d}, copropiedad`);
       unicos(c.map((x) => x.personaId), `${d}, copropiedad`);
       c.forEach((x) => existe(personas, x.personaId, `${d}, copropiedad`));
     }
@@ -99,6 +105,8 @@ export const validar = (e: Entrada): void => {
   }
   for (const o of e.obligatorias ?? [])
     exige(!o.pagaCarga || o.aparte !== false, `condición sobre ${o.bienId}: «pagaCarga» solo se aplica si el bien va aparte`);
+  const partes = e.bienes.flatMap((b) => b.copropiedad ?? []).filter((c) => Number.isSafeInteger(c.den) && c.den > 0);
+  exige(partes.reduce((d, c) => mcm(d, BigInt(c.den)), 1n) <= MAX_DENOMINADOR, 'copropiedad: fracciones demasiado pequeñas');
   const agrupados = (e.grupos ?? []).flat();
   agrupados.forEach((id) => existe(bienes, id, 'grupo'));
   unicos(agrupados, 'grupos');

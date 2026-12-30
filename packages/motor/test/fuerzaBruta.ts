@@ -6,6 +6,8 @@ import type { Entrada } from '../src/index.js';
  */
 type Q = [bigint, bigint];
 const b = BigInt;
+/** Múltiplo de los denominadores de copropiedad que usan los tests. */
+const FINO = 300;
 const menor = (x: Q, y: Q) => x[0] * y[1] - y[0] * x[1];
 const cmp = (a: string, c: string) => (a < c ? -1 : a > c ? 1 : 0);
 
@@ -75,13 +77,13 @@ const buscar = (e: Entrada, conjunto: boolean): Bruta | null => {
   for (const x of cuentan.filter((y) => y.destino === 'copropiedad')) {
     const c = [...x.copropiedad!].sort((m, n) => cmp(m.personaId, n.personaId));
     hs.forEach((h, k) =>
-      mayorResto(trozo(x, h.id), c.map((y) => ({ num: y.porcentaje, den: 100 }))).forEach((v, i) => {
+      mayorResto(trozo(x, h.id), c).forEach((v, i) => {
         const f = fijo.find((g) => g.id === c[i].personaId)!;
         f.v += v;
         f.en[k] += v;
       }),
     );
-    for (const y of c) fijo.find((f) => f.id === y.personaId)!.s += y.porcentaje * (ps.find((p) => p.id === y.personaId)!.puntos[x.id] ?? 0);
+    for (const y of c) fijo.find((f) => f.id === y.personaId)!.s += ((FINO * y.num) / y.den) * (ps.find((p) => p.id === y.personaId)!.puntos[x.id] ?? 0);
   }
   const hereda = (p: string, h: (typeof hs)[0]) => h.cuotas.some((c) => c.personaId === p);
   const mismos = (h: (typeof hs)[0], g: (typeof hs)[0]) => ps.every((p) => hereda(p.id, h) === hereda(p.id, g));
@@ -120,9 +122,9 @@ const buscar = (e: Entrada, conjunto: boolean): Bruta | null => {
       const ok = dueno ? dueno === p.id : g.every((y) => vale(i, y));
       const en = ps.map((_, j) => hs.map((h, k) => fijo[j].en[k] + (j === i ? g.reduce((t, y) => t + trozo(y, h.id), 0) : 0)));
       const entra = g.reduce((t, y) => t + neto(y), 0) + fijo[i].v <= parte[p.id] + p.aportacionMaxCent && (companeros(p.id).length > 1 || pone(p.id, en) <= p.aportacionMaxCent);
-      if (ok && (negativos || entra)) s += 100 * (p.puntos[x.id] ?? 0);
+      if (ok && (negativos || entra)) s += FINO * (p.puntos[x.id] ?? 0);
     }
-    for (const x of cuentan) if (x.copropiedad?.some((c) => c.personaId === p.id)) s += 100 * (p.puntos[x.id] ?? 0);
+    for (const x of cuentan) if (x.copropiedad?.some((c) => c.personaId === p.id)) s += FINO * (p.puntos[x.id] ?? 0);
     return s;
   });
   const enBienes = Object.values(parte).reduce((x, y) => x + y, 0) - dinero;
@@ -144,7 +146,7 @@ const buscar = (e: Entrada, conjunto: boolean): Bruta | null => {
     libres.forEach((x, j) => {
       v[d[j]] += neto(x);
       trozos[j].forEach((t, h) => (en[d[j]][h] += t));
-      s[d[j]] += 100 * (ps[d[j]].puntos[x.id] ?? 0);
+      s[d[j]] += FINO * (ps[d[j]].puntos[x.id] ?? 0);
     });
     const saldos = ps.map((p, i) => parte[p.id] - v[i]);
     if (saldos.some((x, i) => -x > ps[i].aportacionMaxCent)) continue;

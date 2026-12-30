@@ -74,3 +74,14 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | ML-7 | 2026-12-30 | Primero se busca un reparto que cuadre en cada herencia, aunque el conjunto satisfaga más. Si el conjunto mejora a la persona menos satisfecha, se avisa a quien coordina y se puede elegir con `preferirConjunto`. | Compensar puede tener impuestos (consulta V1149-26). Decidir cuánto vale evitarlos es de la familia. |
 | ML-8 | 2026-12-30 | Con tres o más herencias, dos personas solo compensan entre sí si heredan exactamente en las mismas. | Es la opción prudente. Puede descartar algún reparto válido, nunca aceptar uno dudoso. |
 | ML-9 | 2026-12-30 | Se avisa si existe otro reparto con menos aportaciones. | Un exceso que se podía evitar puede tributar (art. 7.2.B de la Ley del ITP). |
+
+## Motor: compartir un bien
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| MC-1 | 2026-12-30 | Compartir un bien es voluntario, y el motor lo ofrece como opción aparte: nunca cambia el reparto por su cuenta. | Antonio lo pidió con dudas y aprobó que fuera voluntario. Dentro del cálculo saldría demasiado a menudo, porque medio bien para cada persona casi siempre sube el mínimo. |
+| MC-2 | 2026-12-30 | Lo comparten todas las personas que aceptaron, a partes iguales. | Dejar fuera a una exigiría explicar por qué. Otras fracciones se pueden acordar a mano. |
+| MC-3 | 2026-12-30 | Solo se ofrece si mejora a la persona menos satisfecha, y de un bien en un bien. | Compartir lo menos posible: suele traer conflictos por uso, gastos y venta. |
+| MC-4 | 2026-12-30 | Si no se ofrece, no se explica. | Decir que alguien quería compartir y otra persona no revelaría preferencias. |
+| MC-5 | 2026-12-30 | Dejar un bien en copropiedad ya no aparece entre las salidas cuando no hay solución. | No debe servir para cuadrar cuentas. |
+| MC-6 | 2026-12-30 | Las partes son fracciones, no porcentajes enteros. | Entre tres hermanos, 1/3 no es 33 %. |

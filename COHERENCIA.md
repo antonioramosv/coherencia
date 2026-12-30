@@ -110,7 +110,8 @@ Cada heredero, en privado:
 3. "Me importa mucho" tiene cupo: un tercio de los bienes, redondeado hacia arriba **[DECIDIR]**.
 4. Una barra compara el valor de lo más deseado con su parte y lo que podría aportar. Avisa si no cabe, pero no bloquea.
 5. Puede escribir un motivo y elegir si lo comparte después o lo reserva para el coordinador.
-6. Indica **cuánto dinero podría aportar como máximo** para compensar a los demás si recibe bienes por encima de su cuota (por defecto, 0 €).
+6. Puede indicar que **aceptaría compartir** un bien concreto con otras personas, con una explicación de lo que supone. Es tan privado como el resto.
+7. Indica **cuánto dinero podría aportar como máximo** para compensar a los demás si recibe bienes por encima de su cuota (por defecto, 0 €).
 
 Prototipo: `docs/prototipos/preferencias.html`.
 
@@ -227,9 +228,18 @@ Cada criterio se aplica sin empeorar los anteriores.
 Nunca mostrar solo "no hay solución". Hay que indicar la causa y las salidas:
 
 - Qué bien o condición lo impide.
-- Opciones: aumentar una aportación (con el **importe mínimo que falta**), vender el bien, dejarlo en copropiedad o revisar las condiciones.
+- Opciones: aumentar una aportación (con el **importe mínimo que falta**), vender el bien o revisar las condiciones.
 
-La copropiedad la decide el coordinador a mano, con porcentajes. El motor resta la parte de cada uno de su cuota y no la aplica por sí mismo, porque suele aplazar el conflicto.
+#### 4.5.1 Compartir un bien
+
+La copropiedad es siempre voluntaria y nunca sirve para cuadrar cuentas.
+
+- El motor calcula primero el reparto normal, con cada bien entero para una persona. Ese es siempre el resultado.
+- Aparte, ofrece a quien coordina la opción de compartir un bien si dos o más personas que podían recibirlo aceptaron compartirlo y la persona menos satisfecha mejora. Lo comparten todas las que aceptaron, a partes iguales. Los bienes se estudian de uno en uno.
+- Si no hay reparto normal, no se ofrece. Si no mejora o solo lo aceptó una persona, no se dice nada, tampoco el motivo.
+- Aplicarla exige que quien coordina la elija y que confirme cada una de esas personas. También se puede acordar a mano, con otras fracciones.
+- La parte de cada persona descuenta de su cuota, y sus puntos cuentan en proporción.
+- La propuesta avisa del riesgo: cualquiera puede pedir en cualquier momento que el bien se divida o se venda, salvo pacto de hasta diez años prorrogable (art. 400 CC). Conviene pactar uso, gastos y salida.
 
 ### 4.6 Explicaciones
 
@@ -294,9 +304,9 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **InventarioVersion** | proceso, número, contenido congelado (JSON), publicado_en |
 | **Comentario** | bien, autor, texto, tipo (comentario, recuerdo, bien que falta, valor cuestionado, condición cuestionada), estado |
 | **EnvioPreferencias** | participante, inventario_version, aportacion_max_cent, enviado_en |
-| **Preferencia** | envío, bien, nivel, puntos, motivo, motivo_compartido |
+| **Preferencia** | envío, bien, nivel, puntos, aceptaria_compartir, motivo, motivo_compartido |
 | **Propuesta** | proceso, inventario_version, número, estado, entrada_motor (JSON), version_motor, optimo, ajustada_manualmente |
-| **Asignacion** | propuesta, bien, participante, porcentaje (100 salvo copropiedad), obligatoria, aparte, motivo |
+| **Asignacion** | propuesta, bien, participante, parte_num, parte_den (1/1 salvo copropiedad), obligatoria, aparte, motivo |
 | **Saldo** | propuesta, participante, importe_cent, detalle por herencia (JSON), satisfacción, explicación |
 | **Reclamacion** | propuesta, autor, bien, tipo, texto, estado, respuesta, resuelta_por |
 | **Intercambio** | propuesta, de, a, bienes_ofrecidos, bienes_pedidos, estado |
