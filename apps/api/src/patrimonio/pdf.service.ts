@@ -9,13 +9,12 @@ import { BienesService } from './bienes.service.ts';
 
 const { resolve } = createRequire(import.meta.url);
 const FUENTES = {
-  texto: resolve('@expo-google-fonts/source-sans-3/400Regular/SourceSans3_400Regular.ttf'),
-  fuerte: resolve('@expo-google-fonts/source-sans-3/600SemiBold/SourceSans3_600SemiBold.ttf'),
-  titulo: resolve('@expo-google-fonts/source-serif-4/600SemiBold/SourceSerif4_600SemiBold.ttf'),
+  texto: resolve('@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf'),
+  fuerte: resolve('@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'),
+  titulo: resolve('@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf'),
 };
-const VERDE = '#1f5140';
-const TINTA = '#1f2a26';
-const SUAVE = '#56625c';
+const TINTA = '#2b1a3d';
+const SUAVE = '#61566c';
 const CATEGORIA: Record<Bien['categoria'], string> = {
   INMUEBLE: 'Inmuebles', VEHICULO: 'Vehículos', DINERO: 'Dinero', INVERSION: 'Inversiones', JOYA: 'Joyas', MUEBLE: 'Muebles', ARTE: 'Arte', RECUERDO: 'Recuerdos', OTRO: 'Otros bienes',
 };
@@ -47,14 +46,14 @@ export class PdfService {
     const p = (texto: string, color = TINTA) => escribir('P', 'texto', 10.5, color, texto);
     const hueco = (alto: number) => doc.y + alto > doc.page.height - 70 && doc.addPage();
 
-    escribir('H1', 'titulo', 25, VERDE, a.proceso.nombre);
+    escribir('H1', 'titulo', 25, TINTA, a.proceso.nombre);
     p(`Inventario a ${fecha(new Date())}${inv.versionCongelada && a.proceso.fase !== 'INVENTARIO' ? ` · versión ${inv.versionCongelada}` : ' · en preparación'}`, SUAVE);
     doc.moveDown(0.8);
     const visibles = new Set(inv.bienes.flatMap((b) => b.herencias.map((h) => h.herenciaId)).concat(inv.deudas.map((d) => d.herenciaId)));
     for (const h of herencias.filter((x) => visibles.has(x.id)))
       p(`${h.nombre}: ${[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), TERRITORIO[h.territorio]].filter(Boolean).join(', ')}`);
     doc.moveDown(0.8);
-    escribir('H2', 'titulo', 15, VERDE, 'Resumen');
+    escribir('H2', 'titulo', 15, TINTA, 'Resumen');
     const grupos = (Object.keys(CATEGORIA) as Bien['categoria'][]).map((c) => ({ c, suyos: inv.bienes.filter((b) => b.categoria === c) })).filter((g) => g.suyos.length);
     for (const { c, suyos } of grupos) p(`${CATEGORIA[c]} (${suyos.length}): ${euros(suyos.reduce((s, b) => s + (b.netoCent ?? 0), 0))}`);
     if (inv.deudas.length) p(`Deudas (${inv.deudas.length}): ${euros(-inv.deudas.reduce((s, d) => s + d.importeCent, 0))}`);
@@ -64,7 +63,7 @@ export class PdfService {
     for (const { c, suyos } of grupos) {
       doc.moveDown(1.2);
       hueco(160);
-      escribir('H2', 'titulo', 15, VERDE, CATEGORIA[c]);
+      escribir('H2', 'titulo', 15, TINTA, CATEGORIA[c]);
       for (const b of suyos) {
         doc.moveDown(0.6);
         const foto = b.adjuntos.find((x) => x.tipo === 'FOTO');
@@ -99,7 +98,7 @@ export class PdfService {
     if (inv.deudas.length) {
       doc.moveDown(1.2);
       hueco(90);
-      escribir('H2', 'titulo', 15, VERDE, 'Deudas');
+      escribir('H2', 'titulo', 15, TINTA, 'Deudas');
       for (const d of inv.deudas) p(`${d.concepto}: ${euros(d.importeCent)}${herencias.length > 1 ? ` (${nombre.get(d.herenciaId)})` : ''}`);
     }
     doc.moveDown(1.6);
