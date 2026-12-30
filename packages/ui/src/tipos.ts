@@ -44,6 +44,20 @@ export interface Bien extends BienBreve {
   fuenteDatos?: string;
   condiciones?: { texto: string; clausula: string; introducidaPor: string }[];
   recuerdos: { id: string; autor: string; texto: string }[];
+  comentarios?: { id: string; autor: string; texto: string }[];
+  /** Avisos sobre este bien, con su respuesta si ya la tienen. */
+  avisos?: AvisoEnviado[];
+  /** Todavía no se conoce su valor: `valorCent` es 0. */
+  sinValor?: boolean;
+  /** Además de `foto`. */
+  masFotos?: Foto[];
+}
+
+export interface AvisoEnviado {
+  id: string;
+  autor: string;
+  texto: string;
+  respuesta?: string;
 }
 
 export type TipoAviso = 'bien_que_falta' | 'valor_cuestionado' | 'condicion_cuestionada';
