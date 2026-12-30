@@ -1,0 +1,10 @@
+// Base de datos nueva, solo para el recorrido en el navegador
+import { execFileSync } from 'node:child_process';
+import pg from 'pg';
+
+const db = new pg.Client({ connectionString: process.env.BASE_ADMIN });
+await db.connect();
+await db.query('DROP DATABASE IF EXISTS coherencia_e2e WITH (FORCE)');
+await db.query('CREATE DATABASE coherencia_e2e');
+await db.end();
+execFileSync('pnpm', ['--dir', '../api', 'run', 'migrate'], { stdio: 'inherit' });

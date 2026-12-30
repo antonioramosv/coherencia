@@ -18,6 +18,18 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 12 | 2026-12-30 | Antes del desempate por identificador, se busca que todos reciban una proporción parecida de bienes y dinero. | Evita que todo lo que da igual vaya a la misma persona, y se acerca a la igualdad de lotes del art. 1061 CC. |
 | 13 | 2026-12-30 | Un bien compartido entre varias herencias solo puede ir a quien hereda en todas ellas. | Si no, alguien recibiría parte de una herencia que no le corresponde. |
 | 14 | 2026-12-30 | Si se agota el cálculo sin encontrar un reparto, el resultado es `no_concluyente`. | No se puede afirmar que no existe solución sin haberlo demostrado. |
+| 15 | 2026-12-30 | La cuenta se crea al usar el enlace de acceso, no al pedirlo. | Pedir un enlace no revela si la cuenta existe ni deja cuentas de correos ajenos. |
+| 16 | 2026-12-30 | Los enlaces de los correos abren una página con un botón, y el código va tras `#`. | Algunos programas de correo abren los enlaces solos y los gastarían. Lo que va tras `#` no llega a los registros del servidor. |
+| 17 | 2026-12-30 | La invitación solo sirve para el correo invitado, que se confirma con un enlace de acceso normal. | Si alguien reenvía la invitación, otra persona no puede entrar en su lugar. |
+| 18 | 2026-12-30 | Se puede invitar durante la preparación. Hasta que se abra el inventario, quien acepta solo ve el nombre y la fase. | Permite avanzar sin enseñar datos a medias. |
+| 19 | 2026-12-30 | Quien coordina y también hereda es un único participante con cuota. | Evita duplicar personas y permite avisar siempre de que "coordina y también hereda". |
+| 20 | 2026-12-30 | Los eventos guardan identificadores, nunca nombres ni correos. | No se pueden borrar, así que no deben contener datos personales. |
+| 21 | 2026-12-30 | Solo quien coordina hace cambios, salvo que una operación indique lo contrario. Los permisos se comprueban en todas las rutas de un proceso. | Olvidar un permiso cierra el acceso en lugar de abrirlo. |
+| 22 | 2026-12-30 | El correo de cada persona solo lo ven ella y quien coordina. | Los demás no lo necesitan. |
+| 23 | 2026-12-30 | Si dos personas cambian lo mismo a la vez, el segundo cambio se rechaza y se muestran los datos nuevos. | Nadie pisa el trabajo de otro sin saberlo. |
+| 24 | 2026-12-30 | La sesión dura 30 días. Se envían como máximo 3 enlaces por correo cada 15 minutos, sin avisar del límite, y se aceptan 20 peticiones por IP. | La especificación no lo define. Avisar del límite revelaría si se ha usado ese correo. |
+| 25 | 2026-12-30 | El almacén de fotos y documentos se añade en el Hito 3. | Hasta entonces no se usa. |
+| 26 | 2026-12-30 | Prisma queda fijado en 7.10.1. | La versión 8 del comando todavía no tiene cliente a juego. |
 
 ## Pantallas del heredero
 

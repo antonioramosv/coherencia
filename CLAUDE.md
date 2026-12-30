@@ -4,15 +4,19 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hito 1 (motor de reparto) terminado. El Hito 2 (base) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hitos 1 (motor de reparto) y 2 (base) terminados. El Hito 3 (patrimonio) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
 
 ## Comandos
 
 - `pnpm install`
-- `pnpm test`: todos los tests
+- `docker compose up -d`: PostgreSQL y Mailpit (los correos se ven en http://localhost:8025)
+- `cp apps/api/.env.example apps/api/.env`, `pnpm --filter @coherencia/api generate` y `pnpm --filter @coherencia/api migrate`: la primera vez
+- `pnpm dev`: API en el puerto 3000 y web en http://localhost:5173
+- `pnpm build` y después `pnpm typecheck`: los paquetes se usan compilados
+- `pnpm test`: todos los tests. Los de la API necesitan PostgreSQL y crean su propia base
+- `pnpm --filter @coherencia/web e2e`: recorrido en el navegador, después de `pnpm build`
 - `pnpm --filter @coherencia/motor test`: solo el motor
 - `MOTOR_RUNS=5000 pnpm --filter @coherencia/motor test`: más pruebas aleatorias (300 por defecto)
-- `pnpm typecheck` y `pnpm build`
 
 ## Estructura
 
@@ -34,6 +38,8 @@ Hito 1 (motor de reparto) terminado. El Hito 2 (base) espera a que Antonio lo pi
 
 ## Convenciones
 
+- Toda ruta con `:procesoId` pasa por `ProcesoGuard`: 404 a quien no participa y solo coordinación en los cambios. `@Permitir(...)` lo amplía.
+- Los textos de la web van en `apps/web/src/textos/es.json`.
 - Dominio en español en código y base de datos; términos técnicos en inglés.
 - TypeScript estricto.
 - Textos de interfaz serenos y con el vocabulario de la sección 7 ("aportas / recibes", "tu parte", "propuesta").
