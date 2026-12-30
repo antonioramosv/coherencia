@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+import { Anillo, tonoDe, type Tono } from '../componentes/anillo.js';
 import { AvisoLegal, Cabecera, Imagen } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
 import type { Textos } from '../textos/es.js';
@@ -29,23 +31,14 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
     <div className="co-app">
       <Cabecera proceso={proceso} fase="propuesta" titulo={tp.titulo} intro={tp.intro} />
       <main className="co-ancho co-cuerpo">
-        <section className="co-recibo">
-          {mia.bienes.length > 0 && (
-            <ul>
-              {mia.bienes.map((b) => (
-                <li key={b.id}>
-                  <Imagen bien={b} />
-                  <p>
-                    <strong>{b.nombre}</strong> {euros(b.valorCent)}
-                    {b.porcentaje !== undefined && ` · ${tp.porcentaje(b.porcentaje)}`}
-                    {b.aparte && ` · ${tp.aparte}`}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          )}
+        <section className="co-parte" aria-labelledby="resumen">
+          <AnilloDeParte persona={mia} posicion={p.personas.indexOf(mia)}>
+            <span>{t.tuParte}</span>
+            <strong>{euros(mia.parteCent)}</strong>
+          </AnilloDeParte>
           <div>
-            <h2>{fraseResumen(t, mia)}</h2>
+            <h2 id="resumen">{fraseResumen(t, mia)}</h2>
+            <Cuentas mia={mia} tono={tonoDe(p.personas.indexOf(mia))} />
             <p className="co-suave">{tp.version(p.version, fecha(p.publicadaEn))}</p>
           </div>
         </section>
@@ -56,10 +49,23 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
           </p>
         ))}
 
-        <section aria-labelledby="cuentas">
-          <h2 id="cuentas">{tp.cuentas}</h2>
-          <Cuentas mia={mia} />
-        </section>
+        {mia.bienes.length > 0 && (
+          <section aria-labelledby="recibes">
+            <h2 id="recibes">{tp.recibesTitulo}</h2>
+            <ul className="co-album">
+              {mia.bienes.map((b) => (
+                <li key={b.id} className="co-bien">
+                  <Imagen bien={b} />
+                  <div className="co-bien-texto">
+                    <h3>{b.nombre}</h3>
+                    <p className="co-bien-valor">{euros(b.valorCent)}</p>
+                    {(b.porcentaje !== undefined || b.aparte) && <p className="co-suave co-bien-origen">{[b.porcentaje !== undefined && tp.porcentaje(b.porcentaje), b.aparte && tp.aparte].filter(Boolean).join(' · ')}</p>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {p.porHerencia && p.porHerencia.length > 1 && (
           <section aria-labelledby="herencias">
@@ -70,14 +76,14 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
         )}
 
         <div className="co-dos">
-          <section className="co-panel" aria-labelledby="porque">
+          <section className="co-porque" aria-labelledby="porque">
             <h2 id="porque">{tp.porque}</h2>
             {p.explicacion.map((frase) => (
               <p key={frase}>{frase}</p>
             ))}
           </section>
           {s && (
-            <section className="co-panel" aria-labelledby="encaje">
+            <section className="co-porque" aria-labelledby="encaje">
               <h2 id="encaje">{tp.encaje}</h2>
               <p>
                 {tp.propia(s.propia)} {s.minimoGrupo !== undefined && tp.minimo(s.minimoGrupo)}
@@ -115,23 +121,45 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
   );
 };
 
+/** La vuelta completa es su parte. Se llena con bienes y dinero; lo que pasa de ella, por fuera, es lo que aporta. */
+const AnilloDeParte = ({ persona: x, posicion, children }: { persona: ParteDe; posicion: number; children?: ReactNode }) => (
+  <Anillo
+    total={x.parteCent}
+    tramos={[
+      { id: 'bienes', valor: Math.min(x.valorBienesCent, x.parteCent), tono: tonoDe(posicion) },
+      { id: 'dinero', valor: Math.max(0, x.importeCent), tono: 'dinero' },
+    ]}
+    exceso={Math.max(0, -x.importeCent)}
+  >
+    {children}
+  </Anillo>
+);
+
 /** Tus bienes, menos lo que aportas o más lo que recibes, es tu parte. */
-const Cuentas = ({ mia }: { mia: ParteDe }) => {
+const Cuentas = ({ mia, tono }: { mia: ParteDe; tono: Tono }) => {
   const t = useTextos();
   const tp = t.propuesta;
   return (
-    <dl className="co-cuentas">
+    <dl className="co-lineas">
       <div>
-        <dt>{tp.tusBienes}</dt>
+        <dt>
+          <i className={`co-punto co-fondo-${tono}`} aria-hidden="true" />
+          {tp.tusBienes}
+        </dt>
         <dd>{euros(mia.valorBienesCent)}</dd>
       </div>
       {mia.importeCent !== 0 && (
-        <div data-signo={mia.importeCent < 0 ? '−' : '+'} className="co-cuentas-dinero">
-          <dt>{mia.importeCent < 0 ? tp.aportas : tp.recibesDinero}</dt>
-          <dd>{euros(Math.abs(mia.importeCent))}</dd>
+        <div>
+          <dt>
+            <i className={`co-punto co-fondo-dinero ${mia.importeCent < 0 ? 'co-punto-fuera' : ''}`} aria-hidden="true" />
+            {mia.importeCent < 0 ? tp.aportas : tp.recibesDinero}
+          </dt>
+          <dd>
+            {mia.importeCent < 0 ? '−' : '+'} {euros(Math.abs(mia.importeCent))}
+          </dd>
         </div>
       )}
-      <div data-signo="=" className="co-cuentas-parte">
+      <div className="co-linea-total">
         <dt>{t.tuParte}</dt>
         <dd>{euros(mia.parteCent)}</dd>
       </div>
@@ -166,8 +194,6 @@ const Compensacion = ({ mia, herencias }: { mia: ParteDe; herencias: NonNullable
 const RepartoCompleto = ({ personas, yo }: { personas: ParteDe[]; yo: string }) => {
   const t = useTextos();
   const tp = t.propuesta;
-  const escala = Math.max(1, ...personas.map((x) => Math.max(x.valorBienesCent, x.parteCent)));
-  const pct = (cent: number) => `${(cent / escala) * 100}%`;
   const dinero = (x: ParteDe) => {
     const i = euros(Math.abs(x.importeCent));
     if (x.id === yo) return x.importeCent > 0 ? tp.recibesMin(i) : x.importeCent < 0 ? tp.aportasMin(i) : tp.sinDineroTu;
@@ -178,17 +204,10 @@ const RepartoCompleto = ({ personas, yo }: { personas: ParteDe[]; yo: string }) 
       {[...personas]
         .sort((a, b) => Number(b.id === yo) - Number(a.id === yo))
         .map((x) => (
-          <li key={x.id} className={`co-panel ${x.id === yo ? 'co-mia' : ''}`}>
-            <div className="co-fila">
-              <h3>{x.id === yo ? tp.tu : x.nombre}</h3>
-              <span>{x.id === yo ? tp.miParte(euros(x.parteCent)) : tp.suParte(euros(x.parteCent))}</span>
-            </div>
-            <div className="co-lote" aria-hidden="true">
-              {x.valorBienesCent > 0 && <i className="co-tono-parte" style={{ width: pct(Math.min(x.valorBienesCent, x.parteCent)) }} />}
-              {x.importeCent < 0 && <i className="co-tono-exceso" style={{ width: pct(-x.importeCent) }} />}
-              {x.importeCent > 0 && <i className="co-tono-dinero" style={{ width: pct(x.importeCent) }} />}
-              <u style={{ left: pct(x.parteCent) }} />
-            </div>
+          <li key={x.id} className={x.id === yo ? 'co-mia' : undefined}>
+            <AnilloDeParte persona={x} posicion={personas.indexOf(x)} />
+            <h3>{x.id === yo ? tp.tu : x.nombre}</h3>
+            <p>{x.id === yo ? tp.miParte(euros(x.parteCent)) : tp.suParte(euros(x.parteCent))}</p>
             <dl>
               <div>
                 <dt>{tp.enBienes}</dt>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Anillo, type Tono } from '../componentes/anillo.js';
 import { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen } from '../componentes/basicos.js';
 import { euros, fecha } from '../formato.js';
 import { useTextos } from '../textos/contexto.js';
@@ -6,6 +7,7 @@ import type { Aviso, AvisoEnviado, Bien, Categoria, Centimos, Proceso } from '..
 
 type Grupo = 'inmuebles' | 'objetos' | 'dinero';
 const grupoDe = (c: Categoria): Grupo => (c === 'inmueble' ? 'inmuebles' : c === 'inversion' || c === 'dinero' ? 'dinero' : 'objetos');
+const TONO: Record<Grupo, Tono> = { inmuebles: 'principal', objetos: 'barro', dinero: 'dinero' };
 const suma = (bienes: Bien[]) => bienes.reduce((s, b) => s + b.valorCent, 0);
 
 export interface PropsInventario {
@@ -43,36 +45,36 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
   return (
     <div className="co-app">
       <Cabecera proceso={proceso} fase="inventario" titulo={ti.titulo} intro={ti.intro}>
-        <dl className="co-cifras">
-          <div>
-            <dt>{ti.total}</dt>
-            <dd>{euros(suma(bienes) + dineroCent - deudasCent)}</dd>
-          </div>
-          {parteCent !== undefined && (
-            <div>
-              <dt>{t.tuParte}</dt>
-              <dd>{euros(parteCent)}</dd>
-            </div>
-          )}
-        </dl>
-        <div className="co-franja" aria-hidden="true">
-          {grupos.map(({ g, total }) => total > 0 && <i key={g} className={`co-tono-${g}`} style={{ flexGrow: total }} />)}
+        <div className="co-balance">
+          <Anillo tramos={grupos.map(({ g, total }) => ({ id: g, valor: total, tono: TONO[g] }))}>
+            <span>{ti.total}</span>
+            <strong>{euros(suma(bienes) + dineroCent - deudasCent)}</strong>
+          </Anillo>
+          <dl className="co-lineas">
+            {grupos.map(({ g, total }) => (
+              <div key={g}>
+                <dt>
+                  <i className={`co-punto co-fondo-${TONO[g]}`} aria-hidden="true" />
+                  {ti.grupos[g]}
+                </dt>
+                <dd>{euros(total)}</dd>
+              </div>
+            ))}
+            {parteCent !== undefined && (
+              <div className="co-linea-parte">
+                <dt>{t.tuParte}</dt>
+                <dd>{euros(parteCent)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
-        <ul className="co-leyenda">
-          {grupos.map(({ g, total }) => (
-            <li key={g}>
-              <i className={`co-tono-${g}`} />
-              {ti.grupos[g]} <strong>{euros(total)}</strong>
-            </li>
-          ))}
-        </ul>
       </Cabecera>
 
       <main className="co-ancho co-cuerpo">
         {grupos.map(({ g, suyos }) => (
           <section key={g} aria-labelledby={`grupo-${g}`}>
             <h2 id={`grupo-${g}`}>{ti.grupos[g]}</h2>
-            <div className="co-rejilla">
+            <div className={`co-album co-album-${g}`}>
               {suyos.map((b) => (
                 <article key={b.id} className="co-bien">
                   <Imagen bien={b} decorativa />
@@ -83,7 +85,7 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
                       </button>
                     </h3>
                     <p className="co-bien-valor">{b.sinValor ? ti.sinValor : euros(b.valorCent)}</p>
-                    <p className="co-suave">{[b.herencia, !b.sinValor && t.origenes[b.origenValor]].filter(Boolean).join(' · ')}</p>
+                    <p className="co-suave co-bien-origen">{[b.herencia, !b.sinValor && t.origenes[b.origenValor]].filter(Boolean).join(' · ')}</p>
                     {b.condiciones?.length ? <p className="co-etiqueta">{ti.conCondicion}</p> : null}
                     {b.recuerdos[0] && (
                       <blockquote>
@@ -203,7 +205,7 @@ export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onC
         {bien.masFotos?.map((f) => (
           <img key={f.url} className="co-imagen" src={f.url} alt={f.alt} loading="lazy" />
         ))}
-        <div>
+        <div className="co-ficha-cifra">
           <p className="co-ficha-valor">{bien.sinValor ? ti.sinValor : euros(bien.valorCent)}</p>
           {!bien.sinValor && <p className="co-suave">{ti.valorDel(t.origenes[bien.origenValor], fecha(bien.fechaValor))}</p>}
           {aviso('valor_cuestionado', ti.cuestionarValor, ti.cuestionarValorEtiqueta)}

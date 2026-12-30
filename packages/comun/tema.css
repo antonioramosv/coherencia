@@ -1,16 +1,26 @@
-/* Aspecto compartido por la web y los paquetes de componentes (Tailwind 4). */
+/*
+ * Identidad compartida por la web y los paquetes de componentes (Tailwind 4).
+ * `verde`, `crudo` y `serif` conservan el nombre de la identidad anterior para no tocar toda la web:
+ * ahora son el berenjena principal, el fondo claro y la letra de los títulos.
+ */
 @theme {
-  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
-  --font-serif: "Source Serif 4 Variable", Georgia, serif;
-  --color-crudo: #f6f1e4;
-  --color-papel: #fffdf7;
-  --color-tinta: #1d2b25;
-  --color-suave: #56635b;
-  --color-verde: #1f5140;
-  --color-verde-medio: #7fa48f;
-  --color-verde-claro: #dfe8dc;
-  --color-linea: #cfc8b4;
-  --color-oro: #d9a93f;
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-serif: "Figtree Variable", system-ui, sans-serif;
+  --color-crudo: #ffffff;
+  --color-papel: #f8f6fa;
+  --color-tinta: #2b1a3d;
+  --color-suave: #61566c;
+  --color-verde: #2b1a3d;
+  --color-verde-medio: #8b7c9d;
+  --color-verde-claro: #efebf3;
+  --color-linea: #ddd6e4;
+  /* Dinero, siempre este color */
+  --color-oro: #b0872a;
+  /* Bienes y personas en los anillos. Contraste mínimo de 3:1 sobre blanco */
+  --color-barro: #b86f4e;
+  --color-pizarra: #5c7f9f;
+  --color-salvia: #6d8a5b;
+  --color-ciruela: #96608a;
   /* Solo para errores, nunca para «aportas dinero» */
   --color-error: #a32a1c;
 }

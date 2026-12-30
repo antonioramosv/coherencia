@@ -122,12 +122,9 @@ importers:
       '@coherencia/ui':
         specifier: workspace:*
         version: link:../../packages/ui
-      '@fontsource-variable/source-sans-3':
-        specifier: ^6.0.2
-        version: 6.0.2
-      '@fontsource-variable/source-serif-4':
-        specifier: ^6.0.3
-        version: 6.0.3
+      '@fontsource-variable/figtree':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@tanstack/react-query':
         specifier: ^5.109.0
         version: 5.109.0(@types/react@19.3.4)(react@19.3.1)
@@ -252,12 +249,9 @@ importers:
       '@coherencia/motor':
         specifier: workspace:*
         version: link:../motor
-      '@fontsource-variable/source-sans-3':
-        specifier: ^6.0.2
-        version: 6.0.2
-      '@fontsource-variable/source-serif-4':
-        specifier: ^6.0.3
-        version: 6.0.3
+      '@fontsource-variable/figtree':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@tailwindcss/vite':
         specifier: ^4.3.5
         version: 4.3.5(vite@8.4.6(@types/node@22.20.8)(jiti@2.7.0))
@@ -359,11 +353,8 @@ packages:
   '@expo-google-fonts/source-serif-4@0.4.2':
     resolution: {integrity: sha512-7X2w5KT0n/pxRXr5Ogv6W35D004IbCXUouTCr9VCh9bSlSWbryyvk8/ovXNOaJLOJV8QeIDnX0hIppgH0UZ8sA==}
 
-  '@fontsource-variable/source-sans-3@6.0.2':
-    resolution: {integrity: sha512-iDXBu4BtdOomzBoLqimF4Ihf5QSzYmwzLnMpaWSjwecH1WQbNrBhx8C9WsKsYo0Sbv5OMqqcIimmnebTbtf7Cw==}
-
-  '@fontsource-variable/source-serif-4@6.0.3':
-    resolution: {integrity: sha512-ZJvC+UPnoOwyH/4BUJwPMUK6n1/Ergkt/BrpLYbJnHw0pk7OAnKciGgje2mQ8jzyIvndylLT9szGLMS8XO+y9Q==}
+  '@fontsource-variable/figtree@6.0.1':
+    resolution: {integrity: sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw==}
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -2849,9 +2840,7 @@ snapshots:
 
   '@expo-google-fonts/source-serif-4@0.4.2': {}
 
-  '@fontsource-variable/source-sans-3@6.0.2': {}
-
-  '@fontsource-variable/source-serif-4@6.0.3': {}
+  '@fontsource-variable/figtree@6.0.1': {}
 
   '@img/colour@1.1.0': {}
 

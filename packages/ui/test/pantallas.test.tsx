@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { expect, test, vi } from 'vitest';
-import { casos, propuestaDe } from '../demo/datos.js';
+import { casos, propuestaDe, REGLAS } from '../demo/datos.js';
 import { PantallaDecision, PantallaInventario, PantallaPreferencias, PantallaPropuesta, type Preferencias } from '../src/index.js';
 
 const { proceso, bienes, dineroCent, parteCent } = casos.carmen;
@@ -59,19 +59,32 @@ test('propuesta: aportar o recibir, y sin mínimo del grupo con dos personas', (
   expect(screen.getByText('Qué se compensa entre las herencias')).toBeTruthy();
 });
 
-test('decisión: aceptar pide confirmación y rechazar exige motivo', async () => {
+test('decisión: estar de acuerdo pide confirmación y alegar exige motivo', async () => {
   const u = userEvent.setup();
-  const onResponder = vi.fn();
-  render(<PantallaDecision {...{ proceso, onResponder }} propuesta={propuestaDe('carmen', 'ana')} respondidas={0} />);
-  await u.click(screen.getByText('No la acepto'));
-  await u.click(screen.getByText('Enviar mi respuesta'));
-  expect(onResponder).not.toHaveBeenCalled();
+  const onAceptar = vi.fn();
+  const onAlegar = vi.fn();
+  const props = { proceso, onAceptar, onAlegar, propuesta: propuestaDe('carmen', 'ana'), respondidas: 0 };
+  const { rerender } = render(<PantallaDecision {...props} regla={{ tipo: 'unanimidad' }} />);
+  expect(screen.getByRole('heading', { name: 'Acuerdo de todos' })).toBeTruthy();
+  await u.click(screen.getByRole('button', { name: 'Alegar' }));
+  await u.click(screen.getByText('Enviar alegación'));
+  expect(onAlegar).not.toHaveBeenCalled();
   expect(screen.getByRole('alert').textContent).toContain('Escribe un motivo');
+  await u.selectOptions(screen.getByLabelText('¿Sobre qué quieres alegar?'), 'Joyas');
   await u.type(screen.getByLabelText('Tu motivo'), 'Prefiero las joyas.');
-  await u.click(screen.getByText('Enviar mi respuesta'));
-  expect(onResponder).toHaveBeenLastCalledWith('rechaza', 'Prefiero las joyas.');
-  await u.click(screen.getByText('Acepto la propuesta'));
-  expect(onResponder).toHaveBeenCalledOnce();
-  await u.click(screen.getByText('Sí, acepto'));
-  expect(onResponder).toHaveBeenLastCalledWith('acepta');
+  await u.click(screen.getByText('Enviar alegación'));
+  expect(onAlegar).toHaveBeenLastCalledWith({ bienId: 'joyas', motivo: 'Prefiero las joyas.' });
+  await u.click(screen.getByRole('button', { name: 'Estoy de acuerdo' }));
+  expect(onAceptar).not.toHaveBeenCalled();
+  await u.click(screen.getByText('Sí, estoy de acuerdo'));
+  expect(onAceptar).toHaveBeenCalledOnce();
+
+  // Otra regla trae sus textos, y la contestación se ve junto a la alegación
+  const alegada = { decision: 'alega', fecha: '2027-02-08', alegacion: { motivo: 'No cuadra.' } } as const;
+  rerender(<PantallaDecision {...props} regla={REGLAS.contador} respuesta={alegada} />);
+  expect(screen.getByRole('heading', { name: 'Contador-partidor del testamento' })).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toContain('Pendiente de contestación');
+  expect(screen.queryByRole('button', { name: 'Alegar' })).toBeNull();
+  rerender(<PantallaDecision {...props} regla={REGLAS.contador} respuesta={{ ...alegada, contestacion: { resultado: 'aceptada', texto: 'Lo reviso.', fecha: '2027-02-09' } }} />);
+  expect(screen.getByRole('status').textContent).toContain('Aceptada. Lo reviso.');
 });
