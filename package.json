@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "packageManager": "pnpm@10.28.0",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "pnpm -r test",
+    "build": "pnpm -r build",
+    "test": "pnpm -r --workspace-concurrency=1 test",
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm -r build"
+    "dev": "pnpm --filter @coherencia/comun build && pnpm --parallel --filter @coherencia/api --filter @coherencia/web dev"
   }
 }

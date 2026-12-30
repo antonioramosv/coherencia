@@ -1,0 +1,194 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generado"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Fase {
+  BORRADOR
+  INVENTARIO
+  PREFERENCIAS
+  PROPUESTA
+  RECLAMACIONES
+  ACEPTACION
+  CERRADO
+  PAUSADO
+  SIN_ACUERDO
+
+  @@map("fase")
+}
+
+enum Rol {
+  COORDINADOR
+  HEREDERO
+  REPRESENTANTE
+  OBSERVADOR
+
+  @@map("rol")
+}
+
+enum EstadoInvitacion {
+  SIN_INVITAR
+  ENVIADA
+  ACEPTADA
+
+  @@map("estado_invitacion")
+}
+
+model Usuario {
+  id            String         @id @default(uuid()) @db.Uuid
+  email         String         @unique
+  nombre        String?
+  idioma        String         @default("es")
+  sesiones      Sesion[]
+  participantes Participante[]
+  creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@map("usuario")
+}
+
+/// Enlace de acceso de un solo uso. Solo se guarda el hash.
+model EnlaceAcceso {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String
+  hash          String    @unique
+  caducaEn      DateTime  @map("caduca_en") @db.Timestamptz
+  usadoEn       DateTime? @map("usado_en") @db.Timestamptz
+  /// Invitación que se acepta al entrar con este enlace.
+  invitacionId  String?   @map("invitacion_id") @db.Uuid
+  creadoEn      DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([email, creadoEn])
+  @@map("enlace_acceso")
+}
+
+model Sesion {
+  id            String   @id @default(uuid()) @db.Uuid
+  hash          String   @unique
+  usuarioId     String   @map("usuario_id") @db.Uuid
+  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  caducaEn      DateTime @map("caduca_en") @db.Timestamptz
+  creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([usuarioId])
+  @@map("sesion")
+}
+
+model Proceso {
+  id             String         @id @default(uuid()) @db.Uuid
+  nombre         String
+  /// Solo la cambia FasesService.
+  fase           Fase           @default(BORRADOR)
+  fasePrevia     Fase?          @map("fase_previa")
+  plazoFase      DateTime?      @map("plazo_fase") @db.Timestamptz
+  dineroConjunto Boolean        @default(false) @map("dinero_conjunto")
+  version        Int            @default(0)
+  herencias      Herencia[]
+  participantes  Participante[]
+  eventos        Evento[]
+  creadoEn       DateTime       @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@map("proceso")
+}
+
+model Herencia {
+  id                 String    @id @default(uuid()) @db.Uuid
+  procesoId          String    @map("proceso_id") @db.Uuid
+  proceso            Proceso   @relation(fields: [procesoId], references: [id])
+  nombre             String
+  fallecidoNombre    String    @map("fallecido_nombre")
+  fechaFallecimiento DateTime? @map("fecha_fallecimiento") @db.Date
+  territorio         String?
+  hayTestamento      Boolean?  @map("hay_testamento")
+  version            Int       @default(0)
+  cuotas             Cuota[]
+  creadoEn           DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn      DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([procesoId])
+  @@map("herencia")
+}
+
+model Participante {
+  id               String           @id @default(uuid()) @db.Uuid
+  procesoId        String           @map("proceso_id") @db.Uuid
+  proceso          Proceso          @relation(fields: [procesoId], references: [id])
+  /// Nulo hasta que acepta la invitación.
+  usuarioId        String?          @map("usuario_id") @db.Uuid
+  usuario          Usuario?         @relation(fields: [usuarioId], references: [id])
+  nombre           String
+  /// Nulo si lo representa otra persona.
+  email            String?
+  rol              Rol
+  representaAId    String?          @map("representa_a_id") @db.Uuid
+  representaA      Participante?    @relation("representacion", fields: [representaAId], references: [id])
+  representantes   Participante[]   @relation("representacion")
+  esArbitro        Boolean          @default(false) @map("es_arbitro")
+  estadoInvitacion EstadoInvitacion @default(SIN_INVITAR) @map("estado_invitacion")
+  version          Int              @default(0)
+  cuotas           Cuota[]
+  invitaciones     Invitacion[]
+  creadoEn         DateTime         @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn    DateTime         @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([procesoId, usuarioId])
+  @@unique([procesoId, email])
+  @@index([usuarioId])
+  @@map("participante")
+}
+
+model Cuota {
+  id             String       @id @default(uuid()) @db.Uuid
+  herenciaId     String       @map("herencia_id") @db.Uuid
+  herencia       Herencia     @relation(fields: [herenciaId], references: [id], onDelete: Cascade)
+  participanteId String       @map("participante_id") @db.Uuid
+  participante   Participante @relation(fields: [participanteId], references: [id])
+  num            Int          @map("cuota_num")
+  den            Int          @map("cuota_den")
+  creadoEn       DateTime     @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime     @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([herenciaId, participanteId])
+  @@map("cuota")
+}
+
+model Invitacion {
+  id             String       @id @default(uuid()) @db.Uuid
+  participanteId String       @map("participante_id") @db.Uuid
+  participante   Participante @relation(fields: [participanteId], references: [id], onDelete: Cascade)
+  /// Correo al que se envió. Si cambia el del participante, la invitación se revoca.
+  email          String
+  hash           String       @unique
+  caducaEn       DateTime     @map("caduca_en") @db.Timestamptz
+  aceptadaEn     DateTime?    @map("aceptada_en") @db.Timestamptz
+  revocadaEn     DateTime?    @map("revocada_en") @db.Timestamptz
+  creadoEn       DateTime     @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime     @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([participanteId])
+  @@map("invitacion")
+}
+
+/// Solo admite inserciones: un disparador impide cambiar o borrar filas.
+/// Guarda identificadores, nunca nombres, puntos ni motivos privados.
+model Evento {
+  id            String   @id @default(uuid()) @db.Uuid
+  procesoId     String   @map("proceso_id") @db.Uuid
+  proceso       Proceso  @relation(fields: [procesoId], references: [id])
+  actorId       String?  @map("actor_id") @db.Uuid
+  accion        String
+  datos         Json     @default("{}")
+  visibilidad   String   @default("TODOS")
+  creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime @default(now()) @map("actualizado_en") @db.Timestamptz
+
+  @@index([procesoId, creadoEn])
+  @@map("evento")
+}

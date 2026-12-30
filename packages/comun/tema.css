@@ -1,0 +1,16 @@
+/* Aspecto compartido por la web y los paquetes de componentes (Tailwind 4). */
+@theme {
+  --font-sans: "Source Sans 3 Variable", system-ui, sans-serif;
+  --font-serif: "Source Serif 4 Variable", Georgia, serif;
+  --color-crudo: #f6f1e4;
+  --color-papel: #fffdf7;
+  --color-tinta: #1d2b25;
+  --color-suave: #56635b;
+  --color-verde: #1f5140;
+  --color-verde-medio: #7fa48f;
+  --color-verde-claro: #dfe8dc;
+  --color-linea: #cfc8b4;
+  --color-oro: #d9a93f;
+  /* Solo para errores, nunca para «aportas dinero» */
+  --color-error: #a32a1c;
+}
