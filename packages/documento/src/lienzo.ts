@@ -9,14 +9,14 @@ const FUENTES = {
 };
 export type Fuente = keyof typeof FUENTES;
 
-/** Identidad «Encaje». Cuando esté aplicada en packages/comun/tema.css, estos valores deben coincidir. */
+/** Los mismos valores que packages/comun/tema.css. */
 export const COLOR = {
   tinta: '#2b1a3d',
-  suave: '#62566f',
-  linea: '#d8d0e0',
-  fondo: '#f6f3f8',
-  dinero: '#f4d67a',
-  personas: ['#f6a98a', '#97c1ea', '#b4d3a2', '#cbb4e3', '#e8b7c8', '#a9cfca', '#d9c3a0', '#b9bfd9'],
+  suave: '#61566c',
+  linea: '#ddd6e4',
+  fondo: '#f8f6fa',
+  dinero: '#b0872a',
+  personas: ['#b86f4e', '#5c7f9f', '#6d8a5b', '#96608a'],
 };
 export const MARGEN = 56;
 const PIE = 64;
@@ -230,13 +230,10 @@ export class Lienzo {
   }
   /** La C a la que se le encaja la parte que falta. */
   logotipo(x: number, y: number, lado: number): void {
-    const [c, r, g] = [lado / 2, (lado * 46) / 120, (lado * 26) / 120];
-    this.arco(x + c, y + c, r, 0.36, 1.12, g, COLOR.tinta);
-    this.arco(x + c, y + c, r, 0.145, 0.335, g, COLOR.personas[0]);
-  }
-  inicial(nombre: string, color: string, x: number, y: number, lado: number): void {
-    this.doc.circle(x + lado / 2, y + lado / 2, lado / 2).fill(color);
-    this.letra('fuerte', lado * 0.45).doc.text(nombre[0].toUpperCase(), x, y + lado * 0.24, { width: lado, align: 'center', lineBreak: false });
+    this.doc.save().translate(x, y).scale(lado / 120).lineWidth(26).lineCap('butt');
+    this.doc.path('M95.44 89.32A46 46 0 1 1 91.49 26.47').stroke(COLOR.tinta);
+    this.doc.path('M96.35 31.81A46 46 0 0 1 99.59 83.42').stroke(COLOR.personas[0]);
+    this.doc.restore();
   }
 
   async terminar(pie: string): Promise<Uint8Array> {

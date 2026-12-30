@@ -349,7 +349,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 
 **Diseño**
 - Pensado primero para móvil. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
-- Aspecto cálido y sobrio: fondo crudo, verde profundo como color principal, tipografía con serifa en títulos. Nada de iconografía fúnebre ni estética bancaria.
+- Aspecto serio y cálido: fondo blanco, berenjena como color principal, letra Figtree, un anillo para explicar el reparto y fotos grandes de los bienes. Nada de iconografía fúnebre ni estética bancaria.
 - El rojo se reserva para errores, nunca para "aportas dinero".
 - Español al inicio, con textos en archivos de traducción para añadir gallego.
 

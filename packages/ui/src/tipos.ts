@@ -111,8 +111,30 @@ export interface Propuesta {
   dependeDeVentas?: boolean;
 }
 
-export interface Respuesta {
-  decision: 'acepta' | 'rechaza';
-  motivo?: string;
-  fecha: string;
+/**
+ * Cuándo se cierra el reparto. Se elige al configurar cada proceso.
+ * El acuerdo de todos trae sus textos; cualquier otra regla llega con los suyos, ya revisados.
+ */
+export type ReglaCierre =
+  | { tipo: 'unanimidad' }
+  | {
+      tipo: 'otra';
+      nombre: string;
+      /** Quién decide y qué valor tiene la respuesta de cada persona. */
+      explicacion: string;
+      /** Qué pasa después de alegar. */
+      trasAlegar: string;
+    };
+
+export interface Alegacion {
+  motivo: string;
+  /** Sin él, la alegación es sobre todo el reparto. */
+  bienId?: string;
 }
+
+export type ResultadoAlegacion = 'aceptada' | 'en_parte' | 'no_aceptada';
+
+/** Una respuesta sobre una versión concreta. Alegar exige motivo y siempre recibe contestación. */
+export type Respuesta =
+  | { decision: 'acepta'; fecha: string }
+  | { decision: 'alega'; fecha: string; alegacion: Alegacion; contestacion?: { resultado: ResultadoAlegacion; texto: string; fecha: string } };

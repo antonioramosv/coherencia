@@ -194,7 +194,9 @@ const cuentas = (l: Lienzo, d: Acuerdo): void => {
     // Con aportación o con importes negativos, el anillo se cierra solo con bienes
     const tramos: [number, string][] = t && t.dinero > 0 && t.bienes >= 0 ? [[t.bienes, color(d, p.id)] as [number, string], [t.dinero, COLOR.dinero] as [number, string]].filter(([v]) => v > 0) : [[1, color(d, p.id)]];
     l.adorno(() => {
-      l.anillo(MARGEN + LADO / 2, y + LADO / 2, LADO / 2, 12, tramos);
+      l.anillo(MARGEN + LADO / 2, y + LADO / 2, LADO / 2 - 5, 9, tramos);
+      // Lo que aporta va por fuera, como en las pantallas
+      if (t && t.dinero < 0 && t.parte > 0) l.arco(MARGEN + LADO / 2, y + LADO / 2, LADO / 2 - 1, 0, Math.min(1, -t.dinero / t.parte), 2.5, COLOR.dinero);
       l.letra('fuerte', 17).doc.text(p.nombre[0].toUpperCase(), MARGEN, y + LADO / 2 - 10, { width: LADO, align: 'center', lineBreak: false });
     });
     l.y = y + 2;
@@ -202,9 +204,9 @@ const cuentas = (l: Lienzo, d: Acuerdo): void => {
     for (const q of lineas) l.p(q, { x, ancho, tras: 3 });
     l.y = Math.max(l.y, y + LADO) + 14;
   }
-  if (totales.some((t) => t.dinero > 0 && t.bienes >= 0)) {
+  if (totales.some((t) => t.dinero)) {
     l.adorno(() => l.doc.circle(MARGEN + 5, l.y + 7, 5).fill(COLOR.dinero));
-    l.p('En amarillo, lo que recibe en dinero. El resto del anillo son bienes.', { t: 9.5, color: COLOR.suave, x: MARGEN + 18, ancho: l.ancho - 18 });
+    l.p('En ocre, el dinero: dentro del anillo, lo que recibe; por fuera, lo que aporta. El resto son bienes.', { t: 9.5, color: COLOR.suave, x: MARGEN + 18, ancho: l.ancho - 18 });
   }
 
   l.h2('Compensaciones en dinero', 140);
