@@ -111,18 +111,22 @@ export const Dialogo = ({ titulo, onCerrar, children, amplio = false }: { titulo
   );
 };
 
-/** Campo de texto con su envío. Tras enviar, lo confirma en el mismo sitio. */
-export const FormularioTexto = ({ etiqueta, ayuda, boton, hecho, onEnviar }: { etiqueta: string; ayuda: string; boton: string; hecho: string; onEnviar: (texto: string) => void }) => {
+/** Campo de texto con su envío. Tras enviar, lo confirma en el mismo sitio. Si `onEnviar` devuelve false, conserva el texto. */
+export const FormularioTexto = ({ etiqueta, ayuda, boton, hecho, onEnviar }: { etiqueta: string; ayuda: string; boton: string; hecho: string; onEnviar: (texto: string) => void | Promise<boolean> }) => {
   const id = useId();
   const [texto, setTexto] = useState('');
   const [enviado, setEnviado] = useState(false);
+  const enCurso = useRef(false);
   return (
     <form
       className="co-formulario"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (!texto.trim()) return;
-        onEnviar(texto.trim());
+        if (!texto.trim() || enCurso.current) return;
+        enCurso.current = true;
+        const guardado = await onEnviar(texto.trim());
+        enCurso.current = false;
+        if (guardado === false) return;
         setTexto('');
         setEnviado(true);
       }}
