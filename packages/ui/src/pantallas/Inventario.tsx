@@ -1,11 +1,13 @@
 import { useState } from 'react';
+import { Anillo, type Tono } from '../componentes/anillo.js';
 import { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen } from '../componentes/basicos.js';
 import { euros, fecha } from '../formato.js';
 import { useTextos } from '../textos/contexto.js';
-import type { Aviso, Bien, Categoria, Centimos, Proceso } from '../tipos.js';
+import type { Aviso, AvisoEnviado, Bien, Categoria, Centimos, Proceso } from '../tipos.js';
 
 type Grupo = 'inmuebles' | 'objetos' | 'dinero';
 const grupoDe = (c: Categoria): Grupo => (c === 'inmueble' ? 'inmuebles' : c === 'inversion' || c === 'dinero' ? 'dinero' : 'objetos');
+const TONO: Record<Grupo, Tono> = { inmuebles: 'principal', objetos: 'barro', dinero: 'dinero' };
 const suma = (bienes: Bien[]) => bienes.reduce((s, b) => s + b.valorCent, 0);
 
 export interface PropsInventario {
@@ -13,14 +15,21 @@ export interface PropsInventario {
   bienes: Bien[];
   dineroCent: Centimos;
   deudasCent?: Centimos;
-  parteCent: Centimos;
+  /** Sin ella, quien mira no hereda. */
+  parteCent?: Centimos;
+  /** Quien solo mira, o cuando el inventario ya está cerrado. */
+  soloLectura?: boolean;
+  /** Avisos propios sobre bienes que faltan. */
+  avisos?: AvisoEnviado[];
   confirmado: boolean;
-  onRecuerdo: (bienId: string, texto: string) => void;
-  onAviso: (aviso: Aviso) => void;
+  /** Si devuelven false, el texto se conserva para volver a intentarlo. */
+  onRecuerdo: (bienId: string, texto: string) => void | Promise<boolean>;
+  onComentario?: (bienId: string, texto: string) => void | Promise<boolean>;
+  onAviso: (aviso: Aviso) => void | Promise<boolean>;
   onConfirmar: () => void;
 }
 
-export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, confirmado, onRecuerdo, onAviso, onConfirmar }: PropsInventario) => {
+export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, soloLectura = false, avisos = [], confirmado, onRecuerdo, onComentario, onAviso, onConfirmar }: PropsInventario) => {
   const t = useTextos();
   const ti = t.inventario;
   const [abierto, setAbierto] = useState<string>();
@@ -36,34 +45,36 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
   return (
     <div className="co-app">
       <Cabecera proceso={proceso} fase="inventario" titulo={ti.titulo} intro={ti.intro}>
-        <dl className="co-cifras">
-          <div>
-            <dt>{ti.total}</dt>
-            <dd>{euros(suma(bienes) + dineroCent - deudasCent)}</dd>
-          </div>
-          <div>
-            <dt>{t.tuParte}</dt>
-            <dd>{euros(parteCent)}</dd>
-          </div>
-        </dl>
-        <div className="co-franja" aria-hidden="true">
-          {grupos.map(({ g, total }) => total > 0 && <i key={g} className={`co-tono-${g}`} style={{ flexGrow: total }} />)}
+        <div className="co-balance">
+          <Anillo tramos={grupos.map(({ g, total }) => ({ id: g, valor: total, tono: TONO[g] }))}>
+            <span>{ti.total}</span>
+            <strong>{euros(suma(bienes) + dineroCent - deudasCent)}</strong>
+          </Anillo>
+          <dl className="co-lineas">
+            {grupos.map(({ g, total }) => (
+              <div key={g}>
+                <dt>
+                  <i className={`co-punto co-fondo-${TONO[g]}`} aria-hidden="true" />
+                  {ti.grupos[g]}
+                </dt>
+                <dd>{euros(total)}</dd>
+              </div>
+            ))}
+            {parteCent !== undefined && (
+              <div className="co-linea-parte">
+                <dt>{t.tuParte}</dt>
+                <dd>{euros(parteCent)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
-        <ul className="co-leyenda">
-          {grupos.map(({ g, total }) => (
-            <li key={g}>
-              <i className={`co-tono-${g}`} />
-              {ti.grupos[g]} <strong>{euros(total)}</strong>
-            </li>
-          ))}
-        </ul>
       </Cabecera>
 
       <main className="co-ancho co-cuerpo">
         {grupos.map(({ g, suyos }) => (
           <section key={g} aria-labelledby={`grupo-${g}`}>
             <h2 id={`grupo-${g}`}>{ti.grupos[g]}</h2>
-            <div className="co-rejilla">
+            <div className={`co-album co-album-${g}`}>
               {suyos.map((b) => (
                 <article key={b.id} className="co-bien">
                   <Imagen bien={b} decorativa />
@@ -73,8 +84,8 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
                         {b.nombre}
                       </button>
                     </h3>
-                    <p className="co-bien-valor">{euros(b.valorCent)}</p>
-                    <p className="co-suave">{b.herencia ? `${b.herencia} · ${t.origenes[b.origenValor]}` : t.origenes[b.origenValor]}</p>
+                    <p className="co-bien-valor">{b.sinValor ? ti.sinValor : euros(b.valorCent)}</p>
+                    <p className="co-suave co-bien-origen">{[b.herencia, !b.sinValor && t.origenes[b.origenValor]].filter(Boolean).join(' · ')}</p>
                     {b.condiciones?.length ? <p className="co-etiqueta">{ti.conCondicion}</p> : null}
                     {b.recuerdos[0] && (
                       <blockquote>
@@ -105,7 +116,8 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
         ))}
 
         <section className="co-cierre">
-          {confirmado ? (
+          {avisos.length > 0 && <Avisos avisos={avisos} />}
+          {soloLectura ? null : confirmado ? (
             <Hecho titulo={ti.confirmado}>
               <p>{ti.confirmadoAyuda}</p>
             </Hecho>
@@ -115,9 +127,11 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
               <Boton onClick={onConfirmar}>{ti.confirmar}</Boton>
             </div>
           )}
-          <Boton tono="secundario" onClick={() => setFalta(true)}>
-            {ti.falta}
-          </Boton>
+          {!soloLectura && (
+            <Boton tono="secundario" onClick={() => setFalta(true)}>
+              {ti.falta}
+            </Boton>
+          )}
           <AvisoLegal />
         </section>
       </main>
@@ -127,7 +141,9 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
           key={bien.id}
           bien={bien}
           onCerrar={() => setAbierto(undefined)}
+          soloLectura={soloLectura}
           onRecuerdo={(texto) => onRecuerdo(bien.id, texto)}
+          onComentario={onComentario && ((texto) => onComentario(bien.id, texto))}
           onAviso={(tipo, texto) => onAviso({ tipo, bienId: bien.id, texto })}
         />
       )}
@@ -146,17 +162,37 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
   );
 };
 
+const Avisos = ({ avisos }: { avisos: AvisoEnviado[] }) => {
+  const ti = useTextos().inventario;
+  return (
+    <section>
+      <h3>{ti.avisos}</h3>
+      <ul className="co-recuerdos">
+        {avisos.map((a) => (
+          <li key={a.id}>
+            <p>{a.texto}</p>
+            <p className="co-suave">{a.autor}</p>
+            <p>{a.respuesta ? `${ti.respuesta}: ${a.respuesta}` : ti.sinRespuesta}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 export interface PropsFichaBien {
   bien: Bien;
+  soloLectura?: boolean;
+  onComentario?: (texto: string) => void | Promise<boolean>;
   onCerrar: () => void;
-  onRecuerdo: (texto: string) => void;
-  onAviso: (tipo: 'valor_cuestionado' | 'condicion_cuestionada', texto: string) => void;
+  onRecuerdo: (texto: string) => void | Promise<boolean>;
+  onAviso: (tipo: 'valor_cuestionado' | 'condicion_cuestionada', texto: string) => void | Promise<boolean>;
 }
 
-export const FichaBien = ({ bien, onCerrar, onRecuerdo, onAviso }: PropsFichaBien) => {
+export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onComentario, onAviso }: PropsFichaBien) => {
   const t = useTextos();
   const ti = t.inventario;
-  const aviso = (tipo: 'valor_cuestionado' | 'condicion_cuestionada', titulo: string, etiqueta: string) => (
+  const aviso = (tipo: 'valor_cuestionado' | 'condicion_cuestionada', titulo: string, etiqueta: string) => !soloLectura && (
     <details className="co-desplegable">
       <summary>{titulo}</summary>
       <FormularioTexto etiqueta={etiqueta} ayuda={ti.avisoAyuda} boton={ti.enviarAviso} hecho={ti.avisoEnviado} onEnviar={(texto) => onAviso(tipo, texto)} />
@@ -166,9 +202,12 @@ export const FichaBien = ({ bien, onCerrar, onRecuerdo, onAviso }: PropsFichaBie
     <Dialogo titulo={bien.nombre} onCerrar={onCerrar} amplio>
       <div className="co-ficha">
         <Imagen bien={bien} />
-        <div>
-          <p className="co-ficha-valor">{euros(bien.valorCent)}</p>
-          <p className="co-suave">{ti.valorDel(t.origenes[bien.origenValor], fecha(bien.fechaValor))}</p>
+        {bien.masFotos?.map((f) => (
+          <img key={f.url} className="co-imagen" src={f.url} alt={f.alt} loading="lazy" />
+        ))}
+        <div className="co-ficha-cifra">
+          <p className="co-ficha-valor">{bien.sinValor ? ti.sinValor : euros(bien.valorCent)}</p>
+          {!bien.sinValor && <p className="co-suave">{ti.valorDel(t.origenes[bien.origenValor], fecha(bien.fechaValor))}</p>}
           {aviso('valor_cuestionado', ti.cuestionarValor, ti.cuestionarValorEtiqueta)}
         </div>
         {bien.descripcion && <p>{bien.descripcion}</p>}
@@ -210,8 +249,25 @@ export const FichaBien = ({ bien, onCerrar, onRecuerdo, onAviso }: PropsFichaBie
           ) : (
             <p className="co-suave">{ti.sinRecuerdos}</p>
           )}
-          <FormularioTexto etiqueta={ti.nuevoRecuerdo} ayuda={ti.nuevoRecuerdoAyuda} boton={ti.guardarRecuerdo} hecho={ti.recuerdoGuardado} onEnviar={onRecuerdo} />
+          {!soloLectura && <FormularioTexto etiqueta={ti.nuevoRecuerdo} ayuda={ti.nuevoRecuerdoAyuda} boton={ti.guardarRecuerdo} hecho={ti.recuerdoGuardado} onEnviar={onRecuerdo} />}
         </section>
+        {bien.avisos?.length ? <Avisos avisos={bien.avisos} /> : null}
+        {(bien.comentarios?.length || (onComentario && !soloLectura)) && (
+          <section>
+            <h3>{ti.tituloComentarios}</h3>
+            <ul className="co-recuerdos">
+              {bien.comentarios?.map((c) => (
+                <li key={c.id}>
+                  <p>{c.texto}</p>
+                  <p className="co-suave">{c.autor}</p>
+                </li>
+              ))}
+            </ul>
+            {onComentario && !soloLectura && (
+              <FormularioTexto etiqueta={ti.nuevoComentario} ayuda={ti.nuevoRecuerdoAyuda} boton={ti.enviarComentario} hecho={ti.comentarioEnviado} onEnviar={onComentario} />
+            )}
+          </section>
+        )}
       </div>
     </Dialogo>
   );

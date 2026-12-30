@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { PantallaDecision, PantallaInventario, PantallaPreferencias, PantallaPropuesta, type Aviso, type Bien, type Preferencias, type Respuesta } from '../src/index.js';
-import { casos, PLAZOS, propuestaDe, type IdCaso } from './datos.js';
+import { Logotipo, PantallaDecision, PantallaInventario, PantallaPreferencias, PantallaPropuesta, type Aviso, type Bien, type Preferencias, type Respuesta } from '../src/index.js';
+import { casos, PLAZOS, propuestaDe, REGLAS, type IdCaso } from './datos.js';
 import './demo.css';
 
 /** El visor de la vista previa conserva el estado al publicar otra versión. */
@@ -36,6 +36,7 @@ interface Estado {
   personas: Record<string, DePersona>;
   recuerdos: Record<string, Bien['recuerdos']>;
   avisos: Aviso[];
+  regla: keyof typeof REGLAS;
 }
 
 const personas = Object.entries(casos).flatMap(([caso, c]) => c.personas.map((p) => ({ clave: `${caso}/${p.id}`, caso: caso as IdCaso, persona: p })));
@@ -44,7 +45,10 @@ const inicial = (): Estado => ({
   personas: Object.fromEntries(personas.map((p) => [p.clave, { confirmado: false, preferencias: p.persona.preferencias }])),
   recuerdos: {},
   avisos: [],
+  regla: 'todos',
 });
+
+const CONTESTACION = { resultado: 'en_parte', texto: 'He pedido otra tasación. Cuando llegue, publicaré una nueva versión de la propuesta.', fecha: '2027-02-10' } as const;
 
 let actual: Estado;
 const leerHash = (): Pantalla => PANTALLAS.find(([id]) => id === location.hash.slice(1))?.[0] ?? 'inventario';
@@ -99,6 +103,12 @@ const Demo = ({ previo }: { previo?: Partial<Estado> }) => {
         </div>
       </div>
 
+      <div className="demo-marca" role="region" aria-label="Marca">
+        <div>
+          <Logotipo />
+        </div>
+      </div>
+
       <div key={`${e.quien}/${pantalla}`}>
         {pantalla === 'inventario' && (
           <PantallaInventario
@@ -136,7 +146,9 @@ const Demo = ({ previo }: { previo?: Partial<Estado> }) => {
             propuesta={propuesta}
             respuesta={mio.respuesta}
             respondidas={(c.personas.length > 2 ? 1 : 0) + (mio.respuesta ? 1 : 0)}
-            onResponder={(decision, motivo) => cambiar({ respuesta: { decision, motivo, fecha: ahora() } })}
+            regla={REGLAS[c.proceso.coordinaYHereda ? 'todos' : e.regla]}
+            onAceptar={() => cambiar({ respuesta: { decision: 'acepta', fecha: ahora() } })}
+            onAlegar={(alegacion) => cambiar({ respuesta: { decision: 'alega', alegacion, fecha: ahora() } })}
           />
         )}
       </div>
@@ -150,6 +162,20 @@ const Demo = ({ previo }: { previo?: Partial<Estado> }) => {
           {pantalla === 'preferencias' && !mio.enviadoEn && (
             <button type="button" onClick={() => cambiar({ preferencias: { niveles: {}, motivos: {}, aportacionMaxCent: 0 } })}>
               Vaciar las respuestas
+            </button>
+          )}
+          {pantalla === 'decision' && !c.proceso.coordinaYHereda && (
+            <label>
+              Regla de cierre
+              <select value={e.regla} onChange={(ev) => setE({ ...e, regla: ev.target.value as Estado['regla'] })}>
+                <option value="todos">Acuerdo de todos</option>
+                <option value="contador">Contador-partidor</option>
+              </select>
+            </label>
+          )}
+          {pantalla === 'decision' && mio.respuesta?.decision === 'alega' && !mio.respuesta.contestacion && (
+            <button type="button" onClick={() => mio.respuesta?.decision === 'alega' && cambiar({ respuesta: { ...mio.respuesta, contestacion: CONTESTACION } })}>
+              Ver una contestación de ejemplo
             </button>
           )}
           {siguiente ? <a href={`#${siguiente[0]}`}>Ver la pantalla siguiente: {siguiente[1].toLowerCase()}</a> : <button type="button" onClick={() => setE({ ...inicial(), quien: e.quien })}>Empezar de nuevo</button>}
