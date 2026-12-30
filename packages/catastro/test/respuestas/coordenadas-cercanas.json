@@ -1,0 +1,40 @@
+{
+ "Consulta_RCCOOR_DistanciaResult": {
+  "control": {
+   "cucoor": 1
+  },
+  "coordenadas_distancias": {
+   "coordd": [
+    {
+     "geo": {
+      "xcen": "-3.6921",
+      "ycen": "40.4138",
+      "srs": "EPSG:4326"
+     },
+     "lpcd": [
+      {
+       "pc": {
+        "pc1": "1341701",
+        "pc2": "VK4714A"
+       },
+       "dt": {
+        "loine": {
+         "cp": "28",
+         "cm": "79"
+        },
+        "lourb": {
+         "dir": {
+          "cv": "4912",
+          "pnp": "11"
+         }
+        }
+       },
+       "ldt": "PS PRADO 11 MADRID (MADRID)",
+       "dis": "0"
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

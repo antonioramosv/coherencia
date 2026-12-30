@@ -1,0 +1,15 @@
+{
+ "consulta_municipieroResult": {
+  "control": {
+   "cuerr": 1
+  },
+  "lerr": {
+   "err": [
+    {
+     "cod": "7",
+     "des": "No hay coincidencias en la búsqueda de municipio"
+    }
+   ]
+  }
+ }
+}

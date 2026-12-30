@@ -1,0 +1,92 @@
+{
+ "consulta_dnprcResult": {
+  "control": {
+   "cudnp": 1,
+   "cucons": 2
+  },
+  "bico": {
+   "bi": {
+    "idbi": {
+     "cn": "UR",
+     "rc": {
+      "pc1": "3170603",
+      "pc2": "VK4737A",
+      "car": "0084",
+      "cc1": "L",
+      "cc2": "A"
+     }
+    },
+    "dt": {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "cmc": "900",
+     "np": "MADRID",
+     "nm": "MADRID",
+     "locs": {
+      "lous": {
+       "lourb": {
+        "dir": {
+         "cv": "312",
+         "tv": "AV",
+         "nv": "AMERICA",
+         "pnp": "37",
+         "snp": "0"
+        },
+        "loint": {
+         "pt": "02",
+         "pu": "10"
+        },
+        "dp": "28002",
+        "dm": "5"
+       }
+      }
+     }
+    },
+    "ldt": "AV AMERICA 37 Pl:02 Pt:10 28002 MADRID (MADRID)",
+    "debi": {
+     "luso": "Residencial",
+     "sfc": "236",
+     "cpt": "0,890000",
+     "ant": "1968"
+    }
+   },
+   "finca": {
+    "ldt": "AV AMERICA 37  MADRID (MADRID)",
+    "ltp": "Parcela con varios inmuebles (division horizontal)",
+    "dff": {
+     "ss": "3361"
+    },
+    "infgraf": {
+     "igraf": "https://www1.sedecatastro.gob.es/Cartografia/mapa.aspx?del=28&mun=900&refcat=3170603VK4737A"
+    }
+   },
+   "lcons": [
+    {
+     "lcd": "VIVIENDA",
+     "dt": {
+      "lourb": {
+       "loint": {
+        "pt": "02",
+        "pu": "10"
+       }
+      }
+     },
+     "dfcons": {
+      "stl": "202"
+     },
+     "dvcons": {
+      "dtip": "VIVIENDA COLECTIVA"
+     }
+    },
+    {
+     "lcd": "ELEMENTOS COMUNES",
+     "dfcons": {
+      "stl": "34"
+     }
+    }
+   ]
+  }
+ }
+}

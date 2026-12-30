@@ -1,0 +1,49 @@
+{
+ "consulta_callejeroResult": {
+  "control": {
+   "cuca": 2
+  },
+  "callejero": {
+   "calle": [
+    {
+     "loine": {
+      "cp": "15",
+      "cm": "78"
+     },
+     "dir": {
+      "cv": "410",
+      "tv": "TR",
+      "nv": "FRANCO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "TRAV",
+      "vine": "01755",
+      "deine": "FRANCO (DO)"
+     }
+    },
+    {
+     "loine": {
+      "cp": "15",
+      "cm": "78"
+     },
+     "dir": {
+      "cv": "409",
+      "tv": "RU",
+      "nv": "FRANCO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "CALLE",
+      "vine": "01750",
+      "deine": "FRANCO (DO)"
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "consulta_callejeroResult": {
+  "control": {
+   "cuerr": 1
+  },
+  "lerr": {
+   "err": [
+    {
+     "cod": "22",
+     "des": "EL MUNICIPIO NO EXISTE."
+    }
+   ]
+  }
+ }
+}
