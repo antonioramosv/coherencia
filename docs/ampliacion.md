@@ -1,6 +1,6 @@
-# Ampliación de la especificación (propuesta)
+# Ampliación de la especificación
 
-Responde a los cuatro puntos de Antonio del 30 de diciembre de 2026. Cuando la apruebe, se integrará en `COHERENCIA.md`.
+Responde a los cuatro puntos de Antonio del 30 de diciembre de 2026. Aprobada e integrada en `COHERENCIA.md`.
 
 ## 1. Patrimonio: identificar los bienes, no solo repartirlos
 

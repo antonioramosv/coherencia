@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`explicaciones > caso A 1`] = `
+[
+  [
+    "Recibes Piso.",
+    "Piso es el bien al que diste más puntos: 50 de 100.",
+    "Tus bienes valen 150.000 €, 40.000 € más que tu parte (110.000 €). Aportas esa cantidad, dentro del máximo que indicaste.",
+  ],
+  [
+    "Recibes Finca y Reloj.",
+    "Finca es el bien al que diste más puntos: 50 de 100.",
+    "Tus bienes valen 66.000 € y tu parte es de 110.000 €, así que recibes 44.000 € en dinero.",
+  ],
+  [
+    "Recibes Coche, Joyas y Piano.",
+    "Coche es el bien al que diste más puntos: 30 de 100.",
+    "Tus bienes valen 24.000 € y tu parte es de 110.000 €, así que recibes 86.000 € en dinero.",
+  ],
+]
+`;
+
+exports[`explicaciones > caso C 1`] = `
+[
+  [
+    "Recibes Piso.",
+    "Piso es el bien al que diste más puntos: 70 de 100.",
+    "Tus bienes valen 200.000 €, justo tu parte. No aportas ni recibes dinero.",
+    "Si miras cada herencia por separado, tus bienes valen 100.000 € menos que tu parte en «Herencia de la madre» y 100.000 € más que tu parte en «Herencia del padre». Las diferencias se compensan en el conjunto.",
+  ],
+  [
+    "Recibes Casa.",
+    "Casa es el bien al que diste más puntos: 60 de 100.",
+    "Tus bienes valen 180.000 € y tu parte es de 200.000 €, así que recibes 20.000 € en dinero.",
+    "Si miras cada herencia por separado, tus bienes valen 80.000 € más que tu parte en «Herencia de la madre» y 100.000 € menos que tu parte en «Herencia del padre». Las diferencias se compensan en el conjunto.",
+  ],
+]
+`;

@@ -1,19 +1,18 @@
 # Coherencia
 
-Aplicación web para repartir una herencia por fases. La especificación (`COHERENCIA.md`, pendiente de añadir) es la fuente de verdad, con la ampliación propuesta en `docs/ampliacion.md`. Los huecos resueltos están en `docs/decisiones.md`.
+Aplicación web para repartir una herencia por fases. La especificación (`COHERENCIA.md`) es la fuente de verdad. Los huecos resueltos están en `docs/decisiones.md`.
 
 ## Estado
 
-Hito 1 (motor de reparto), pendiente del visto bueno al plan de `docs/plan-hito-1.md`. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hito 1 (motor de reparto) terminado. El Hito 2 (base) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
 
 ## Comandos
-
-Disponibles cuando se cree el monorepo, en el Hito 1:
 
 - `pnpm install`
 - `pnpm test`: todos los tests
 - `pnpm --filter @coherencia/motor test`: solo el motor
-- `pnpm typecheck`
+- `MOTOR_RUNS=5000 pnpm --filter @coherencia/motor test`: más pruebas aleatorias (300 por defecto)
+- `pnpm typecheck` y `pnpm build`
 
 ## Estructura
 

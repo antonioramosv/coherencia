@@ -1,5 +1,7 @@
 # Revisión de la especificación y plan del Hito 1
 
+> Plan aprobado y ejecutado el 30 de diciembre de 2026. El motor final añade los puntos alcanzables y el equilibrio entre bienes y dinero: decisiones 10 a 14 de `decisiones.md`.
+
 ## 1. Decisión necesaria antes de programar
 
 **La regla "maximizar el mínimo" deja de proteger cuando alguien queda a cero sin remedio.** Ocurre si una persona no responde (0 puntos, sección 3) o si hay menos bienes que herederos. El mínimo es 0 en cualquier reparto, el primer objetivo no distingue entre ellos y decide solo la suma de puntos.
@@ -27,7 +29,7 @@ Contrapartida: la suma total de puntos pesa menos, porque solo decide entre repa
 ### Dinero y reglas del reparto
 
 1. **Legados.** La especificación los trata como asignaciones obligatorias, que descuentan de la parte de quien los recibe. Un legado puede ir aparte de la cuota, y entonces cambia el dinero de todos. El motor admitirá los dos tipos y el coordinador elegirá, con confirmación de un profesional.
-2. **Puntos de un bien que se vende o se dona.** Si alguien dio 80 puntos al piso y se vende, le quedan 20. Propuesta: no reescalar, porque nadie eligió esos otros puntos. Alternativa: volver a preguntar.
+2. **Puntos de un bien que se vende o se dona.** Si alguien dio 80 puntos al piso y se vende, le quedan 20. Resuelto en la decisión 11: esos puntos dejan de contar y no perjudican ni benefician.
 3. **Muchos "me da igual".** Si varios bienes tienen 0 puntos de todos, el desempate por identificador puede darlos todos a la misma persona. El dinero cuadra, pero puede parecer arbitrario. El coordinador puede ajustarlo a mano.
 4. **Cargas mayores que el valor.** Un bien con valor neto negativo es posible y el motor lo admite.
 
