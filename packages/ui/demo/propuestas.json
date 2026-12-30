@@ -1,0 +1,175 @@
+{
+  "carmen": {
+    "optimo": true,
+    "personas": [
+      {
+        "id": "ana",
+        "nombre": "Ana",
+        "parteCent": 11000000,
+        "valorBienesCent": 15300000,
+        "importeCent": -4300000,
+        "bienesIds": [
+          "piso",
+          "piano"
+        ]
+      },
+      {
+        "id": "bruno",
+        "nombre": "Bruno",
+        "parteCent": 11000000,
+        "valorBienesCent": 6600000,
+        "importeCent": 4400000,
+        "bienesIds": [
+          "finca",
+          "reloj"
+        ]
+      },
+      {
+        "id": "carla",
+        "nombre": "Carla",
+        "parteCent": 11000000,
+        "valorBienesCent": 2100000,
+        "importeCent": 8900000,
+        "bienesIds": [
+          "coche",
+          "joyas"
+        ]
+      }
+    ],
+    "vistas": [
+      {
+        "yo": "ana",
+        "explicacion": [
+          "Recibes Piano y Piso.",
+          "Piso es uno de los bienes a los que diste más puntos: 43 de 100.",
+          "Tus bienes valen 153.000 €, 43.000 € más que tu parte (110.000 €). Aportas esa cantidad, dentro del máximo que indicaste.",
+          "Joyas era importante para más de una persona.",
+          "Con este reparto, la persona menos satisfecha queda lo mejor posible."
+        ],
+        "satisfaccion": {
+          "propia": 57,
+          "minimoGrupo": 57
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 15300000
+          }
+        ]
+      },
+      {
+        "yo": "bruno",
+        "explicacion": [
+          "Recibes Finca y Reloj.",
+          "Tus bienes valen 66.000 € y tu parte es de 110.000 €, así que recibes 44.000 € en dinero.",
+          "Piso vale más que tu parte y lo que indicaste que podrías aportar."
+        ],
+        "satisfaccion": {
+          "propia": 100,
+          "minimoGrupo": 57
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 6600000
+          }
+        ]
+      },
+      {
+        "yo": "carla",
+        "explicacion": [
+          "Recibes Coche y Joyas.",
+          "Tus bienes valen 21.000 € y tu parte es de 110.000 €, así que recibes 89.000 € en dinero."
+        ],
+        "satisfaccion": {
+          "propia": 86,
+          "minimoGrupo": 57
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 2100000
+          }
+        ]
+      }
+    ]
+  },
+  "manuelYRosa": {
+    "optimo": true,
+    "personas": [
+      {
+        "id": "ana",
+        "nombre": "Ana",
+        "parteCent": 20000000,
+        "valorBienesCent": 20000000,
+        "importeCent": 0,
+        "bienesIds": [
+          "piso"
+        ]
+      },
+      {
+        "id": "bruno",
+        "nombre": "Bruno",
+        "parteCent": 20000000,
+        "valorBienesCent": 18000000,
+        "importeCent": 2000000,
+        "bienesIds": [
+          "casa"
+        ]
+      }
+    ],
+    "vistas": [
+      {
+        "yo": "ana",
+        "explicacion": [
+          "Recibes Piso.",
+          "Piso es el bien al que diste más puntos: 75 de 100.",
+          "Tus bienes valen 200.000 €, justo tu parte. No aportas ni recibes dinero.",
+          "Si miras cada herencia por separado, tus bienes valen 100.000 € menos que tu parte en «Herencia de la madre» y 100.000 € más que tu parte en «Herencia del padre». Las diferencias se compensan en el conjunto."
+        ],
+        "satisfaccion": {
+          "propia": 75
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de la madre",
+            "parteCent": 10000000,
+            "valorBienesCent": 0
+          },
+          {
+            "nombre": "Herencia del padre",
+            "parteCent": 10000000,
+            "valorBienesCent": 20000000
+          }
+        ]
+      },
+      {
+        "yo": "bruno",
+        "explicacion": [
+          "Recibes Casa.",
+          "Casa es el bien al que diste más puntos: 75 de 100.",
+          "Tus bienes valen 180.000 € y tu parte es de 200.000 €, así que recibes 20.000 € en dinero.",
+          "Si miras cada herencia por separado, tus bienes valen 80.000 € más que tu parte en «Herencia de la madre» y 100.000 € menos que tu parte en «Herencia del padre». Las diferencias se compensan en el conjunto."
+        ],
+        "satisfaccion": {
+          "propia": 75
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de la madre",
+            "parteCent": 10000000,
+            "valorBienesCent": 18000000
+          },
+          {
+            "nombre": "Herencia del padre",
+            "parteCent": 10000000,
+            "valorBienesCent": 0
+          }
+        ]
+      }
+    ]
+  }
+}
