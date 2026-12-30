@@ -1,0 +1,22 @@
+import { defineConfig } from '@playwright/test';
+
+export const PUERTOS = { api: 3100, web: 5174, smtp: 1026 };
+const web = `http://localhost:${PUERTOS.web}`;
+const base = process.env.DATABASE_URL ?? 'postgresql://coherencia:coherencia@localhost:5432/coherencia';
+const DATABASE_URL = base.replace(/\/[^/?]+(\?|$)/, '/coherencia_e2e$1');
+
+/** Antes hay que ejecutar `pnpm build`: la API se prueba compilada. */
+export default defineConfig({
+  testDir: 'e2e',
+  workers: 1,
+  timeout: 60_000,
+  use: { actionTimeout: 10_000, baseURL: web, locale: 'es-ES', viewport: { width: 375, height: 812 } },
+  webServer: [
+    {
+      command: 'node e2e/base.mjs && node ../api/dist/main.js',
+      url: `http://localhost:${PUERTOS.api}/api/docs`,
+      env: { DATABASE_URL, BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
+    },
+    { command: 'pnpm vite', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
+  ],
+});
