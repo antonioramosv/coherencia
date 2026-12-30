@@ -170,6 +170,25 @@ describe('explicaciones', () => {
     const r = await reparto(casoC());
     expect(r.saldos.map((s) => s.explicacion)).toMatchSnapshot();
   });
+  it('explica todos los bienes importantes que no se reciben, aunque se reciba otro con los mismos puntos', async () => {
+    const e = casoA();
+    e.personas[1].puntos = { piso: 0, finca: 43, coche: 43, joyas: 14, piano: 0, reloj: 0 };
+    e.personas[2].puntos = { piso: 0, finca: 0, coche: 100, joyas: 0, piano: 0, reloj: 0 };
+    const textos = saldo(await reparto(e), 'bruno').explicacion;
+    expect(textos).toContain('Finca es uno de los bienes a los que diste más puntos: 43 de 100.');
+    expect(textos).toContain('Coche era importante para más de una persona.');
+    expect(textos).toContain('Con este reparto, la persona menos satisfecha queda lo mejor posible.');
+    // Joyas solo le gustaban: no hace falta explicarlo
+    expect(textos.join(' ')).not.toContain('Joyas era');
+  });
+  it('agrupa los bienes ausentes por motivo', async () => {
+    const e = casoA();
+    e.personas[1].puntos = { piso: 25, finca: 25, coche: 25, joyas: 25, piano: 0, reloj: 0 };
+    e.personas[1].aportacionMaxCent = 0;
+    const textos = saldo(await reparto(e), 'bruno').explicacion;
+    expect(textos).toContain('Piso vale más que tu parte y lo que indicaste que podrías aportar.');
+    expect(textos.filter((x) => x.startsWith('Con este reparto')).length).toBeLessThanOrEqual(1);
+  });
   it('con dos personas no revela lo que quería la otra', async () => {
     const e = casoC();
     e.personas[1].puntos = { piso: 60, casa: 40 };

@@ -7,7 +7,7 @@ import { evaluar, montarSaldos, porId, preparar, suma, type Evaluacion, type Pro
 import type { Asignacion, Entrada, Opciones, Resultado, ResultadoReparto } from './tipos.js';
 import { EntradaInvalida, validar } from './validar.js';
 
-export const VERSION_MOTOR = '0.1.0';
+export const VERSION_MOTOR = '0.1.1';
 const versionMotor = VERSION_MOTOR;
 
 /** Comprueba todo lo que no depende de cómo se repartan los bienes. */

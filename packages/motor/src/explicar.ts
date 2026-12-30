@@ -16,7 +16,9 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
     // Qué recibe
     if (mios.length) frases.push(`Recibes ${lista(mios.map((b) => b.nombre))}.`);
     const mejores = mios.filter((b) => favorito > 0 && pts(b.id) === favorito);
-    if (mejores.length === 1) frases.push(`${mejores[0].nombre} es el bien al que diste más puntos: ${favorito} de 100.`);
+    const empatados = Object.values(persona.puntos).filter((x) => x === favorito).length;
+    if (mejores.length === 1)
+      frases.push(`${mejores[0].nombre} es ${empatados === 1 ? 'el bien al que' : 'uno de los bienes a los que'} diste más puntos: ${favorito} de 100.`);
     for (const f of p.fijas.filter((x) => x.personaId === persona.id))
       frases.push(
         f.aparte
@@ -48,29 +50,43 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
         `Si miras cada herencia por separado, tus bienes valen ${lista(dif.filter((x) => x.d).map(({ h, d }) => `${formatearEuros(Math.abs(d))} ${d > 0 ? 'más' : 'menos'} que tu parte en «${h.nombre}»`))}. Las diferencias se compensan en el conjunto.`,
       );
 
-    // El bien más deseado que no recibe
-    const ausente = p.entrada.bienes
-      .filter((b) => pts(b.id) > 0 && !mios.includes(b) && !p.fijas.some((f) => f.bienId === b.id && f.personaId === persona.id))
-      .sort((a, b) => pts(b.id) - pts(a.id) || porId(a.id, b.id))[0];
-    const recibidos = mios.map((b) => pts(b.id));
-    if (ausente && pts(ausente.id) > Math.max(0, ...recibidos)) {
-      const n = p.unidades.findIndex((u) => u.bienes.includes(ausente));
+    // Los bienes que de verdad quería y no recibe: más de la mitad de los puntos del favorito.
+    // «Me importa mucho» pesa el triple que «Me gustaría», así que ninguno de los primeros se queda sin explicar.
+    const ausentes = p.entrada.bienes
+      .filter((b) => pts(b.id) * 2 > favorito && !mios.includes(b) && !p.fijas.some((f) => f.bienId === b.id && f.personaId === persona.id))
+      .sort((x, y) => pts(y.id) - pts(x.id) || porId(x.id, y.id));
+    const grupos = { vender: [], donar: [], condicion: [], limite: [], varias: [], otra: [] } as Record<string, string[]>;
+    for (const b of ausentes) {
+      const n = p.unidades.findIndex((u) => u.bienes.includes(b));
       const u = p.unidades[n];
-      if (ausente.destino === 'vender') frases.push(`${ausente.nombre} se vende, y su valor se reparte en dinero.`);
-      else if (ausente.destino === 'donar') frases.push(`${ausente.nombre} se dona, así que no entra en el reparto.`);
-      else if (!u || u.obligatoria || !u.permitida[i]) frases.push(`${ausente.nombre} no podía ser para ti por una condición de la herencia o una decisión previa.`);
-      else if (!p.alcanzable[i][n]) frases.push(`${ausente.nombre} vale más que tu parte y lo que indicaste que podrías aportar.`);
-      else {
-        const motivo =
-          origen === 'optimo'
-            ? 'Con este reparto, la persona menos satisfecha queda lo mejor posible.'
-            : origen === 'manual'
-              ? 'Quien coordina ha ajustado este reparto a mano.'
-              : 'Este es el mejor reparto encontrado, aunque no se ha podido demostrar que no haya otro mejor.';
-        // Con dos personas, decir que otra lo quería revelaría su preferencia
-        const varias = p.personas.length > 2 && p.personas.filter((q) => (q.puntos[ausente.id] ?? 0) > 0).length > 1;
-        frases.push(`${varias ? `${ausente.nombre} era importante para más de una persona.` : `${ausente.nombre} no te corresponde en este reparto.`} ${motivo}`);
-      }
+      // Con dos personas, decir que otra lo quería revelaría su preferencia
+      const varias = p.personas.length > 2 && p.personas.filter((q) => (q.puntos[b.id] ?? 0) > 0).length > 1;
+      const grupo =
+        b.destino === 'vender' ? 'vender'
+        : b.destino === 'donar' ? 'donar'
+        : !u || u.obligatoria || !u.permitida[i] ? 'condicion'
+        : !p.alcanzable[i][n] ? 'limite'
+        : varias ? 'varias'
+        : 'otra';
+      grupos[grupo].push(b.nombre);
     }
+    const decir = (grupo: string, uno: string, varios: string) => {
+      const nombres = grupos[grupo];
+      if (nombres.length) frases.push(`${lista(nombres)} ${nombres.length === 1 ? uno : varios}`);
+    };
+    decir('vender', 'se vende, y su valor se reparte en dinero.', 'se venden, y su valor se reparte en dinero.');
+    decir('donar', 'se dona, así que no entra en el reparto.', 'se donan, así que no entran en el reparto.');
+    decir('condicion', 'no podía ser para ti por una condición de la herencia o una decisión previa.', 'no podían ser para ti por una condición de la herencia o una decisión previa.');
+    decir('limite', 'vale más que tu parte y lo que indicaste que podrías aportar.', 'valen, cada uno, más que tu parte y lo que indicaste que podrías aportar.');
+    decir('varias', 'era importante para más de una persona.', 'eran importantes para más de una persona.');
+    decir('otra', 'no te corresponde en este reparto.', 'no te corresponden en este reparto.');
+    if (grupos.varias.length || grupos.otra.length)
+      frases.push(
+        origen === 'optimo'
+          ? 'Con este reparto, la persona menos satisfecha queda lo mejor posible.'
+          : origen === 'manual'
+            ? 'Quien coordina ha ajustado este reparto a mano.'
+            : 'Este es el mejor reparto encontrado, aunque no se ha podido demostrar que no haya otro mejor.',
+      );
     return frases;
   });

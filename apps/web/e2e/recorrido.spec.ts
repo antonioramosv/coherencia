@@ -162,6 +162,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
 
   await test.step('salir cierra la sesión', async () => {
     await boton(ana, 'Salir').click();
+    await expect(ana).toHaveURL(/entrar$/);
     await ana.goto('/');
     await expect(ana).toHaveURL(/entrar$/);
   });
