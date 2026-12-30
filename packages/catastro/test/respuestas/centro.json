@@ -1,0 +1,23 @@
+{
+ "Consulta_CPMRCResult": {
+  "control": {
+   "cucoor": 1
+  },
+  "coordenadas": {
+   "coord": [
+    {
+     "pc": {
+      "pc1": "1341701",
+      "pc2": "VK4714A"
+     },
+     "geo": {
+      "xcen": "-3.69167131327452",
+      "ycen": "40.4134609341573",
+      "srs": "EPSG:4326"
+     },
+     "ldt": "PS PRADO 11 MADRID (MADRID)"
+    }
+   ]
+  }
+ }
+}

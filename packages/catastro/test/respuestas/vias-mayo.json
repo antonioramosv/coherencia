@@ -1,0 +1,106 @@
+{
+ "consulta_callejeroResult": {
+  "control": {
+   "cuca": 5
+  },
+  "callejero": {
+   "calle": [
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "1578",
+      "tv": "CL",
+      "nv": "CRUCERO 25 DE MAYO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "CALLE",
+      "vine": "01578",
+      "deine": "CRUCERO 25 DE MAYO"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "1831",
+      "tv": "CL",
+      "nv": "DOS DE MAYO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "CALLE",
+      "vine": "01831",
+      "deine": "DOS DE MAYO"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "1832",
+      "tv": "PZ",
+      "nv": "DOS DE MAYO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "PLAZA",
+      "vine": "01832",
+      "deine": "DOS DE MAYO"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "11190",
+      "tv": "CL",
+      "nv": "MADRES PLAZA DE MAYO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "CALLE",
+      "vine": "11190",
+      "deine": "LAS MADRES DE LA PLAZA DE MAYO"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "5047",
+      "tv": "PS",
+      "nv": "QUINCE DE MAYO"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "PASEO",
+      "vine": "05047",
+      "deine": "QUINCE DE MAYO"
+     }
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "Consulta_RCCOORResult": {
+  "control": {
+   "cucoor": 1
+  },
+  "coordenadas": {
+   "coord": [
+    {
+     "pc": {
+      "pc1": "40184A0",
+      "pc2": "0800569"
+     },
+     "geo": {
+      "xcen": "-3.8300",
+      "ycen": "41.1200",
+      "srs": "EPSG:4326"
+     },
+     "ldt": "Polígono 8 Parcela 569 CERRO LAS MINAS. PEDRAZA (SEGOVIA)"
+    }
+   ]
+  }
+ }
+}

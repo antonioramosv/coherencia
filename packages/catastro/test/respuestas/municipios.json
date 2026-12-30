@@ -1,0 +1,33 @@
+{
+ "consulta_municipieroResult": {
+  "control": {
+   "cumun": 2
+  },
+  "municipiero": {
+   "muni": [
+    {
+     "locat": {
+      "cd": "28",
+      "cmc": "5"
+     },
+     "loine": {
+      "cp": "28",
+      "cm": "5"
+     },
+     "nm": "ALCALA DE HENARES"
+    },
+    {
+     "locat": {
+      "cd": "28",
+      "cmc": "166"
+     },
+     "loine": {
+      "cp": "28",
+      "cm": "166"
+     },
+     "nm": "VALVERDE DE ALCALA"
+    }
+   ]
+  }
+ }
+}

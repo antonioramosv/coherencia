@@ -1,0 +1,18 @@
+{
+ "Consulta_RCCOOR_DistanciaResult": {
+  "control": {
+   "cucoor": 1
+  },
+  "coordenadas_distancias": {
+   "coordd": [
+    {
+     "geo": {
+      "xcen": "-3.7038",
+      "ycen": "40.4168",
+      "srs": "EPSG:4326"
+     }
+    }
+   ]
+  }
+ }
+}

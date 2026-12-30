@@ -1,0 +1,92 @@
+{
+ "consulta_callejeroResult": {
+  "control": {
+   "cuca": 5
+  },
+  "callejero": {
+   "calle": [
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "312",
+      "tv": "AV",
+      "nv": "AMERICA"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "AVDA",
+      "vine": "00312",
+      "deine": "AMERICA"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "314",
+      "tv": "PZ",
+      "nv": "AMERICA ESPAÑOLA"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "PLAZA",
+      "vine": "00314",
+      "deine": "AMERICA ESPAÑOLA"
+     }
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "43048",
+      "tv": "EM",
+      "nv": "AVENIDA DE AMERICA"
+     },
+     "dirine": {}
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "99067",
+      "tv": "BO",
+      "nv": "CHAMARTIN-HISPA.AMERICANA"
+     },
+     "dirine": {}
+    },
+    {
+     "loine": {
+      "cp": "28",
+      "cm": "79"
+     },
+     "dir": {
+      "cv": "45908",
+      "tv": "CL",
+      "nv": "PLAYA AMERICA"
+     },
+     "dirine": {
+      "ecine": "00",
+      "esine": "01",
+      "nucine": "01",
+      "sine": "CALLE",
+      "vine": "45908",
+      "deine": "PLAYA AMERICA"
+     }
+    }
+   ]
+  }
+ }
+}
