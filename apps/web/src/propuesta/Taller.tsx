@@ -133,7 +133,7 @@ const Publicar = ({ p, b, r }: P & { b: Borrador; r: Reparto }) => {
   return (
     <Tarjeta>
       <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); cambio.mutate({ metodo: 'POST', ruta: '/propuesta/publicar', cuerpo: { version: b.version, motivo: b.ajustada ? motivo : null } }); }}>
-        <h2>{t('prop.publicar')}</h2>
+        {!r.publicable && <h2>{t('prop.noPublicable')}</h2>}
         {r.publicable ? (
           <>
             <p>{t('prop.publicarAyuda')}</p>
@@ -186,7 +186,7 @@ const Tablero = ({ p, d, b, r }: P & { d: Taller; b: Borrador; r: Reparto }) => 
   return (
     <>
       <p role="status" className="sr-only">{dicho}</p>
-      <Fallo error={cambio.error} />
+      {cambio.error && <Fallo error={cambio.error} />}
       <div data-ancho className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
         {r.personas.map((x, i) => <Columna key={x.participanteId} p={p} x={x} i={i} personas={r.personas} mover={mover} />)}
       </div>
@@ -214,7 +214,7 @@ export const ZonaTaller = ({ p }: P) => {
       <Encabezado titulo={t('prop.titulo')}>
         {!d.faltanDecisiones && <Boton estilo={b?.alDia ? 'secundario' : 'principal'} disabled={cambio.isPending} onClick={() => calcular(conjunto?.elegido ?? false)}>{t(cambio.isPending ? 'prop.calculando' : b ? 'prop.recalcular' : 'prop.calcular')}</Boton>}
       </Encabezado>
-      <Fallo error={cambio.error} />
+      {cambio.error && <Fallo error={cambio.error} />}
       {d.faltanDecisiones && <Nota>{t('prop.faltanDecisiones')}</Nota>}
       {b && !b.alDia && <Nota>{t('prop.desfasada')}</Nota>}
       {!b && !d.faltanDecisiones && <p>{t(d.versiones.length ? 'prop.vacioOtra' : 'prop.vacio')}</p>}

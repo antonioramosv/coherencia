@@ -9,6 +9,8 @@ export interface Guardada {
   motivosDestino: Record<string, string>;
   /** Foto de portada de cada bien, si la hay. */
   portadas: ReadonlyMap<string, string>;
+  /** Personas, por antigüedad. */
+  orden: string[];
 }
 
 const suma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
@@ -20,11 +22,17 @@ const breve = (g: Guardada, id: string) => {
 };
 const seVe = (g: Guardada, ve: ReadonlySet<string>, bienId: string) => g.foto.bienes.find((x) => x.id === bienId)!.herencias.some((h) => ve.has(h.herenciaId));
 
+/** En el orden en que se añadieron, que es el de toda la app. */
+const enOrden = <T extends { participanteId: string }>(g: Guardada, xs: T[]) => {
+  const orden = g.orden;
+  return xs.sort((a, b) => orden.indexOf(a.participanteId) - orden.indexOf(b.participanteId));
+};
+
 /** Lo que es de todos: bienes y dinero. Con varias herencias, solo las que puede ver quien pregunta. */
 export const personas = (g: Guardada, r: ResultadoReparto, ve: ReadonlySet<string>): ParteDePersona[] => {
   const nombre = new Map(g.foto.personas.map((p) => [p.id, p.nombre]));
   const obligadas = new Set(g.entrada.obligatorias!.map((o) => o.bienId));
-  return r.saldos.flatMap((s) => {
+  return enOrden(g, r.saldos.flatMap((s) => {
     const suyas = s.porHerencia.filter((h) => ve.has(h.herenciaId));
     if (!suyas.length) return [];
     return [{
@@ -48,7 +56,7 @@ export const personas = (g: Guardada, r: ResultadoReparto, ve: ReadonlySet<strin
         };
       }),
     }];
-  });
+  }));
 };
 
 export const fuera = (g: Guardada, ve: ReadonlySet<string>): PropuestaPublicada['fuera'] =>
@@ -100,11 +108,13 @@ export const resultado = (g: Guardada, publicable: boolean, aportacionPedida: bo
   if (r.tipo !== 'reparto') {
     const nombre = (id: string) => ({ id, nombre: g.foto.bienes.find((b) => b.id === id)!.nombre });
     const porAportaciones = r.tipo === 'sin_solucion' && r.causas.some((c) => POR_LIMITES.includes(c.tipo));
+    // Si basta con lo mismo que falta en total, no hace falta repetirlo persona por persona
+    const falta = r.tipo === 'sin_solucion' ? (r.salidas.find((s) => s.tipo === 'aumentar_aportaciones')?.totalCent ?? null) : null;
     return {
       tipo: 'SIN_SOLUCION',
       causas: r.tipo !== 'sin_solucion' ? [r.mensaje] : porAportaciones && !todo ? ['No hay ningún reparto posible con lo que cada persona ha dicho que puede aportar.'] : r.causas.map((c) => c.mensaje),
-      faltaCent: todo && r.tipo === 'sin_solucion' ? (r.salidas.find((s) => s.tipo === 'aumentar_aportaciones')?.totalCent ?? null) : null,
-      salidas: r.tipo === 'sin_solucion' ? r.salidas.filter((s) => s.tipo === 'revisar_condiciones' || (todo && s.tipo === 'aumentar_aportacion_de')).map((s) => s.mensaje) : [],
+      faltaCent: todo ? falta : null,
+      salidas: r.tipo === 'sin_solucion' ? r.salidas.filter((s) => s.tipo === 'revisar_condiciones' || (todo && s.tipo === 'aumentar_aportacion_de' && s.importeCent !== falta)).map((s) => s.mensaje) : [],
       vender: vendibles(e, r).map((ids) => ({ bienes: ids.map(nombre) })),
       porAportaciones, aportacionPedida,
     };

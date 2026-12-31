@@ -45,9 +45,10 @@ export class PropuestaService {
   }
 
   private async guardada(tx: Tx, p: Propuesta, foto: Foto): Promise<vista.Guardada> {
-    const fotos = await tx.adjunto.findMany({ where: { bienId: { in: foto.bienes.map((b) => b.id) }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'desc' }, select: { id: true, bienId: true } });
+    const [fotos, orden] = await Promise.all([tx.adjunto.findMany({ where: { bienId: { in: foto.bienes.map((b) => b.id) }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'desc' }, select: { id: true, bienId: true } }),
+      tx.participante.findMany({ where: { procesoId: p.procesoId }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }], select: { id: true } })]);
     return {
-      entrada: p.entrada as unknown as Entrada, resultado: p.resultado as unknown as Resultado, foto,
+      orden: orden.map((x) => x.id), entrada: p.entrada as unknown as Entrada, resultado: p.resultado as unknown as Resultado, foto,
       motivosDestino: p.motivosDestino as Record<string, string>, portadas: new Map(fotos.map((f) => [f.bienId!, f.id])),
     };
   }

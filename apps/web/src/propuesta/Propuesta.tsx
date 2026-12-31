@@ -84,7 +84,8 @@ const Publicada = ({ p, x, d, elegir }: P & { x: PropuestaPublicada; d: MiPropue
       propuesta={{
         version: x.numero, publicadaEn: x.publicadaEn, yo: x.mia?.participanteId, optimo: x.optimo, dependeDeVentas: x.dependeDeVentas, avisos: x.avisos,
         personas: x.personas.map((y) => ({ ...y, id: y.participanteId, bienes: y.bienes.map((b) => ({ ...b, ...bien(b), compartido: b.compartido ?? undefined })) })),
-        explicacion: x.mia?.explicacion ?? [],
+        // La primera frase repite lo que ya dice el título
+        explicacion: (x.mia?.explicacion ?? []).filter((y, i, todas) => i > 0 || todas.length === 1 || !y.startsWith('Recibes ')),
         satisfaccion: x.mia?.satisfaccion ? { propia: x.mia.satisfaccion.propia, minimoGrupo: x.mia.satisfaccion.minimo ?? undefined } : undefined,
         porHerencia: x.mia?.porHerencia, ajustadaManualmente: x.ajustada, motivoAjuste: x.motivoAjuste ?? undefined, motivos: x.motivos,
         fuera: x.fuera.map((b) => ({ ...b, ...bien(b), destino: b.destino === 'VENDER' ? 'vender' as const : 'donar' as const, motivo: b.motivo ?? undefined })),

@@ -884,5 +884,6 @@
   "legal.nuestra2": "Si se cerrase, te avisaríamos por correo con tiempo para descargar tus datos.",
   "legal.nuestra3": "Podemos cerrar una cuenta que se use para dañar a otras personas.",
   "legal.ley": "Ley aplicable",
-  "legal.ley1": "La española. Si eres consumidor, puedes acudir a los tribunales de tu domicilio."
+  "legal.ley1": "La española. Si eres consumidor, puedes acudir a los tribunales de tu domicilio.",
+  "prop.noPublicable": "Todavía no se puede publicar"
 }
