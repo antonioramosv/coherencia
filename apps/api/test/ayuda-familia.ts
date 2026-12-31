@@ -38,7 +38,7 @@ export type Familia = Awaited<ReturnType<typeof familia>>;
 /** Todo lo que puede leer una persona, de todas las rutas de lectura de la API. */
 export const leerTodo = async (e: Entorno, f: Familia, a: Persona, bienId: string) => {
   const alegaciones = (await a.agente.get(`${f.url}/alegaciones`)).body as { id: string }[];
-  const rutas = Object.entries(documento(e.app).paths).filter(([r, m]) => 'get' in m && (r.includes('{procesoId}') || r === '/api/procesos')).map(([r]) => r);
+  const rutas = Object.entries(documento(e.app).paths).filter(([r, m]) => 'get' in m && (r.includes('{procesoId}') || r === '/api/procesos' || r === '/api/yo/avisos')).map(([r]) => r);
   expect(rutas.length).toBeGreaterThan(10);
   const textos: string[] = [];
   for (const r of rutas) {

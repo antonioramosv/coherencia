@@ -3,7 +3,7 @@ import type { CambiarCuotas, CambiarHerencia, CrearHerencia, CrearProceso, Detal
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
-import type { Participante, Proceso, Rol, Usuario } from '../generado/client.ts';
+import type { Participante, Prisma, Proceso, Rol, Usuario } from '../generado/client.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type DatosEvento, registrar } from './eventos.ts';
 import { decidePor, preguntasPara } from '../propuesta/pendiente.ts';
@@ -40,7 +40,7 @@ export class ProcesosService {
   }
 
   /** Si a quien pregunta le toca responder, y si ya lo ha hecho. */
-  private async misPreferencias(p: Proceso, yo: { id: string; representaAId: string | null; interesPropio: boolean }) {
+  async misPreferencias(p: Proceso, yo: { id: string; representaAId: string | null; interesPropio: boolean }) {
     if (p.fase !== 'PREFERENCIAS' || yo.interesPropio) return null;
     const r = (await this.fases.respuestas(this.prisma, p.id)).find((x) => x.id === (yo.representaAId ?? yo.id));
     return r ? (r.enviado ? 'ENVIADAS' : 'PENDIENTES') : null;
@@ -136,12 +136,12 @@ export class ProcesosService {
     });
   }
 
-  async actividad(a: Acceso): Promise<Evento[]> {
+  async actividad(a: Acceso, filtro: Prisma.EventoWhereInput = {}): Promise<Evento[]> {
     const { proceso, coordina, yo } = a;
     const ve = await herenciasVisibles(this.prisma, a);
     const [eventos, participantes, herencias, bienes] = await Promise.all([
       this.prisma.evento.findMany({
-        where: { procesoId: proceso.id, ...(!coordina ? { visibilidad: 'TODOS' } : yo.coordinaDesde ? { OR: [{ visibilidad: 'TODOS' }, { creadoEn: { gte: yo.coordinaDesde } }] } : {}) }, orderBy: { creadoEn: 'desc' }, take: 500,
+        where: { procesoId: proceso.id, ...(!coordina ? { visibilidad: 'TODOS' } : yo.coordinaDesde ? { OR: [{ visibilidad: 'TODOS' }, { creadoEn: { gte: yo.coordinaDesde } }] } : {}), AND: filtro }, orderBy: { creadoEn: 'desc' }, take: 500,
       }),
       this.prisma.participante.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
       this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
@@ -157,6 +157,7 @@ export class ProcesosService {
         creadoEn: e.creadoEn.toISOString(),
         actor: nombres.get(e.actorId ?? '') ?? null,
         sobre: nombres.get(d.bienId ?? d.participanteId ?? d.herenciaId ?? '') ?? null,
+        bienId: d.bienId && nombres.has(d.bienId) ? d.bienId : null,
       };
     });
   }

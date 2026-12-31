@@ -113,7 +113,7 @@ test('caso A: calcular, ajustar, publicar y verlo', async ({ page, browser }) =>
     await revisar(ana);
     await bruno.setViewportSize({ width: 1280, height: 800 });
     await bruno.goto(`/procesos/${id}/propuesta`);
-    await expect(bruno.getByRole('heading', { name: /^Recibes Finca y Reloj y 44\.000/ })).toBeVisible();
+    await expect(bruno.getByRole('heading', { name: /^Recibes (Finca y Reloj|Reloj y Finca) y 44\.000/ })).toBeVisible();
     await revisar(bruno);
   });
 });

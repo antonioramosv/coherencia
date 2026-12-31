@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { meToca } from './alegaciones/comun.tsx';
 import { consultas, llamar, useEnUso } from './api.ts';
+import { Campana } from './campana/Campana.tsx';
 import { PieLegal } from './cuenta/Legal.tsx';
 import { fecha, t, usarIdioma } from './textos/index.ts';
 
@@ -35,10 +36,11 @@ export const Marco = () => {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-papel focus:p-3">{t('app.saltar')}</a>
-      <header className="bg-verde text-white">
-        <div className="flex flex-wrap items-center gap-x-6 px-5 py-1.5 lg:px-8">
-          <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-7" />{t('app.nombre')}</Link>
+      <header className="relative bg-verde text-white">
+        <div className="flex flex-wrap items-center gap-x-4 px-5 sm:gap-x-6 py-1.5 lg:px-8">
+          <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-7" /><span className="max-[22rem]:sr-only">{t('app.nombre')}</span></Link>
           {yo && <Link to="/" className="hidden min-h-12 items-center text-white underline-offset-4 sm:inline-flex">{t('app.inicio')}</Link>}
+          {yo && <Campana />}
           {yo && <Link to="/cuenta" className="inline-flex min-h-12 items-center text-white underline-offset-4">{yo.nombre ?? t('cuenta.titulo')}</Link>}
           {yo && <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer underline underline-offset-4">{t('app.salir')}</button>}
         </div>

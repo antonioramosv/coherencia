@@ -6,6 +6,8 @@ import { AccesoService } from './acceso/acceso.service.ts';
 import { AlegacionesController } from './alegaciones/alegaciones.controller.ts';
 import { AlegacionesService } from './alegaciones/alegaciones.service.ts';
 import { HistorialService } from './alegaciones/historial.service.ts';
+import { CampanaController } from './campana/campana.controller.ts';
+import { CampanaService } from './campana/campana.service.ts';
 import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
@@ -39,11 +41,11 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, MapaController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, MapaController, CampanaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService,
-    CuentaService, BorradoService, DatosService, RelevoService,
+    CuentaService, BorradoService, DatosService, RelevoService, CampanaService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa

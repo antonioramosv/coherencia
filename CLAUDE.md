@@ -27,9 +27,10 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa las del inventario y las preferencias
 - `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
 - `apps/api/src/alegaciones`: circuito único de alegaciones y acuerdos para todas las fases (AL-1 a AL-15). Las reglas están en `reglas.ts`
-- `apps/api/src/mensajes`: mensajes individuales y del grupo de cada herencia (MS-1 a MS-11). Los individuales nunca salen por un evento, correo o log
+- `apps/api/src/mensajes`: mensajes individuales y del grupo de cada herencia (MS-1 a MS-12). Los individuales nunca salen por un evento, correo o log
 - `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
 - `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
+- `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor

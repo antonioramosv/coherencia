@@ -31,7 +31,10 @@ test('mensajes en grupo e individuales, con bloqueo y paso a una alegación', as
   });
 
   await test.step('Ana ve que tiene uno sin leer, y al abrirlo deja de contar', async () => {
-    await ana.goto(`/procesos/${id}/mensajes`);
+    await ana.goto(`/procesos/${id}`);
+    await boton(ana, /^Avisos.*Mensajes sin leer: 1/).click();
+    await revisar(ana);
+    await ana.getByRole('region', { name: 'Avisos' }).getByRole('link', { name: 'Sin leer: 1' }).click();
     await expect(ana.getByRole('link', { name: /Todas las personas.*1 sin leer/ })).toBeVisible();
     await revisar(ana);
     await ana.getByRole('link', { name: /Todas las personas/ }).click();
@@ -42,6 +45,7 @@ test('mensajes en grupo e individuales, con bloqueo y paso a una alegación', as
     await revisar(ana);
     await ana.getByRole('link', { name: 'Volver a los mensajes' }).click();
     await expect(ana.getByRole('link', { name: /sin leer/ })).toHaveCount(0);
+    await expect(boton(ana, /Mensajes sin leer/)).toHaveCount(0);
   });
 
   await test.step('a Marta le llega sin recargar', async () => {

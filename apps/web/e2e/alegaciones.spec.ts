@@ -40,14 +40,25 @@ test('de cuestionar una tasación a un acuerdo de todas las personas', async ({ 
   await test.step('Bruno todavía no sabe nada', async () => {
     await bruno.goto(lista);
     await expect(bruno.getByText('No hay ninguna alegación que puedas ver.')).toBeVisible();
+    await boton(bruno, /^Avisos/).click();
+    const avisos = bruno.getByRole('region', { name: 'Avisos' });
+    await expect(avisos.getByRole('link', { name: /^Revisar y confirmar el inventario/ })).toBeVisible();
+    await expect(avisos.getByText(/alegación/)).toHaveCount(0);
+    await revisar(bruno);
+    await bruno.keyboard.press('Escape');
+    await expect(avisos).toBeHidden();
+    await expect(boton(bruno, /^Avisos/)).toBeFocused();
   });
 
   await test.step('Marta no la acepta y Ana no está conforme', async () => {
     await page.goto(`/procesos/${id}`);
     await expect(page.getByText('Tienes 1 pendiente')).toBeVisible();
     await revisar(page);
-    await page.getByRole('link', { name: 'Ver alegaciones' }).click();
-    await page.getByRole('link', { name: ASUNTO }).click();
+    // La campana lleva directamente al asunto
+    await boton(page, /^Avisos · Esperan tu decisión: 1/).click();
+    await revisar(page);
+    await page.getByRole('link', { name: `Responder a una alegación ${ASUNTO}` }).click();
+    await expect(page.getByRole('region', { name: 'Avisos' })).toBeHidden();
     await page.getByLabel('No aceptarla').check();
     await page.getByLabel('Explica los motivos').fill('La estimación es del mes pasado.');
     await revisar(page);

@@ -87,6 +87,16 @@ describe('leer y avisar', () => {
     expect(await total(bruno)).toBe(0);
   });
 
+  it('la campana cuenta los que faltan, sin decir de quién', async () => {
+    const mensajes = async (p: Persona) => (await p.agente.get('/api/yo/avisos').expect(200)).body;
+    await enviar(ana, bruno.id, 'Secreto');
+    expect((await mensajes(bruno)).mensajes).toEqual([{ proceso: { id: f.id, nombre: 'Familia Vidal' }, sinLeer: 1 }]);
+    expect(JSON.stringify(await mensajes(bruno))).not.toMatch(/Secreto|Ana/);
+    expect((await mensajes(f.marta)).mensajes).toEqual([]);
+    await ajustar(bruno, ana.id, { silenciada: true }).expect(204);
+    expect((await mensajes(bruno)).mensajes).toEqual([]);
+  });
+
   it('manda un solo correo hasta que se lee, sin decir quién ni qué', async () => {
     const recibidos = () => buzon.filter((m) => m.para === bruno.email && m.asunto === 'Tienes mensajes sin leer');
     await enviar(ana, bruno.id, 'Secreto');

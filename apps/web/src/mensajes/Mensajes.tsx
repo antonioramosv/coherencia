@@ -78,7 +78,10 @@ const Abierta = ({ p, id }: P & { id: string }) => {
   });
   const leer = useMutation({
     mutationFn: (hasta: string) => llamar('POST', `/procesos/${p.id}/mensajes/${id}/lectura`, { hasta }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['procesos', p.id, 'mensajes'], predicate: (q) => q.queryKey[3] !== id }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: consultas.avisos.queryKey });
+      void qc.invalidateQueries({ queryKey: ['procesos', p.id, 'mensajes'], predicate: (q) => q.queryKey[3] !== id });
+    },
   }).mutate;
   const zona = useRef<HTMLDivElement>(null);
   const c = data?.pages[0];
