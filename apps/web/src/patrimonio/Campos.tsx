@@ -17,7 +17,7 @@ export const CamposBien = ({ procesoId, bienId, f, cambiar, errores, herencias, 
   return (
     <>
       {!categoriaFija && <Selector etiqueta={t('bien.categoria')} vacio={t('bien.categoria')} valor={f.categoria} cambiar={(categoria) => cambiar({ ...f, categoria })} opciones={CATEGORIAS.map((id) => ({ id, nombre: t(`cat.${id}`) }))} />}
-      <Campo etiqueta={t('bien.nombre')} ayuda={t('bien.nombreAyuda')} required maxLength={120} autoComplete="off" value={f.nombre} onChange={poner('nombre')} />
+      <Campo etiqueta={t('bien.nombre')} required maxLength={120} autoComplete="off" value={f.nombre} onChange={poner('nombre')} />
       <Campo etiqueta={t('bien.valor')} opcional ayuda={t('bien.valorAyuda')} inputMode="decimal" autoComplete="off" maxLength={20} value={f.valor} onChange={poner('valor')} error={errores.valor ? t('bien.valorMal') : null} />
       {f.valor.trim() && (
         <>

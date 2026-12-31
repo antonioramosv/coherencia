@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useCambio } from '../api.ts';
 import { Boton, Campo, Enlace, Fallo, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
+import { PASO_DE } from '../marco.tsx';
 import { t } from '../textos/index.ts';
 import { AbrirInventario, Gestion } from '../patrimonio/Gestion.tsx';
 import { Condiciones } from '../voluntad/Condiciones.tsx';
@@ -25,21 +26,12 @@ export const Preparar = () => {
         const ruta = (i: number) => `/procesos/${p.id}/preparar/${PASOS[i]}`;
         const Contenido = { herencias: Herencias, personas: Personas, cuotas: Cuotas, bienes: Gestion, voluntad: Condiciones, revision: Revision }[PASOS[n]];
         return (
-          <div className={`mx-auto grid gap-6 ${paso === 'bienes' ? '' : 'max-w-2xl'}`}>
-            <nav aria-label={p.nombre}>
-              <p><Link to={`/procesos/${p.id}`}>{p.nombre}</Link> <span className="text-suave">· {t('paso.de', { n: n + 1, total: PASOS.length })}</span></p>
-              <ol className="mt-1 flex flex-wrap gap-x-5">
-                {PASOS.map((x, i) => (
-                  <li key={x}>
-                    <Link to={ruta(i)} aria-current={i === n ? 'step' : undefined} className={`inline-flex min-h-12 items-center ${i === n ? 'font-semibold no-underline' : ''}`}>{t(`paso.${x}`)}</Link>
-                  </li>
-                ))}
-              </ol>
-            </nav>
+          <div className={`grid gap-6 ${paso === 'bienes' ? '' : 'max-w-3xl'}`}>
+            <p className="-mb-4 text-suave">{t('paso.de', { n: n + 1, total: PASOS.length })}</p>
             <Contenido p={p} avisar={avisar} />
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-linea pt-5">
               {n > 0 ? <Enlace a={ruta(n - 1)} estilo="discreto">{t('paso.anterior')}</Enlace> : <span />}
-              {sinGuardar.length > 0 ? <p className="font-semibold">{t('cuotas.sinGuardar')}</p> : n < PASOS.length - 1 ? <Enlace a={ruta(n + 1)}>{t('paso.siguiente')}</Enlace> : <Enlace a={`/procesos/${p.id}`}>{t('revision.terminar')}</Enlace>}
+              {sinGuardar.length > 0 ? <p className="font-semibold">{t('cuotas.sinGuardar')}</p> : n < PASOS.length - 1 && <Enlace a={ruta(n + 1)}>{t('paso.siguiente')}</Enlace>}
             </div>
           </div>
         );
@@ -73,17 +65,14 @@ const Herencias = ({ p }: P) => {
             </div>
           ) : (
             <div className="flex flex-wrap gap-x-5">
-              <Boton estilo="discreto" onClick={() => setAbierta(h.id)}>{t('herencia.editar', { nombre: h.nombre })}</Boton>
-              {p.herencias.length > 1 && <Boton estilo="discreto" onClick={() => setQuitar(h.id)}>{t('herencia.eliminar', { nombre: h.nombre })}</Boton>}
+              <Boton estilo="discreto" aria-label={t('herencia.editar', { nombre: h.nombre })} onClick={() => setAbierta(h.id)}>{t('app.cambiar')}</Boton>
+              {p.herencias.length > 1 && <Boton estilo="discreto" aria-label={t('herencia.eliminar', { nombre: h.nombre })} onClick={() => setQuitar(h.id)}>{t('app.eliminar')}</Boton>}
             </div>
           )}
         </Tarjeta>
       ))}
       {abierta === 'nueva' ? <Tarjeta><FormularioHerencia p={p} cerrar={cerrar} /></Tarjeta> : (
-        <div className="grid justify-items-start gap-2">
-          <p className="text-suave">{t('herencia.anadirAyuda')}</p>
-          <Boton estilo="secundario" onClick={() => setAbierta('nueva')}>{t('herencia.anadir')}</Boton>
-        </div>
+        <p><Boton estilo="secundario" onClick={() => setAbierta('nueva')}>{t('herencia.anadir')}</Boton></p>
       )}
     </>
   );
@@ -105,10 +94,10 @@ const Persona = ({ p, x }: P & { x: Participante }) => {
   const ruta = `/participantes/${x.id}`;
   const deOtra = { nombre: x.nombre };
   return (
-    <li>
-      <Tarjeta>
-        <h3>{x.nombre}{x.soyYo && ` (${t('rol.tu')})`}</h3>
-        <p className="text-suave">{papelDe(p, x)} · {t(!x.email ? 'invitado.sinCorreo' : `invitado.${x.estadoInvitacion}`)}{!x.soyYo && x.email && ` · ${x.email}`}</p>
+    <li className="px-5 py-4">
+      <div className={modo === 'ver' ? 'sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6' : ''}>
+        <div><h3>{x.nombre}{x.soyYo && ` (${t('rol.tu')})`}</h3>
+        <p className="text-base text-suave">{papelDe(p, x)} · {t(!x.email ? 'invitado.sinCorreo' : `invitado.${x.estadoInvitacion}`)}{!x.soyYo && x.email && ` · ${x.email}`}</p></div>
         <Fallo error={cambio.error} />
         {modo === 'editar' && (
           <form className="mt-3 grid gap-4" onSubmit={(e) => {
@@ -135,16 +124,16 @@ const Persona = ({ p, x }: P & { x: Participante }) => {
         {modo === 'ver' && (
           <div className="flex flex-wrap gap-x-5">
             {x.email && x.estadoInvitacion !== 'ACEPTADA' && (
-              <Boton estilo="discreto" disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'POST', ruta: `${ruta}/invitacion` })}>
-                {t(x.estadoInvitacion === 'ENVIADA' ? 'personas.reenviar' : 'personas.invitar', deOtra)}
+              <Boton estilo="discreto" disabled={cambio.isPending} aria-label={t(x.estadoInvitacion === 'ENVIADA' ? 'personas.reenviar' : 'personas.invitar', deOtra)} onClick={() => cambio.mutate({ metodo: 'POST', ruta: `${ruta}/invitacion` })}>
+                {t(x.estadoInvitacion === 'ENVIADA' ? 'personas.reenviarCorto' : 'personas.invitarCorto')}
               </Boton>
             )}
-            {x.estadoInvitacion === 'ENVIADA' && <Boton estilo="discreto" disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `${ruta}/invitacion` })}>{t('personas.revocar', deOtra)}</Boton>}
-            <Boton estilo="discreto" onClick={editar}>{t('personas.editar', deOtra)}</Boton>
-            {x.rol !== 'COORDINADOR' && <Boton estilo="discreto" onClick={() => setModo('quitar')}>{t('personas.eliminar', deOtra)}</Boton>}
+            {x.estadoInvitacion === 'ENVIADA' && <Boton estilo="discreto" disabled={cambio.isPending} aria-label={t('personas.revocar', deOtra)} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `${ruta}/invitacion` })}>{t('personas.revocarCorto')}</Boton>}
+            <Boton estilo="discreto" aria-label={t('personas.editar', deOtra)} onClick={editar}>{t('app.cambiar')}</Boton>
+            {x.rol !== 'COORDINADOR' && <Boton estilo="discreto" aria-label={t('personas.eliminar', deOtra)} onClick={() => setModo('quitar')}>{t('app.quitar')}</Boton>}
           </div>
         )}
-      </Tarjeta>
+      </div>
     </li>
   );
 };
@@ -154,8 +143,7 @@ const Personas = ({ p }: P) => {
   return (
     <>
       <Titulo>{t('personas.titulo')}</Titulo>
-      <p>{t('personas.intro')}</p>
-      <ul className="grid gap-4">{p.participantes.map((x) => <Persona key={x.id} p={p} x={x} />)}</ul>
+      <ul className="divide-y divide-linea rounded-2xl border border-linea bg-papel">{p.participantes.map((x) => <Persona key={x.id} p={p} x={x} />)}</ul>
       {anadiendo ? <Tarjeta><NuevaPersona p={p} cerrar={() => setAnadiendo(false)} /></Tarjeta> : <p><Boton estilo="secundario" onClick={() => setAnadiendo(true)}>{t('personas.anadir')}</Boton></p>}
     </>
   );
@@ -201,12 +189,11 @@ const CuotasDe = ({ p, h, avisar }: ConAviso & { h: Herencia }) => {
 const Cuotas = ({ p, avisar }: ConAviso) => (
   <>
     <Titulo>{t('cuotas.titulo')}</Titulo>
-    <p>{t('cuotas.intro')} {t('cuotas.noHereda')}</p>
+    <p>{t('cuotas.intro')}</p>
     {p.herencias.map((h) => <CuotasDe key={h.id} p={p} h={h} avisar={avisar} />)}
   </>
 );
 
-const DONDE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes', CONDICIONES_CONTRADICTORIAS: 'voluntad' } as const;
 const Revision = ({ p }: P) => (
   <>
     <Titulo>{t('revision.titulo')}</Titulo>
@@ -216,11 +203,11 @@ const Revision = ({ p }: P) => (
         <ul className="mt-2 list-disc pl-6">
           {p.pendientes.map((x) => (
             <li key={x.codigo + (x.herenciaId ?? '') + (x.participanteId ?? '') + (x.mensaje ?? '')} className="py-1">
-              <Link to={`/procesos/${p.id}/preparar/${DONDE[x.codigo]}`}>{x.mensaje ?? t(`pendiente.${x.codigo}`, { nombre: nombreDe(p, x.herenciaId ?? x.participanteId) })}</Link>
+              <Link to={`/procesos/${p.id}/preparar/${PASO_DE[x.codigo]}`}>{x.mensaje ?? t(`pendiente.${x.codigo}`, { nombre: nombreDe(p, x.herenciaId ?? x.participanteId) })}</Link>
             </li>
           ))}
         </ul>
       </Tarjeta>
-    ) : <Tarjeta><p className="font-semibold">{t('revision.completa')}</p><p className="my-2">{t('revision.bienes')}</p><AbrirInventario p={p} /></Tarjeta>}
+    ) : <Tarjeta className="grid gap-3"><h2>{t('revision.bienes')}</h2><AbrirInventario p={p} /></Tarjeta>}
   </>
 );

@@ -39,7 +39,7 @@ const Alta = ({ p, inmueble }: { p: DetalleProceso; inmueble: boolean }) => {
     if ('bien' in r) crear.mutate(r.bien);
   };
   return (
-    <div className="mx-auto grid max-w-xl gap-6">
+    <div className={`grid gap-6 ${buscando ? '' : 'max-w-2xl'}`}>
       <p><Link to={`/procesos/${p.id}/patrimonio`}>{t('bien.volver')}</Link></p>
       <Titulo>{t(inmueble ? 'bien.nuevoInmueble' : 'bien.nuevo')}</Titulo>
       {buscando ? (

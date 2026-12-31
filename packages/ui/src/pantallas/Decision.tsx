@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Anillo } from '../componentes/anillo.js';
-import { AvisoLegal, Boton, Cabecera, Dialogo, Imagen } from '../componentes/basicos.js';
+import { AvisoLegal, Boton, Cabecera, Dialogo, Imagen, Pantalla } from '../componentes/basicos.js';
 import { fecha } from '../formato.js';
 import { useTextos } from '../textos/contexto.js';
 import type { Alegacion, BienBreve, Proceso, Propuesta, ReglaCierre, Respuesta } from '../tipos.js';
@@ -15,9 +15,11 @@ export interface PropsDecision {
   respondidas: number;
   onAceptar: () => void;
   onAlegar: (alegacion: Alegacion) => void;
+  /** Dentro de la app, con su propio menú. */
+  integrada?: boolean;
 }
 
-export const PantallaDecision = ({ proceso, propuesta, regla, respuesta, respondidas, onAceptar, onAlegar }: PropsDecision) => {
+export const PantallaDecision = ({ proceso, propuesta, regla, respuesta, respondidas, onAceptar, onAlegar, integrada }: PropsDecision) => {
   const t = useTextos();
   const td = t.decision;
   const [dialogo, setDialogo] = useState<Respuesta['decision']>();
@@ -30,9 +32,7 @@ export const PantallaDecision = ({ proceso, propuesta, regla, respuesta, respond
   const cerrar = () => setDialogo(undefined);
 
   return (
-    <div className="co-app">
-      <Cabecera proceso={proceso} fase="aceptacion" titulo={td.titulo} intro={td.intro} />
-      <main className="co-ancho co-cuerpo">
+    <Pantalla integrada={integrada} cabecera={<Cabecera proceso={proceso} fase="aceptacion" titulo={td.titulo} intro={td.intro} />}>
         {respuesta && <TuRespuesta respuesta={respuesta} version={propuesta.version} bienes={bienes} trasAlegar={cierre.trasAlegar} />}
 
         <section aria-labelledby="resumen">
@@ -66,24 +66,20 @@ export const PantallaDecision = ({ proceso, propuesta, regla, respuesta, respond
         {!respuesta && (
           <section className="co-responder">
             <div>
-              <h3>{td.siAcuerdo}</h3>
-              <p>{td.siAcuerdoTexto}</p>
               <Boton onClick={() => setDialogo('acepta')}>{td.acepto}</Boton>
+              <p className="co-suave">{td.siAcuerdoTexto}</p>
             </div>
             <div>
-              <h3>{td.siAlegas}</h3>
-              <p>
-                {td.siAlegasTexto} {cierre.trasAlegar}
-              </p>
               <Boton tono="secundario" onClick={() => setDialogo('alega')}>
                 {td.alegar}
               </Boton>
+              <p className="co-suave">
+                {td.siAlegasTexto} {cierre.trasAlegar}
+              </p>
             </div>
           </section>
         )}
-        <p>{td.formalizar}</p>
         <AvisoLegal />
-      </main>
 
       {dialogo === 'acepta' && (
         <Dialogo titulo={td.confirmarAceptar} onCerrar={cerrar}>
@@ -116,7 +112,7 @@ export const PantallaDecision = ({ proceso, propuesta, regla, respuesta, respond
           />
         </Dialogo>
       )}
-    </div>
+    </Pantalla>
   );
 };
 

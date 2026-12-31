@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boton, conCorreo, enlaceDe, otraPersona, revisar } from './ayuda.ts';
+import { boton, conCorreo, enlaceDe, irA, otraPersona, revisar } from './ayuda.ts';
 
 conCorreo();
 
@@ -72,7 +72,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await boton(page, 'Guardar cuotas').click();
     await expect(page.getByRole('status')).toContainText('Guardado');
     await page.getByRole('link', { name: 'Siguiente' }).click();
-    await expect(page.getByRole('heading', { name: 'Lo que hay' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Inventario', level: 1 })).toBeVisible();
     await page.getByRole('link', { name: 'Siguiente' }).click();
     await expect(page.getByRole('heading', { name: 'Voluntad y condiciones' })).toBeVisible();
     await page.getByRole('link', { name: 'Siguiente' }).click();
@@ -82,7 +82,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
 
   await test.step('un cambio hecho en otra ventana no se pisa', async () => {
     const otra = await page.context().newPage();
-    await page.getByRole('link', { name: 'Cuotas' }).click();
+    await irA(page, 'Cuotas');
     await otra.goto(page.url());
     await otra.getByLabel('Cuota de Ana').fill('1/6');
     await otra.getByLabel('Cuota de Marta').fill('1/6');
@@ -97,7 +97,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
 
   const ana = await otraPersona(browser);
   await test.step('Ana recibe la invitación y la acepta', async () => {
-    await page.getByRole('link', { name: 'Personas' }).click();
+    await irA(page, 'Personas');
     await boton(page, 'Invitar a Ana').click();
     await expect(page.getByText(/Invitación enviada/)).toBeVisible();
     await revisar(page);
@@ -113,12 +113,12 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
   });
 
   await test.step('alguien ajeno no encuentra el proceso', async () => {
-    await page.getByRole('link', { name: 'Familia Vidal' }).click();
-    await expect(page.getByText('Hereda · Ya participa', { exact: true })).toBeVisible();
-    await expect(page.getByText('Marta coordina y también hereda')).toBeVisible();
+    await irA(page, 'Resumen');
+    await expect(page.getByText('Hereda', { exact: true })).toBeVisible();
+    await expect(page.getByText('Coordina · Hereda', { exact: true })).toBeVisible();
     await revisar(page);
     const url = page.url();
-    await page.getByRole('link', { name: 'Ver toda la actividad' }).click();
+    await page.goto(`${url}/actividad`);
     await expect(page.getByText('Ana aceptó la invitación')).toBeVisible();
     await revisar(page);
     const ajena = await otraPersona(browser);

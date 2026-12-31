@@ -3,10 +3,11 @@ import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, ty
 import { Link } from 'react-router';
 import { type Clave, t } from './textos/index.ts';
 
-const boton = 'inline-flex min-h-12 items-center justify-center rounded-xl border-2 border-verde px-5 py-2 text-center font-semibold no-underline cursor-pointer disabled:cursor-wait disabled:opacity-60';
+const boton = 'inline-flex min-h-12 items-center justify-center rounded-lg border-2 border-verde px-5 py-2 text-center font-semibold no-underline cursor-pointer disabled:cursor-wait disabled:opacity-60';
 const estilos = {
   principal: `${boton} bg-verde text-white w-full sm:w-auto`,
   secundario: `${boton} text-verde`,
+  claro: `${boton} bg-white text-verde w-full sm:w-auto`,
   discreto: 'inline-flex min-h-12 items-center text-left text-verde underline underline-offset-4 cursor-pointer disabled:opacity-60',
 };
 type Estilo = keyof typeof estilos;
@@ -90,7 +91,7 @@ export const Fallo = ({ error }: { error: Error | null }) => (
 );
 export const Cargando = () => <p role="status" className="text-suave">{t('app.cargando')}</p>;
 
-const LINEA: Fase[] = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO'];
+export const LINEA: Fase[] = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO'];
 export const LineaDeFases = ({ fase }: { fase: Fase }) => {
   const n = LINEA.indexOf(fase);
   return (
@@ -107,6 +108,17 @@ export const LineaDeFases = ({ fase }: { fase: Fase }) => {
     </nav>
   );
 };
+
+/** Una frase que la persona tiene que ver: dinero, privacidad, consecuencias. */
+export const Nota = ({ children }: { children: ReactNode }) => <p className="rounded-lg border-l-4 border-verde bg-verde-claro px-4 py-3">{children}</p>;
+
+/** Título de la pantalla con sus acciones a la derecha, o debajo si no caben. */
+export const Encabezado = ({ titulo, sobre, children }: { titulo: string; sobre?: ReactNode; children?: ReactNode }) => (
+  <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+    <div>{sobre}<Titulo>{titulo}</Titulo></div>
+    {children && <div className="flex flex-wrap items-center gap-x-4 gap-y-3">{children}</div>}
+  </div>
+);
 
 /** Nombre por identificador, de personas y herencias del proceso. */
 export const nombreDe = (p: DetalleProceso, id?: string | null) => [...p.participantes, ...p.herencias].find((x) => x.id === id)?.nombre ?? '';

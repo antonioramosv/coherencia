@@ -29,7 +29,6 @@ export const Entrar = () => {
     );
   return (
     <Portada>
-      <p className="font-serif text-[1.35rem] leading-snug text-verde">{t('entrar.lema')}</p>
       <Titulo>{t('entrar.titulo')}</Titulo>
       <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); pedir.mutate(); }}>
         <Campo etiqueta={t('entrar.correo')} type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -65,7 +64,6 @@ export const Confirmar = () => {
   return (
     <Portada>
       <Titulo>{t('entrar.confirmarTitulo')}</Titulo>
-      <p>{t('entrar.confirmar')}</p>
       <Fallo error={entrar.error} />
       <Boton onClick={() => entrar.mutate()} disabled={entrar.isPending}>{t('entrar.boton')}</Boton>
     </Portada>
@@ -105,7 +103,6 @@ export const Invitacion = () => {
   return (
     <Portada>
       <Titulo>{t('invitacion.titulo')}</Titulo>
-      <p>{t('invitacion.texto')}</p>
       {!conSesion && <p>{t(aceptar.isError ? 'invitacion.otroCorreo' : 'invitacion.confirmar')}</p>}
       <Fallo error={enlace.error} />
       {conSesion

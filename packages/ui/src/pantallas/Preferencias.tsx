@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Anillo } from '../componentes/anillo.js';
-import { Boton, Cabecera, Hecho, Imagen } from '../componentes/basicos.js';
+import { Boton, Cabecera, Hecho, Imagen, Pantalla } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
 import { calcularEncaje, calcularPuntos, cupoDe } from '../preferencias.js';
 import { useTextos } from '../textos/contexto.js';
@@ -26,9 +26,11 @@ export interface PropsPreferencias {
   soloLectura?: boolean;
   /** Cómo va el guardado, avisos o errores. */
   nota?: ReactNode;
+  /** Dentro de la app, con su propio menú. */
+  integrada?: boolean;
 }
 
-export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCambio, enviadoEn, onEnviar, onModificar, lasVeraQuienCoordina = true, soloLectura = false, nota }: PropsPreferencias) => {
+export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCambio, enviadoEn, onEnviar, onModificar, lasVeraQuienCoordina = true, soloLectura = false, nota, integrada }: PropsPreferencias) => {
   const t = useTextos();
   const tp = t.preferencias;
   const [paso, setPaso] = useState(0);
@@ -49,9 +51,7 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
   );
 
   return (
-    <div className="co-app">
-      <Cabecera proceso={proceso} fase="preferencias" titulo={tp.titulo} intro={soloLectura ? tp.introCerrada : tp.intro} />
-      <main className="co-ancho co-cuerpo">
+    <Pantalla integrada={integrada} cabecera={<Cabecera proceso={proceso} fase="preferencias" titulo={tp.titulo} intro={soloLectura ? tp.introCerrada : tp.intro} />}>
         {nota}
         {soloLectura && !enviadoEn ? (
           <p>{tp.noEnviadas}</p>
@@ -77,7 +77,7 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
               <h2 ref={titulo} tabIndex={-1}>
                 {[tp.bienesTitulo, tp.dineroTitulo, tp.revisarTitulo][paso]}
               </h2>
-              <p className="co-suave">{tp.pasoDe(paso + 1, tp.pasos.length, tp.pasos[paso])}</p>
+              <p className="co-suave">{tp.pasoDe(paso + 1, tp.pasos.length)}</p>
             </div>
             {paso === 0 && <Bienes bienes={bienes} puntos={puntos} valor={valor} onCambio={onCambio} laLeen={lasVeraQuienCoordina} />}
             {paso === 1 && <Dinero bienes={bienes} parteCent={parteCent} valor={valor} onCambio={onCambio} />}
@@ -93,8 +93,7 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
             </div>
           </>
         )}
-      </main>
-    </div>
+    </Pantalla>
   );
 };
 

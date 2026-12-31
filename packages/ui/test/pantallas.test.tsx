@@ -52,11 +52,11 @@ test('preferencias: no se puede pasar del cupo, y se explica por qué', async ()
 test('propuesta: aportar o recibir, y sin mínimo del grupo con dos personas', () => {
   const { rerender } = render(<PantallaPropuesta proceso={proceso} propuesta={propuestaDe('carmen', 'ana')} />);
   expect(screen.getByRole('heading', { name: /^Recibes/ }).textContent).toBe('Recibes Piso y Piano y aportas 43.000\u00a0€');
-  expect(screen.getByText(/Nadie del grupo/)).toBeTruthy();
+  expect(screen.getByText('Mínimo del grupo')).toBeTruthy();
   rerender(<PantallaPropuesta proceso={proceso} propuesta={propuestaDe('manuelYRosa', 'bruno')} />);
   expect(screen.getByRole('heading', { name: /^Recibes/ }).textContent).toBe('Recibes Casa y 20.000\u00a0€ en dinero');
-  expect(screen.queryByText(/Nadie del grupo/)).toBeNull();
-  expect(screen.getByText('Qué se compensa entre las herencias')).toBeTruthy();
+  expect(screen.queryByText('Mínimo del grupo')).toBeNull();
+  expect(screen.getByText('En conjunto')).toBeTruthy();
 });
 
 test('compartir: solo en lo que se quiere, y se desmarca al dejar de quererlo', async () => {

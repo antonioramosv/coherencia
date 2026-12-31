@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { BienBreve, Categoria, Fase, Proceso } from '../tipos.js';
 import { diaMes } from '../formato.js';
 import { useTextos } from '../textos/contexto.js';
@@ -44,15 +44,31 @@ export const Boton = ({ children, onClick, tono = 'principal', tipo = 'button' }
   </button>
 );
 
+/** Dentro de la app: el menú ya dice dónde estamos, y la app pone el elemento principal, los márgenes y el aviso legal. */
+const Integrada = createContext(false);
+export const Pantalla = ({ integrada = false, cabecera, children }: { integrada?: boolean; cabecera: ReactNode; children: ReactNode }) => {
+  const Cuerpo = integrada ? 'div' : 'main';
+  return (
+    <Integrada value={integrada}>
+      <div className={`co-app ${integrada ? 'co-integrada' : ''}`}>
+        {cabecera}
+        <Cuerpo className="co-ancho co-cuerpo">{children}</Cuerpo>
+      </div>
+    </Integrada>
+  );
+};
+
 const FASES: Fase[] = ['inventario', 'preferencias', 'propuesta', 'reclamaciones', 'aceptacion'];
 
 /** Banda superior de cada pantalla: dónde estamos, de quién es la herencia y qué toca. */
-export const Cabecera = ({ proceso, fase, titulo, intro, children }: { proceso: Proceso; fase: Fase; titulo: string; intro: string; children?: ReactNode }) => {
+export const Cabecera = ({ proceso, fase, titulo, intro, children }: { proceso: Proceso; fase: Fase; titulo: string; intro?: string; children?: ReactNode }) => {
   const t = useTextos();
   const n = FASES.indexOf(fase);
+  const integrada = useContext(Integrada);
   return (
     <header className="co-cabecera">
       <div className="co-ancho">
+        {!integrada && <>
         <p className="co-cabecera-proceso">
           <strong>{proceso.nombre}</strong>
           <span>{t.coordina(proceso.coordina, proceso.coordinaYHereda)}</span>
@@ -68,8 +84,9 @@ export const Cabecera = ({ proceso, fase, titulo, intro, children }: { proceso: 
             {proceso.hasta && <span> · {t.hasta(diaMes(proceso.hasta))}</span>}
           </p>
         </div>
+        </>}
         <h1>{titulo}</h1>
-        <p className="co-cabecera-intro">{intro}</p>
+        {intro && <p className="co-cabecera-intro">{intro}</p>}
         {children}
       </div>
     </header>
@@ -163,4 +180,7 @@ export const Hecho = ({ titulo, children }: { titulo: string; children?: ReactNo
   </div>
 );
 
-export const AvisoLegal = () => <p className="co-legal">{useTextos().legal}</p>;
+export const AvisoLegal = () => {
+  const t = useTextos();
+  return useContext(Integrada) ? null : <p className="co-legal">{t.legal}</p>;
+};
