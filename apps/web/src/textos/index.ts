@@ -13,3 +13,6 @@ export const t = (clave: Clave, valores: Record<string, string | number> = {}): 
 
 export const fecha = (iso: string) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(iso));
 export const momento = (iso: string) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+export const hora = (iso: string) => new Intl.DateTimeFormat('es-ES', { timeStyle: 'short' }).format(new Date(iso));
+/** En la hora de quien mira. */
+export const dia = (iso: string, corto = false) => new Intl.DateTimeFormat('es-ES', corto ? { day: 'numeric', month: 'short' } : { dateStyle: 'long' }).format(new Date(iso));

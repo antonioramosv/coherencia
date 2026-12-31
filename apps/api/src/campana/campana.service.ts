@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ACCIONES_PRINCIPALES, type ACCIONES, type Alegacion, type AvisoPendiente, type Avisos, type Novedad } from '@coherencia/comun';
 import { AlegacionesService } from '../alegaciones/alegaciones.service.ts';
 import type { Acceso } from '../comun/permisos.ts';
+import { MensajesService } from '../mensajes/mensajes.service.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Usuario } from '../generado/client.ts';
 import { FasesService } from '../procesos/fases.service.ts';
@@ -29,7 +30,7 @@ const breve = (x: Alegacion) => ({ id: x.id, asunto: x.asunto, sobre: x.sobre })
  */
 @Injectable()
 export class CampanaService {
-  constructor(private readonly prisma: PrismaService, private readonly procesos: ProcesosService, private readonly alegaciones: AlegacionesService, private readonly fases: FasesService) {}
+  constructor(private readonly prisma: PrismaService, private readonly procesos: ProcesosService, private readonly alegaciones: AlegacionesService, private readonly fases: FasesService, private readonly mensajes: MensajesService) {}
 
   async de(u: Usuario): Promise<Avisos> {
     const hasta = new Date();
@@ -41,15 +42,17 @@ export class CampanaService {
       const a: Acceso = { proceso, yo, coordina, abierto: coordina || proceso.fase !== 'BORRADOR' };
       const deEste = { id: proceso.id, nombre: proceso.nombre };
       const oferta: AvisoPendiente[] = proceso.relevoId === yo.id ? [{ tipo: 'COORDINACION_OFRECIDA', proceso: deEste, alegacion: null, plazo: null }] : [];
-      if (!a.abierto) return { pendientes: oferta, novedades: [] };
+      if (!a.abierto) return { pendientes: oferta, novedades: [], mensajes: [] };
       const xs = await this.alegaciones.lista(a);
       const desde = new Date(Math.max(hasta.getTime() - DIAS * 86_400_000, (invitaciones[0]?.aceptadaEn ?? yo.creadoEn).getTime()));
-      return { pendientes: [...oferta, ...(await this.pendientes(a, deEste, xs))], novedades: await this.novedades(a, deEste, xs, desde, u.novedadesVistasEn) };
+      const { total } = proceso.fase === 'BORRADOR' ? { total: 0 } : await this.mensajes.sinLeer(a);
+      return { mensajes: total ? [{ proceso: deEste, sinLeer: total }] : [], pendientes: [...oferta, ...(await this.pendientes(a, deEste, xs))], novedades: await this.novedades(a, deEste, xs, desde, u.novedadesVistasEn) };
     }));
     const plazo = (x: AvisoPendiente) => x.plazo ?? '9';
     return {
       pendientes: todo.flatMap((x) => x.pendientes).sort((x, y) => plazo(x).localeCompare(plazo(y))),
       novedades: todo.flatMap((x) => x.novedades).sort((x, y) => y.creadoEn.localeCompare(x.creadoEn)).slice(0, MAX_NOVEDADES),
+      mensajes: todo.flatMap((x) => x.mensajes),
       hasta: hasta.toISOString(),
     };
   }

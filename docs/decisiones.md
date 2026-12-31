@@ -120,6 +120,25 @@ Circuito único para todas las fases, desde el inventario hasta la aceptación. 
 | AL-14 | 2026-12-31 | Cada persona descarga en PDF la historia que puede ver. Indica que estar conforme no supone aceptar la herencia y que las propuestas son confidenciales. | Consulta legal, puntos 9, 12 y 18. |
 | AL-15 | 2026-12-31 | Se pide no escribir preferencias en una alegación, pero no se puede impedir. | Es texto libre. |
 
+## Mensajes
+
+Lo pidió Antonio el 2026-12-31, tanto individuales como en grupo. Eligió MS-1 el mismo día.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| MS-1 | 2026-12-31 | Una conversación individual solo la leen sus dos personas. Quien coordina y quien observa ni la leen ni saben que existe: no deja evento en el registro. | Decisión de Antonio. Quien coordina suele heredar también. |
+| MS-2 | 2026-12-31 | Hay un grupo por herencia, con todas las personas que pueden verla, y no se crean otros. Antes de escribir se dice quién lo lee. | Un grupo sin alguien de la familia sería decidir a escondidas. Con varias herencias, no se revela nada a quien no hereda en ellas. |
+| MS-3 | 2026-12-31 | Un mensaje no cuenta como aceptación, acuerdo ni alegación. Uno propio se puede llevar al formulario de alegación, que se revisa y se envía aparte. | Lo que tiene efecto sigue un único circuito, con sus garantías. |
+| MS-4 | 2026-12-31 | Los mensajes no se cambian ni se borran, tampoco al eliminar la cuenta. La base de datos lo impide, salvo al borrar el proceso entero (CU-4). Cada persona puede descargar en PDF las conversaciones que lee. | Antonio pidió dejar todo por escrito. La otra persona también los recibió. |
+| MS-5 | 2026-12-31 | Se puede silenciar cualquier conversación y bloquear una individual. Bloqueada, ninguna de las dos puede escribir, y la otra persona lo ve. Un grupo no se puede bloquear. | La usarán personas enemistadas. Bloquear en una sola dirección permitiría escribir sin dejar contestar. |
+| MS-6 | 2026-12-31 | Quien observa lee los grupos, pero no escribe ni recibe individuales. | Su papel es de solo lectura (sección 2). |
+| MS-7 | 2026-12-31 | No se muestra si un mensaje se ha leído ni si alguien está conectado. | Evita presiones, como UI-5. |
+| MS-8 | 2026-12-31 | Un correo por conversación hasta que se lea, y nunca dos en 30 minutos. No dice quién ha escrito ni qué. Como máximo, 30 mensajes por persona cada 10 minutos. | Avisar sin agobiar, y frenar a quien escriba sin parar. |
+| MS-9 | 2026-12-31 | Los mensajes nuevos se piden cada 10 segundos en la conversación abierta y cada minuto en el menú. Se para con la pestaña oculta o tras 5 minutos sin uso. | Funciona en Vercel y Neon gratis. Neon incluye 100 horas de cálculo al mes y solo se suspende tras 5 minutos sin consultas, así que preguntar siempre las gastaría. |
+| MS-10 | 2026-12-31 | Se escribe desde que se abre el inventario hasta que termina el proceso, también en pausa. Después solo se lee. | En borrador solo entra quien coordina. |
+| MS-11 | 2026-12-31 | En la fase de preferencias se pide no contar lo elegido, pero no se puede impedir. | Es texto libre, como AL-15. |
+| MS-12 | 2026-12-31 | La campana dice cuántos mensajes hay sin leer en cada herencia, sin decir de quién, y con un punto, no con el número de decisiones. Las silenciadas no cuentan. | Un mensaje no espera una decisión (UI-16). |
+
 ## Documento final en PDF
 
 Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
@@ -141,7 +160,7 @@ Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
 |---|---|---|---|
 | CU-1 | 2026-12-31 | Sin contraseña. La sesión se mantiene en el dispositivo y se cierra tras 90 días sin uso. En uno compartido, al cerrar el navegador o a las 12 horas. | Decisión de Antonio, salvo los plazos. |
 | CU-2 | 2026-12-31 | De cada sesión se guarda el navegador y el sistema, no la IP. | Basta para reconocerla. |
-| CU-3 | 2026-12-31 | Quien elimina su cuenta conserva en las herencias compartidas su nombre, su cuota y sus alegaciones. Se borran el acceso, el correo, los comentarios, los motivos privados y las preferencias que la propuesta no use. | Decisión de Antonio. Art. 17.3.e del RGPD: los demás pueden necesitar ese registro. |
+| CU-3 | 2026-12-31 | Quien elimina su cuenta conserva en las herencias compartidas su nombre, su cuota, sus alegaciones y sus mensajes (MS-4). Se borran el acceso, el correo, los comentarios, los motivos privados y las preferencias que la propuesta no use. | Decisión de Antonio. Art. 17.3.e del RGPD: los demás pueden necesitar ese registro. |
 | CU-4 | 2026-12-31 | Una herencia en la que nadie más ha entrado se borra entera, con su registro y sus archivos. Los disparadores solo lo permiten a `BorradoService`, para ese proceso y dentro de su transacción. | Completa AL-12. Servirá para borrar expedientes cerrados al vencer su plazo (Hito 6). |
 | CU-5 | 2026-12-31 | Quien coordina con más personas dentro tiene que pasar antes la coordinación, y la otra persona aceptarla. No puede recibirla quien representa a alguien. | Nadie queda bloqueado, y nadie coordina sin quererlo. |
 | CU-6 | 2026-12-31 | Quien recibe la coordinación no lee las alegaciones reservadas ni los mensajes reservados anteriores. No se puede pasar mientras haya alguna reservada sin terminar. | Quien escribió en reserva contaba con otra persona (AL-1). |

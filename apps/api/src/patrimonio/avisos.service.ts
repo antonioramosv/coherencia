@@ -18,6 +18,7 @@ const TEXTOS = {
   NOVEDAD: ['Hay novedades en una alegación', 'Hay algo nuevo en una alegación que puedes seguir en la app.'],
   ACUERDO: ['Se pide tu acuerdo', 'Se ha propuesto una solución que necesita el acuerdo de todas las personas afectadas. Léela y responde cuando puedas.'],
   RESUELTO: ['Una propuesta de acuerdo ha terminado', 'Ya han respondido todas las personas, o ha vencido el plazo. Puedes ver el resultado en la app.'],
+  MENSAJE: ['Tienes mensajes sin leer', 'Te han escrito en la app. Puedes leerlo y contestar allí, o silenciar la conversación.'],
 } as const;
 
 /** Correos del proceso. Solo avisan y enlazan: nunca dicen qué bien ni qué importe. */

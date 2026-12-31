@@ -147,6 +147,7 @@ model Proceso {
   inventarios    InventarioVersion[]
   alegaciones    Alegacion[]
   condiciones    Condicion[]
+  mensajes       Mensaje[]
   creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
   propuestas     Propuesta[]
@@ -170,6 +171,8 @@ model Herencia {
   documentos         Adjunto[]
   condiciones        Condicion[]    @relation("herencia")
   otrasDonaciones    Condicion[]    @relation("otra_herencia")
+  mensajes           Mensaje[]
+  conversaciones     Conversacion[]
   creadoEn           DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn      DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -213,6 +216,10 @@ model Participante {
   recordatorios       Recordatorio[]
   asignados           DecisionBien[]       @relation("asignado_a")
   decididos           DecisionBien[]       @relation("decidido_por")
+  mensajes            Mensaje[]            @relation("autor")
+  mensajesRecibidos   Mensaje[]            @relation("destinatario")
+  conversaciones      Conversacion[]       @relation("de")
+  conversacionesCon   Conversacion[]       @relation("con")
   /// Se borra si cambia algo de lo que confirmó haber visto.
   inventarioVistoEn   DateTime?            @map("inventario_visto_en") @db.Timestamptz
   /// Cuándo contestó a si podría aportar más. Solo lo sabe esa persona: no sale por la API para nadie más.
@@ -779,6 +786,52 @@ model DecisionBien {
 
   @@unique([inventarioVersionId, bienId])
   @@map("decision_bien")
+}
+
+/// Va al grupo de una herencia o a una sola persona, nunca a los dos. La base de datos impide cambiarlo o borrarlo.
+model Mensaje {
+  id             String        @id @default(uuid()) @db.Uuid
+  /// Orden de llegada. No sale de la API: diría cuánto se escribe en otras conversaciones.
+  n              BigInt        @unique @default(autoincrement())
+  procesoId      String        @map("proceso_id") @db.Uuid
+  proceso        Proceso       @relation(fields: [procesoId], references: [id])
+  autorId        String        @map("autor_id") @db.Uuid
+  autor          Participante  @relation("autor", fields: [autorId], references: [id])
+  herenciaId     String?       @map("herencia_id") @db.Uuid
+  herencia       Herencia?     @relation(fields: [herenciaId], references: [id], onDelete: Restrict)
+  destinatarioId String?       @map("destinatario_id") @db.Uuid
+  destinatario   Participante? @relation("destinatario", fields: [destinatarioId], references: [id], onDelete: Restrict)
+  texto          String
+  creadoEn       DateTime      @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@index([procesoId, herenciaId, n])
+  @@index([autorId, destinatarioId, n])
+  @@index([destinatarioId, n])
+  @@map("mensaje")
+}
+
+/// Cómo tiene cada persona una conversación: hasta dónde ha leído y si quiere avisos. Solo la ve ella.
+model Conversacion {
+  id             String        @id @default(uuid()) @db.Uuid
+  participanteId String        @map("participante_id") @db.Uuid
+  participante   Participante  @relation("de", fields: [participanteId], references: [id], onDelete: Cascade)
+  herenciaId     String?       @map("herencia_id") @db.Uuid
+  herencia       Herencia?     @relation(fields: [herenciaId], references: [id], onDelete: Cascade)
+  otroId         String?       @map("otro_id") @db.Uuid
+  otro           Participante? @relation("con", fields: [otroId], references: [id], onDelete: Cascade)
+  leidoHasta     BigInt        @default(0) @map("leido_hasta")
+  leidoEn        DateTime?     @map("leido_en") @db.Timestamptz
+  /// Último correo por esta conversación.
+  avisadoEn      DateTime?     @map("avisado_en") @db.Timestamptz
+  silenciada     Boolean       @default(false)
+  /// Solo individuales: ninguna de las dos personas puede escribir en ella.
+  bloqueada      Boolean       @default(false)
+  creadoEn       DateTime      @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime      @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([participanteId, herenciaId])
+  @@unique([participanteId, otroId])
+  @@map("conversacion")
 }
 
 /// Una versión del reparto. Con `publicadaEn` nulo es el borrador, y hay como mucho uno por proceso.

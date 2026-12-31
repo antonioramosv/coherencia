@@ -29,6 +29,8 @@ export const Avisos = z.object({
   pendientes: z.array(AvisoPendiente),
   /** Solo informan. */
   novedades: z.array(Novedad),
+  /** Por proceso, sin las conversaciones silenciadas. Solo cuántos: ni de quién ni qué. */
+  mensajes: z.array(z.object({ proceso, sinLeer: z.number() })),
   hasta: z.string(),
 });
 export const VerAvisos = z.object({ hasta: z.iso.datetime() });

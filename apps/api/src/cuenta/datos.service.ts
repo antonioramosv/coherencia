@@ -24,7 +24,7 @@ export class DatosService {
         const base = { nombre: p.proceso.nombre, fase: p.proceso.fase, miNombre: p.nombre, miCorreo: p.email, miPapel: p.rol };
         if (p.rol !== 'COORDINADOR' && p.proceso.fase === 'BORRADOR') return base;
         const mio = { participanteId: p.id };
-        const [cuotas, condiciones, envios, alegaciones, pasos, respuestas, comentarios, compartir, propuestas, actividad] = await Promise.all([
+        const [cuotas, condiciones, envios, alegaciones, pasos, respuestas, comentarios, compartir, propuestas, actividad, enviados] = await Promise.all([
           this.prisma.cuota.findMany({ where: mio, select: { num: true, den: true, herencia: { select: { nombre: true } } } }),
           this.prisma.condicion.findMany({ where: mio, select: { tipo: true, importeCent: true, clausula: true, herencia: { select: { nombre: true } } } }),
           this.prisma.envioPreferencias.findMany({
@@ -38,6 +38,7 @@ export class DatosService {
           this.prisma.respuestaCompartir.findMany({ where: { ...mio, acepta: { not: null } }, select: { num: true, den: true, acepta: true, oferta: { select: { bien: { select: { nombre: true } } } } } }),
           this.prisma.propuesta.findMany({ where: { procesoId: p.procesoId, publicadaEn: { not: null } }, select: { numero: true, publicadaEn: true, resultado: true }, orderBy: { numero: 'asc' } }),
           this.prisma.evento.findMany({ where: { procesoId: p.procesoId, actorId: p.id }, select: { accion: true, creadoEn: true }, orderBy: { creadoEn: 'asc' } }),
+          this.prisma.mensaje.findMany({ where: { autorId: p.id }, select: { texto: true, creadoEn: true, herencia: { select: { nombre: true } } }, orderBy: { n: 'asc' } }),
         ]);
         const cent = (v: bigint | null) => (v === null ? null : Number(v));
         return {
@@ -48,6 +49,7 @@ export class DatosService {
           preferencias: envios.map((e) => ({ aportacionMaxCent: cent(e.aportacionMaxCent), enviadoEn: e.enviadoEn, bienes: e.preferencias.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x })) })),
           alegaciones: alegaciones.map(({ documentos, ...x }) => ({ ...x, valorCent: cent(x.valorCent), documentos: documentos.map((d) => d.nombre) })),
           mensajes: pasos.map(({ alegacion, ...x }) => ({ sobre: alegacion.sobre, ...x })),
+          conversaciones: enviados.map(({ herencia, ...x }) => ({ para: herencia ? `Grupo: ${herencia.nombre}` : 'Una persona', ...x })),
           acuerdos: respuestas.map(({ acuerdo, ...x }) => ({ propuesta: acuerdo.propuesta, ...x })),
           comentarios: comentarios.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x })),
           compartir: compartir.map(({ oferta, ...x }) => ({ bien: oferta.bien.nombre, ...x })),
