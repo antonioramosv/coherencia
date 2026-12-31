@@ -2,7 +2,7 @@ import { DIAS_PARA_ACEPTAR, type EstadoDeHerencia } from '@coherencia/comun';
 import { Anillo } from '@coherencia/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link, Navigate, useSearchParams } from 'react-router';
 import { consultas, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Cargando, Enlace, Fallo, Nota, Tarjeta, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
@@ -115,4 +115,6 @@ const Vista = ({ p }: P) => {
     </div>
   );
 };
-export const PaginaAcuerdo = () => <ConProceso>{(p) => <Vista p={p} />}</ConProceso>;
+/** Antes de la propuesta publicada no hay acuerdo que ver. Se llega con un enlace antiguo si el reparto volvió atrás. */
+const SIN_ACUERDO_AUN = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA'];
+export const PaginaAcuerdo = () => <ConProceso>{(p) => (SIN_ACUERDO_AUN.includes(p.fase) ? <Navigate to={`/procesos/${p.id}`} replace /> : <Vista p={p} />)}</ConProceso>;

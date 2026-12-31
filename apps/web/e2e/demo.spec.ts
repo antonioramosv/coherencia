@@ -37,6 +37,13 @@ test('la demo: entrar sin registro, ver la herencia como otra persona y restable
   await expect(page.getByText('Piso').first()).toBeVisible();
   await revisar(page);
 
+  // Un enlace al acuerdo de un reparto que aún no ha llegado a él lleva al resumen
+  await page.goto('/');
+  const inventario = await page.getByRole('link', { name: 'Familia Vidal · Inventario' }).getAttribute('href');
+  await page.goto(`${inventario}/acuerdo`);
+  await expect(page.getByRole('heading', { name: 'Resumen' })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`${inventario}$`));
+
   // Otra visita no puede abrirla
   const otra = await (await browser.newContext()).newPage();
   await otra.goto(ENLACE);
