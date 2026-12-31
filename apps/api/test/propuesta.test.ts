@@ -129,14 +129,23 @@ describe('casos de la especificación', () => {
     await subir(ana, 40_000).expect(409); // nadie lo ha pedido
     await f.marta.agente.post(`${f.url}/propuesta/aportaciones`).expect(204);
     await f.marta.agente.post(`${f.url}/propuesta/aportaciones`).expect(409);
-    expect((await suya(ana)).aportacion).toEqual({ actualCent: euros(20_000), parteCent: euros(110_000) });
+    expect((await suya(ana)).aportacion).toEqual({ actualCent: euros(20_000), parteCent: euros(110_000), revisada: false });
     expect((await f.ver(ana, '')).tePreguntan).toBe(true);
     // Revisarla es voluntario: se cuenta, pero no queda como pendiente
     expect(await campana(ana)).toMatchObject({ pendientes: [], novedades: ['APORTACION_PEDIDA', ...(await campana(bruno)).novedades.slice(1)] });
     expect(await suya(nora)).toMatchObject({ aportacion: null });
     expect((await subir(ana, 10_000).expect(409)).body.codigo).toBe('APORTACION_MENOR');
     await subir(nora, 40_000).expect(403);
+    // Dejarla igual también es contestar, y no se nota desde fuera
+    const taller1 = await taller();
+    await subir(bruno, 20_000).expect(204);
+    expect((await suya(bruno)).aportacion).toMatchObject({ revisada: true });
+    expect((await f.ver(bruno, '')).tePreguntan).toBe(false);
+    expect((await f.ver(ana, '')).tePreguntan).toBe(true);
+    expect(await taller()).toEqual(taller1);
+    expect(JSON.stringify(await f.detalle())).not.toMatch(/revisada/i);
     await subir(ana, 40_000).expect(204);
+    expect((await f.ver(ana, '')).tePreguntan).toBe(false);
     // Nadie sabe quién la ha cambiado
     for (const a of [f.marta, bruno, nora]) expect(JSON.stringify((await f.ver(a, 'actividad'))[0])).not.toContain(ana.id);
     expect((await taller()).borrador!.alDia).toBe(false);

@@ -7,7 +7,7 @@ export const fotografiar = async (tx: Tx, procesoId: string) => {
     tx.proceso.findUniqueOrThrow({ where: { id: procesoId }, select: { dineroConjunto: true } }),
     tx.participante.findMany({ where: { procesoId, cuotas: { some: {} } }, select: { id: true, nombre: true }, orderBy: { creadoEn: 'asc' } }),
     tx.herencia.findMany({ where: { procesoId }, include: { cuotas: true, deudas: true }, orderBy: { creadoEn: 'asc' } }),
-    tx.bien.findMany({ where: { procesoId }, include: { herencias: true }, orderBy: { creadoEn: 'asc' } }),
+    tx.bien.findMany({ where: { procesoId }, include: { herencias: true }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }] }),
     tx.condicion.findMany({ where: { procesoId }, include: { bienes: true }, orderBy: { creadoEn: 'asc' } }),
   ]);
   return {

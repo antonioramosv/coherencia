@@ -189,7 +189,7 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | PR-4 | 2026-12-31 | Solo se publica un reparto calculado con los datos actuales y que respeta límites y condiciones. Si se ajustó a mano, con un motivo que leen todas las personas. | Evita publicar algo que ya no vale. |
 | PR-5 | 2026-12-31 | Quien coordina y hereda no recibe encaje, límites, explicaciones ajenas ni quién podría compartir. Tampoco puede mover bienes. | Al probar cambios descubriría los límites de los demás, y tiene interés en el resultado. |
 | PR-6 | 2026-12-31 | Si no hay reparto, quien coordina sin heredar ve cuánto falta. Si hereda, solo sabe que no lo hay y qué se podría vender. | La cantidad que falta sale de los límites ajenos. |
-| PR-7 | 2026-12-31 | Se puede pedir a todas las personas que revisen su aportación. Cada una solo puede subir la suya, y no consta quién lo hace. | Preguntar solo a una revelaría su límite. |
+| PR-7 | 2026-12-31 | Se puede pedir a todas las personas que revisen su aportación. Cada una puede subir la suya o dejarla igual; al contestar deja de preguntársele, y nadie más sabe si ha contestado ni quién la cambia. | Preguntar solo a una revelaría su límite. |
 | PR-8 | 2026-12-31 | Para que haya reparto se puede vender un bien que alguien quiere, pero no asignarlo. | Asignarlo a dedo se saltaría el cálculo. |
 | PR-9 | 2026-12-31 | Compartir un bien exige el sí de cada persona, y vale solo para esa versión del inventario. Con un no se descarta, sin decir de quién es. | Compartir es voluntario (MC-1) y nadie debe sentirse señalado. |
 | PR-10 | 2026-12-31 | El mínimo del grupo solo se enseña con tres personas o más. | Con dos, es el dato de la otra. |

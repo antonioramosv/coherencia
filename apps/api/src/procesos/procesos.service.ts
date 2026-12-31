@@ -35,8 +35,7 @@ export class ProcesosService {
       p.fase === 'BORRADOR' ? 0 : this.prisma.propuesta.count({ where: { procesoId: p.id, publicadaEn: { not: null } } }),
       preguntasPara(this.prisma, p, yo.rol === 'OBSERVADOR' ? null : decidePor(yo)),
     ]);
-    const persona = yo.representaAId ?? yo.id;
-    return { misPreferencias, hayPropuesta: publicadas > 0, tePreguntan: preguntas.aportacion || preguntas.ofertas.some((o) => o.respuestas.some((r) => r.participanteId === persona && r.acepta === null)) };
+    return { misPreferencias, hayPropuesta: publicadas > 0, tePreguntan: preguntas.faltaAportacion || preguntas.faltaCompartir };
   }
 
   /** Si a quien pregunta le toca responder, y si ya lo ha hecho. */

@@ -215,6 +215,8 @@ model Participante {
   decididos           DecisionBien[]       @relation("decidido_por")
   /// Se borra si cambia algo de lo que confirmó haber visto.
   inventarioVistoEn   DateTime?            @map("inventario_visto_en") @db.Timestamptz
+  /// Cuándo contestó a si podría aportar más. Solo lo sabe esa persona: no sale por la API para nadie más.
+  aportacionRevisadaEn DateTime?           @map("aportacion_revisada_en") @db.Timestamptz
   creadoEn            DateTime             @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn       DateTime             @updatedAt @map("actualizado_en") @db.Timestamptz
   publicadas          Propuesta[]          @relation("publicada_por")
