@@ -1,10 +1,11 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { huella } from '../src/comun/secretos.ts';
 import { arrancar, buzon, type Entorno, secretoDe, ultimo } from './ayuda.ts';
 
 let e: Entorno;
 beforeAll(async () => (e = await arrancar()));
 afterAll(() => e.app.close());
+beforeEach(async () => void (await e.prisma.limite.deleteMany()));
 const pedir = (email: string) => e.http().post('/api/acceso/enlace').send({ email });
 const entrar = (token: string) => e.http().post('/api/acceso/entrar').send({ token });
 

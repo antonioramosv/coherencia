@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, HttpCode, Post, Put } from '@nestjs/common';
 import { OfrecerRelevoDto } from '../comun/dto.ts';
+import { Limitar } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, Permitir, VisibleEnBorrador } from '../comun/permisos.ts';
 import { RelevoService } from './relevo.service.ts';
 
@@ -7,7 +8,7 @@ import { RelevoService } from './relevo.service.ts';
 export class RelevoController {
   constructor(private readonly relevo: RelevoService) {}
 
-  @Put() @HttpCode(204)
+  @Limitar('relevos', 10, 24 * 60) @Put() @HttpCode(204)
   ofrecer(@AccesoActual() a: Acceso, @Body() { participanteId }: OfrecerRelevoDto) {
     return this.relevo.ofrecer(a, participanteId);
   }

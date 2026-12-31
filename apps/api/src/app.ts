@@ -4,17 +4,18 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { cleanupOpenApiDoc } from 'nestjs-zod';
-import { COOKIE } from './comun/permisos.ts';
-import { soloMismoOrigen } from './comun/origen.ts';
-import { config } from './config.ts';
+import { nombreCookie } from './comun/permisos.ts';
+import { sinGuardar, soloMismoOrigen } from './comun/origen.ts';
+import { comprobarConfiguracion, config } from './config.ts';
 
 export const configurar = (app: INestApplication) => {
+  comprobarConfiguracion();
   (app as NestExpressApplication).set('trust proxy', config.proxies);
   app.setGlobalPrefix('api');
-  app.use(helmet(), cookieParser(), soloMismoOrigen);
+  app.use(helmet(), cookieParser(), soloMismoOrigen, sinGuardar);
   app.enableShutdownHooks();
   return app;
 };
 
 export const documento = (app: INestApplication) =>
-  cleanupOpenApiDoc(SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Coherencia').setVersion('0.1.0').addCookieAuth(COOKIE).build()));
+  cleanupOpenApiDoc(SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Coherencia').setVersion('0.1.0').addCookieAuth(nombreCookie()).build()));

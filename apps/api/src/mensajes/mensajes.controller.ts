@@ -1,6 +1,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
 import { ZodResponse } from 'nestjs-zod';
 import { AjustarConversacionDto, ConversacionAbiertaDto, ConversacionDto, EscribirMensajeDto, MarcarLeidoDto, SinLeerDto, VerMensajesDto } from '../comun/dto.ts';
+import { LimitarPdf } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';
 import { AvisosService } from '../patrimonio/avisos.service.ts';
 import { MensajesService } from './mensajes.service.ts';
@@ -25,7 +26,7 @@ export class MensajesController {
   ver(@AccesoActual() a: Acceso, @Param('conversacionId') id: string, @Query() q: VerMensajesDto) {
     return this.mensajes.ver(a, id, q.antes);
   }
-  @Get(':conversacionId/pdf')
+  @LimitarPdf() @Get(':conversacionId/pdf')
   async pdf(@AccesoActual() a: Acceso, @Param('conversacionId') id: string) {
     return new StreamableFile(await this.mensajes.pdf(a, id), { type: 'application/pdf', disposition: 'attachment; filename="mensajes.pdf"' });
   }

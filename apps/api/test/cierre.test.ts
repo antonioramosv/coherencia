@@ -245,8 +245,12 @@ describe('de la propuesta al cierre', () => {
     let [tutora, parte]: Miembro[] = [];
     await vidal({
       previo: async () => {
+        // Se le quita el acceso mientras tanto: a quien entra por su cuenta no se le puede poner representante
+        const { usuarioId } = await e.prisma.participante.findUniqueOrThrow({ where: { id: carla.id } });
+        await e.prisma.participante.update({ where: { id: carla.id }, data: { usuarioId: null, email: null } });
         tutora = await f.unir('Tutora', 'REPRESENTANTE', { representaAId: carla.id });
         parte = await f.unir('Parte', 'REPRESENTANTE', { representaAId: carla.id, interesPropio: true });
+        await e.prisma.participante.update({ where: { id: carla.id }, data: { usuarioId } });
       },
     });
     await f.fase('ACEPTACION').expect(204);

@@ -68,6 +68,8 @@ export const sembrar = async (app: INestApplication, contar: (texto: string) => 
 
   const emails = NOMBRES.map(correoDe);
   await vaciar(app, emails);
+  // Repetirla varias veces el mismo día no debe chocar con los límites
+  await app.get(PrismaService).limite.deleteMany();
   const { port } = app.getHttpServer().address() as AddressInfo;
   const con = (sesion?: string): Llamar => async (metodo, ruta, cuerpo) => {
     const formulario = cuerpo instanceof FormData;

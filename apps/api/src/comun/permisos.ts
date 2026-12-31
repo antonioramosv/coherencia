@@ -9,7 +9,8 @@ import { PrismaService } from './prisma.service.ts';
 import { config } from '../config.ts';
 import { dentroDe, huella } from './secretos.ts';
 
-export const COOKIE = 'sesion';
+/** Con ese prefijo, el navegador rechaza la cookie si no es segura o la pone otro subdominio. */
+export const nombreCookie = () => (config.cookieSegura ? '__Host-sesion' : 'sesion');
 /** Días sin usarla tras los que se cierra una sesión recordada. Cada uso vuelve a contar. */
 const DIAS_SIN_USO = 90;
 const HORAS_COMPARTIDO = 12;
@@ -17,7 +18,7 @@ export const caducidad = (recordar: boolean) => dentroDe(60 * (recordar ? DIAS_S
 export const cookieSesion = (): CookieOptions => ({ httpOnly: true, sameSite: 'lax', secure: config.cookieSegura, path: '/' });
 /** Sin caducidad, el navegador la olvida al cerrarse. */
 export const ponerCookie = (res: Response, secreto: string, recordar: boolean) =>
-  res.cookie(COOKIE, secreto, { ...cookieSesion(), ...(recordar ? { maxAge: DIAS_SIN_USO * 86_400_000 } : {}) });
+  res.cookie(nombreCookie(), secreto, { ...cookieSesion(), ...(recordar ? { maxAge: DIAS_SIN_USO * 86_400_000 } : {}) });
 
 export interface Acceso {
   proceso: Proceso;
@@ -53,7 +54,7 @@ export class SesionGuard implements CanActivate {
 
   async canActivate(c: ExecutionContext) {
     const req = c.switchToHttp().getRequest<Peticion>();
-    const cookie: unknown = req.cookies?.[COOKIE];
+    const cookie: unknown = req.cookies?.[nombreCookie()];
     if (typeof cookie === 'string') {
       const s = await this.prisma.sesion.findUnique({ where: { hash: huella(cookie) }, include: { usuario: true } });
       if (s && s.caducaEn > new Date()) {

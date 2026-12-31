@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AccesoService } from '../src/acceso/acceso.service.ts';
 import { arrancar, crearProceso, type Entorno, type Persona, secretoDe, ultimo } from './ayuda.ts';
 
 let e: Entorno;
@@ -8,7 +7,7 @@ let p: Awaited<ReturnType<typeof crearProceso>>;
 beforeAll(async () => (e = await arrancar()));
 afterAll(() => e.app.close());
 beforeEach(async () => {
-  e.app.get(AccesoService)['porIp'].clear();
+  await e.prisma.limite.deleteMany();
   marta = await e.entrar('marta');
   p = await crearProceso(marta);
 });

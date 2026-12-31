@@ -8,13 +8,14 @@ import {
   CambiarAdjuntoDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
   CrearComentarioDto, CrearDeudaDto, ImportarBienesDto, InventarioDto, RespuestaCatastroDto, SubirAdjuntoDto,
 } from '../comun/dto.ts';
+import { Limitar, LimitarPdf } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { AdjuntosService } from './adjuntos.service.ts';
-import { MAX_BYTES } from './archivos.ts';
+import { LimitarSubidas, MAX_BYTES } from './archivos.ts';
 import { AvisosService } from './avisos.service.ts';
 import { BienesService } from './bienes.service.ts';
-import { CatastroService } from './catastro.service.ts';
+import { CatastroService, LimitarCatastro } from './catastro.service.ts';
 import { ComentariosService } from './comentarios.service.ts';
 import { PdfService } from './pdf.service.ts';
 
@@ -39,7 +40,7 @@ export class PatrimonioController {
   inventario(@AccesoActual() a: Acceso) {
     return this.bienes.inventario(a);
   }
-  @Get('inventario/pdf')
+  @LimitarPdf() @Get('inventario/pdf')
   async enPdf(@AccesoActual() a: Acceso) {
     return new StreamableFile(await this.pdf.inventario(a), { type: 'application/pdf', disposition: 'attachment; filename="inventario.pdf"' });
   }
@@ -86,11 +87,11 @@ export class PatrimonioController {
     return this.bienes.eliminarDeuda(a, id);
   }
 
-  @Post('bienes/:bienId/adjuntos') @ConArchivo()
+  @LimitarSubidas() @Post('bienes/:bienId/adjuntos') @ConArchivo()
   subir(@AccesoActual() a: Acceso, @Param('bienId') bienId: string, @Body() d: SubirAdjuntoDto, @UploadedFile() archivo?: Express.Multer.File) {
     return this.adjuntos.subir(a, { bienId }, subida(d, archivo));
   }
-  @Post('herencias/:herenciaId/documentos') @ConArchivo()
+  @LimitarSubidas() @Post('herencias/:herenciaId/documentos') @ConArchivo()
   subirDocumento(@AccesoActual() a: Acceso, @Param('herenciaId') herenciaId: string, @Body() d: SubirAdjuntoDto, @UploadedFile() archivo?: Express.Multer.File) {
     return this.adjuntos.subir(a, { herenciaId }, subida(d, archivo));
   }
@@ -110,7 +111,7 @@ export class PatrimonioController {
     return this.adjuntos.eliminar(a, id);
   }
 
-  @Post('bienes/:bienId/comentarios') @ConVoz()
+  @Limitar('comentarios', 60, 60) @Post('bienes/:bienId/comentarios') @ConVoz()
   comentar(@AccesoActual() a: Acceso, @Param('bienId') id: string, @Body() d: CrearComentarioDto) {
     return this.comentarios.crear(a, id, d);
   }
@@ -119,19 +120,19 @@ export class PatrimonioController {
     return this.comentarios.eliminar(a, id);
   }
 
-  @Post('catastro/direccion') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
-  async porDireccion(@AccesoActual() a: Acceso, @Body() d: BuscarDireccionDto) {
-    return { resultado: await this.catastro.porDireccion(a, d) };
+  @LimitarCatastro() @Post('catastro/direccion') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
+  async porDireccion(@Body() d: BuscarDireccionDto) {
+    return { resultado: await this.catastro.porDireccion(d) };
   }
-  @Post('catastro/referencia') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
-  async porReferencia(@AccesoActual() a: Acceso, @Body() d: BuscarReferenciaDto) {
-    return { resultado: await this.catastro.porReferencia(a, d.referencia) };
+  @LimitarCatastro() @Post('catastro/referencia') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
+  async porReferencia(@Body() d: BuscarReferenciaDto) {
+    return { resultado: await this.catastro.porReferencia(d.referencia) };
   }
-  @Post('catastro/punto') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
-  async porPunto(@AccesoActual() a: Acceso, @Body() d: BuscarPuntoDto) {
-    return { resultado: await this.catastro.porPunto(a, d) };
+  @LimitarCatastro() @Post('catastro/punto') @HttpCode(200) @ZodResponse({ type: RespuestaCatastroDto })
+  async porPunto(@Body() d: BuscarPuntoDto) {
+    return { resultado: await this.catastro.porPunto(d) };
   }
-  @Post('bienes/:bienId/catastro') @HttpCode(200) @ZodResponse({ type: AvisosCatastroDto })
+  @LimitarCatastro() @Post('bienes/:bienId/catastro') @HttpCode(200) @ZodResponse({ type: AvisosCatastroDto })
   completar(@AccesoActual() a: Acceso, @Param('bienId') id: string) {
     return this.catastro.completar(a, id);
   }

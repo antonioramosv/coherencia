@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { Catastro } from '@coherencia/catastro';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AccesoService } from '../src/acceso/acceso.service.ts';
 import { CatastroService } from '../src/patrimonio/catastro.service.ts';
 import { arrancar, buzon, crearBien, crearProceso, type Entorno, HERENCIA, type Persona, ultimo } from './ayuda.ts';
 
@@ -12,7 +11,7 @@ let p: Awaited<ReturnType<typeof crearProceso>>;
 beforeAll(async () => (e = await arrancar()));
 afterAll(() => e.app.close());
 beforeEach(async () => {
-  e.app.get(AccesoService)['porIp'].clear();
+  await e.prisma.limite.deleteMany();
   marta = await e.entrar('marta');
   p = await crearProceso(marta);
 });
@@ -196,7 +195,7 @@ describe('fases', () => {
     await cambio().expect(204);
     await fase('PREFERENCIAS', { motivo: 'x' }).expect(204);
     const vs = await e.prisma.inventarioVersion.findMany({ where: { procesoId: p.id }, orderBy: { numero: 'asc' } });
-    expect(vs.map((v) => (v.contenido as { bienes: { valorCent: number }[] }).bienes[0].valorCent)).toEqual([15_000_000, 1]);
+    expect(vs.map((v) => (JSON.parse(v.contenido) as { bienes: { valorCent: number }[] }).bienes[0].valorCent)).toEqual([15_000_000, 1]);
   });
 
   it('los correos no dicen qué bien ni qué importe', async () => {

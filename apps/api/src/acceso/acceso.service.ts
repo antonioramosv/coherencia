@@ -1,6 +1,7 @@
-import { GoneException, HttpException, Injectable } from '@nestjs/common';
+import { GoneException, Injectable, Logger } from '@nestjs/common';
 import { conflicto } from '../comun/errores.ts';
 import { Correo } from '../comun/correo.ts';
+import { Limitar, LimiteService } from '../comun/limite.ts';
 import { caducidad } from '../comun/permisos.ts';
 import { nombreDispositivo } from './dispositivo.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -11,25 +12,21 @@ import { registrar } from '../procesos/eventos.ts';
 
 const MINUTOS_ENLACE = 15;
 const MAX_POR_CORREO = 3;
-const MAX_POR_IP = 20;
+/** Todo lo que se puede intentar sin haber entrado, por red. */
+export const LimitarAcceso = () => Limitar('acceso', 20, MINUTOS_ENLACE, 'Demasiados intentos. Prueba dentro de unos minutos.');
 
 @Injectable()
 export class AccesoService {
-  private readonly porIp = new Map<string, { n: number; hasta: number }>();
-  constructor(private readonly prisma: PrismaService, private readonly correo: Correo) {}
-
-  limitarIp(ip: string) {
-    const ahora = Date.now();
-    if (this.porIp.size > 10_000) for (const [k, v] of this.porIp) if (v.hasta < ahora) this.porIp.delete(k);
-    const v = this.porIp.get(ip);
-    if (!v || v.hasta < ahora) this.porIp.set(ip, { n: 1, hasta: ahora + MINUTOS_ENLACE * 60_000 });
-    else if (++v.n > MAX_POR_IP) throw new HttpException('Demasiados intentos. Prueba dentro de unos minutos.', 429);
-  }
+  private readonly log = new Logger('Acceso');
+  constructor(private readonly prisma: PrismaService, private readonly correo: Correo, private readonly limites: LimiteService) {}
 
   /** Responde igual exista o no la cuenta, y también si se ha pedido demasiadas veces. */
   async pedirEnlace(email: string, invitacionId?: string) {
     const recientes = await this.prisma.enlaceAcceso.count({ where: { email, creadoEn: { gt: dentroDe(-MINUTOS_ENLACE) } } });
     if (recientes >= MAX_POR_CORREO) return;
+    // Quien no tiene cuenta no puede gastar los correos que hacen falta a los demás. Las dos ramas hacen lo mismo y tardan igual
+    const conocido = (await this.prisma.usuario.count({ where: { email } })) > 0 || !!invitacionId;
+    if (!(await this.limites.cabe('enlaces', conocido ? 'conocidos' : 'nuevos', conocido ? Infinity : config.altasAlDia, 24 * 60))) return this.log.warn('Se ha llegado al máximo de altas de hoy');
     const secreto = nuevoSecreto();
     await this.prisma.enlaceAcceso.create({ data: { email, invitacionId, hash: huella(secreto), caducaEn: dentroDe(MINUTOS_ENLACE) } });
     this.correo.enviar({
@@ -54,6 +51,7 @@ export class AccesoService {
       // Lo caducado ya no sirve para nada: no se guarda
       await tx.sesion.deleteMany({ where: { caducaEn: { lt: new Date() } } });
       await tx.enlaceAcceso.deleteMany({ where: { caducaEn: { lt: dentroDe(-24 * 60) } } });
+      await tx.limite.deleteMany({ where: { hasta: { lt: new Date() } } });
       return { sesion, procesoId };
     });
   }

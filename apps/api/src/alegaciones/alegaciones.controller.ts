@@ -5,8 +5,9 @@ import { ZodResponse } from 'nestjs-zod';
 import {
   AlegacionDto, CrearAlegacionDto, DarConformidadDto, EscribirEnAlegacionDto, PedirAcuerdoDto, ResponderAcuerdoDto, ResponderAlegacionDto, SubirDocumentoDto,
 } from '../comun/dto.ts';
+import { Limitar, LimitarPdf } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';
-import { MAX_BYTES } from '../patrimonio/archivos.ts';
+import { LimitarSubidas, MAX_BYTES } from '../patrimonio/archivos.ts';
 import { AvisosService } from '../patrimonio/avisos.service.ts';
 import { AlegacionesService } from './alegaciones.service.ts';
 import { HistorialService } from './historial.service.ts';
@@ -28,11 +29,11 @@ export class AlegacionesController {
     return this.alegaciones.lista(a);
   }
   /** Todo lo que puede ver quien lo pide, por orden, para guardarlo o llevarlo a un profesional. */
-  @Get('historial')
+  @LimitarPdf() @Get('historial')
   async enPdf(@AccesoActual() a: Acceso) {
     return new StreamableFile(await this.historial.pdf(a), { type: 'application/pdf', disposition: 'attachment; filename="historial.pdf"' });
   }
-  @Post() @ConVoz()
+  @Limitar('alegaciones', 30, 60) @Post() @ConVoz()
   async crear(@AccesoActual() a: Acceso, @Body() d: CrearAlegacionDto) {
     const r = await this.alegaciones.crear(a, d);
     await this.avisar(a, r.id, d.paraTodos ? 'todos' : 'coordina', 'PRESENTADA');
@@ -43,12 +44,12 @@ export class AlegacionesController {
     await this.alegaciones.abrir(a, id);
     await this.avisar(a, id, 'todos', 'NOVEDAD');
   }
-  @Post(':alegacionId/mensajes') @HttpCode(204) @ConVoz()
+  @Limitar('replicas', 60, 60) @Post(':alegacionId/mensajes') @HttpCode(204) @ConVoz()
   async escribir(@AccesoActual() a: Acceso, @Param('alegacionId') id: string, @Body() d: EscribirEnAlegacionDto) {
     await this.alegaciones.escribir(a, id, d.texto);
     await this.avisar(a, id, 'interlocutores', 'NOVEDAD');
   }
-  @Post(':alegacionId/documentos') @ConVoz() @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } })) @ApiConsumes('multipart/form-data')
+  @LimitarSubidas() @Post(':alegacionId/documentos') @ConVoz() @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } })) @ApiConsumes('multipart/form-data')
   async subir(@AccesoActual() a: Acceso, @Param('alegacionId') id: string, @Body() _: SubirDocumentoDto, @UploadedFile() archivo?: Express.Multer.File) {
     if (!archivo?.size) throw new BadRequestException('Falta el archivo');
     return this.alegaciones.subir(a, id, { nombre: archivo.originalname, datos: archivo.buffer });
