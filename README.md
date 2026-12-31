@@ -11,13 +11,23 @@
 
 Muchas herencias se atascan porque alguien siente que no le escucharon o que nadie explicó el reparto. En Coherencia, la familia reúne los bienes, cada persona dice en privado qué le importa y un algoritmo propone el reparto más equilibrado posible. La decisión siempre es de la familia.
 
+![Propuesta de Ana: recibe el piso y aporta 40.000 € para completar una parte de 110.000 €](docs/capturas/propuesta.png)
+
 ## Cómo funciona
 
 1. **Inventario.** Los bienes, con fotos, documentos, valor y mapa. Los inmuebles se identifican con los datos públicos del Catastro.
 2. **Preferencias.** Cada heredero marca lo que le importa y cuánto dinero podría aportar. Mientras se recogen, nadie más las ve, tampoco quien coordina.
 3. **Propuesta.** Quién recibe cada bien, qué dinero lo compensa y por qué.
-4. **Alegaciones.** Quien no está conforme lo dice por escrito y recibe respuesta. También se pueden proponer intercambios o convocar una reunión familiar.
+4. **Alegaciones.** Quien no está conforme lo dice por escrito y recibe respuesta. También se pueden proponer intercambios o convocar una reunión.
 5. **Acuerdo.** Cada persona acepta o alega. Al cerrar, se genera un PDF para llevar al notario.
+
+![Inventario de una herencia de 330.000 €, dividida en inmuebles, objetos y dinero](docs/capturas/inventario.png)
+
+## Simulador
+
+Cada persona puede probar repartos por su cuenta: coloca los bienes en la rueda y ve al momento cuánto recibiría o aportaría cada uno. La simulación no se guarda ni sale de su navegador.
+
+![Simulador con los seis bienes repartidos entre Ana, Bruno y Carla](docs/capturas/simulador.png)
 
 ## Un ejemplo
 
@@ -46,6 +56,7 @@ Usa programación lineal entera con [HiGHS](https://highs.dev). Los tests compar
 
 - El servidor protege las preferencias. Si quien coordina también hereda, nunca ve las ajenas.
 - Las decisiones quedan en un registro que la propia base de datos impide modificar.
+- Nombres, importes, preferencias, mensajes, fotos y documentos se guardan cifrados (AES-256-GCM), con la clave maestra fuera de la base de datos.
 - El silencio no cuenta como un sí.
 - Cada persona puede descargar sus datos y eliminar su cuenta.
 
