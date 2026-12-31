@@ -101,14 +101,20 @@ export interface Propuesta {
   version: number;
   publicadaEn: string;
   personas: ParteDe[];
-  /** Persona que está mirando la pantalla. */
-  yo: string;
+  /** Persona que está mirando la pantalla. Sin ella, quien mira no hereda. */
+  yo?: string;
   explicacion: string[];
   /** Porcentajes sobre los puntos alcanzables. `minimoGrupo` se omite con dos personas: revelaría el dato de la otra. */
   satisfaccion?: { propia: number; minimoGrupo?: number };
   /** Solo con varias herencias, y solo las de quien mira. */
   porHerencia?: { nombre: string; parteCent: Centimos; valorBienesCent: Centimos }[];
   ajustadaManualmente?: boolean;
+  /** Por qué se ajustó. */
+  motivoAjuste?: string;
+  /** Bienes que se venden o se donan. */
+  fuera?: (BienBreve & { destino: 'vender' | 'donar'; motivo?: string })[];
+  /** Solo los que sus autores quisieron compartir. */
+  motivos?: { bien: string; persona: string; texto: string }[];
   optimo: boolean;
   dependeDeVentas?: boolean;
   /** Lo que conviene saber antes de responder, para todos. Nunca los avisos dirigidos solo a quien coordina. */

@@ -25,7 +25,8 @@ const QueToca = ({ p, inv }: { p: DetalleProceso; inv?: Inventario }) => {
   const [texto, enlace, a]: [Clave, Clave?, string?] =
     p.fase === 'BORRADOR' ? ['proceso.prepara', 'lista.tocaPreparar', `preparar/${paso}`]
     : p.fase === 'INVENTARIO' ? (coordina ? ['proceso.tocaCerrar', 'proceso.gestionar', 'patrimonio'] : inv?.debeConfirmar && !inv.confirmado ? ['proceso.tocaRevisar', 'proceso.verInventario', 'patrimonio'] : [inv?.confirmado ? 'proceso.revisado' : 'proceso.mirar', 'proceso.verInventario', 'patrimonio'])
-    : p.fase !== 'PREFERENCIAS' ? (coordina ? ['pref.propuestaPronto', 'pref.verQuien', 'preferencias/seguimiento'] : ['pref.propuestaPronto'])
+    : p.tePreguntan ? ['proceso.tePreguntan', 'proceso.responder', 'propuesta']
+    : p.fase !== 'PREFERENCIAS' ? (p.hayPropuesta ? ['proceso.propuestaLista', 'proceso.verPropuesta', coordina ? 'propuesta?ver=publicada' : 'propuesta'] : coordina ? ['proceso.tocaProponer', 'proceso.proponer', 'propuesta'] : ['prop.preparandose'])
     : p.misPreferencias === 'PENDIENTES' ? ['pref.teToca', 'pref.elegir', 'preferencias']
     : p.misPreferencias === 'ENVIADAS' && !coordina ? ['pref.yaEnviaste', 'pref.verMias', 'preferencias']
     : ['pref.enCurso', 'pref.verQuien', 'preferencias/seguimiento'];

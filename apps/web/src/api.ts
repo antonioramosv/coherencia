@@ -1,4 +1,4 @@
-import type { Alegacion, DetalleProceso, Evento, Inventario, MisPreferencias, PreferenciasRecibidas, ResumenProceso, SeguimientoPreferencias, SinInteres, Voluntad, Yo } from '@coherencia/comun';
+import type { Alegacion, DetalleProceso, Evento, Inventario, MiPropuesta, MisPreferencias, PreferenciasRecibidas, ResumenProceso, SeguimientoPreferencias, SinInteres, Taller, Voluntad, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { t } from './textos/index.ts';
 
@@ -47,6 +47,8 @@ export const consultas = {
   seguimiento: (id: string) => queryOptions({ queryKey: ['procesos', id, 'seguimiento'], queryFn: () => llamar<SeguimientoPreferencias>('GET', `/procesos/${id}/preferencias/seguimiento`) }),
   recibidas: (id: string) => queryOptions({ queryKey: ['procesos', id, 'recibidas'], queryFn: () => llamar<PreferenciasRecibidas>('GET', `/procesos/${id}/preferencias/recibidas`) }),
   sinInteres: (id: string) => queryOptions({ queryKey: ['procesos', id, 'sin-interes'], queryFn: () => llamar<SinInteres>('GET', `/procesos/${id}/preferencias/sin-interes`) }),
+  propuesta: (id: string, version?: number) => queryOptions({ queryKey: ['procesos', id, 'propuesta', version ?? 'ultima'], queryFn: () => llamar<MiPropuesta>('GET', `/procesos/${id}/propuesta${version ? `?version=${version}` : ''}`) }),
+  taller: (id: string) => queryOptions({ queryKey: ['procesos', id, 'taller'], queryFn: () => llamar<Taller>('GET', `/procesos/${id}/propuesta/taller`) }),
   actividad: (id: string) => queryOptions({ queryKey: ['procesos', id, 'actividad'], queryFn: () => llamar<Evento[]>('GET', `/procesos/${id}/actividad`) }),
 };
 
