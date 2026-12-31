@@ -15,7 +15,7 @@ it('los datos de demostración: un reparto en cada fase, los casos A y C, y repe
   const ajeno = await crearProceso(await e.entrar('ajena'));
   await sembrar(e.app);
   await sembrar(e.app);
-  const suyos = await e.prisma.proceso.findMany({ where: { participantes: { some: { email: { endsWith: '@vidal.example' } } } }, orderBy: { creadoEn: 'asc' }, select: { id: true, nombre: true, fase: true } });
+  const suyos = await e.prisma.proceso.findMany({ where: { participantes: { some: { email: { in: ['marta', 'ana', 'bruno', 'carla'].map((x) => `${x}@vidal.example`) } } } }, orderBy: { creadoEn: 'asc' }, select: { id: true, nombre: true, fase: true } });
   expect(suyos.map((p) => p.fase)).toEqual(['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO', 'PAUSADO', 'SIN_ACUERDO', 'RECLAMACIONES', 'RECLAMACIONES']);
   expect(await e.prisma.proceso.count({ where: { id: ajeno.id } })).toBe(1);
 

@@ -196,7 +196,7 @@ describe('fases', () => {
     await cambio().expect(204);
     await fase('PREFERENCIAS', { motivo: 'x' }).expect(204);
     const vs = await e.prisma.inventarioVersion.findMany({ where: { procesoId: p.id }, orderBy: { numero: 'asc' } });
-    expect(vs.map((v) => (v.contenido as { bienes: { valorCent: number }[] }).bienes[0].valorCent)).toEqual([15_000_000, 1]);
+    expect(vs.map((v) => (JSON.parse(v.contenido) as { bienes: { valorCent: number }[] }).bienes[0].valorCent)).toEqual([15_000_000, 1]);
   });
 
   it('los correos no dicen qué bien ni qué importe', async () => {

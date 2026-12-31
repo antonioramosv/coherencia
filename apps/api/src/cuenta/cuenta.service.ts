@@ -27,10 +27,9 @@ export class CuentaService {
   async cambiar(u: Usuario, d: CambiarPerfil) {
     return this.prisma.$transaction(async (tx) => {
       if (d.nombre && d.nombre !== u.nombre) {
-        const mias = await tx.participante.findMany({ where: { usuarioId: u.id, nombre: { not: d.nombre } } });
-        const repetido = await tx.participante.count({
-          where: { procesoId: { in: mias.map((p) => p.procesoId) }, id: { notIn: mias.map((p) => p.id) }, nombre: { equals: d.nombre, mode: 'insensitive' } },
-        });
+        const mias = (await tx.participante.findMany({ where: { usuarioId: u.id } })).filter((p) => p.nombre !== d.nombre);
+        const otras = await tx.participante.findMany({ where: { procesoId: { in: mias.map((p) => p.procesoId) }, id: { notIn: mias.map((p) => p.id) } }, select: { nombre: true } });
+        const repetido = otras.some((p) => p.nombre.toLocaleLowerCase('es') === d.nombre!.toLocaleLowerCase('es'));
         // Dos personas con el mismo nombre harían ambigua la historia de la herencia
         if (repetido) throw conflicto('NOMBRE_REPETIDO', 'En una de tus herencias ya hay alguien con ese nombre. Añade un apellido.');
         for (const p of mias) {

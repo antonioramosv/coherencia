@@ -1,13 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { DatosCatastro } from '@coherencia/comun';
 import { type DatosAcuerdo, type DatosSinAcuerdo, documentoAcuerdo, documentoSinAcuerdo } from '@coherencia/documento';
-import type { Entrada, ResultadoReparto } from '@coherencia/motor';
+import type { ResultadoReparto } from '@coherencia/motor';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import type { Proceso } from '../generado/client.ts';
 import { Almacen } from '../patrimonio/almacen.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
-import { donacionValida, type Foto } from '../procesos/foto.ts';
+import { donacionValida, leerFoto } from '../procesos/foto.ts';
+import { leerEntrada, leerResultado } from '../propuesta/guardada.ts';
 import { type EstadoCierre, leerCierre } from './estado.ts';
 
 /** Día en España, que es el que tiene valor para la familia. */
@@ -49,8 +50,8 @@ export class DocumentoService {
   async datos(tx: Tx, proceso: Proceso, c: EstadoCierre): Promise<DatosAcuerdo | DatosSinAcuerdo> {
     const p = c.propuesta;
     const version = p?.inventarioVersion ?? (await tx.inventarioVersion.findFirstOrThrow({ where: { procesoId: proceso.id }, orderBy: { numero: 'desc' } }));
-    const foto = version.contenido as unknown as Foto;
-    const entrada = p?.entrada as unknown as Entrada | undefined;
+    const foto = leerFoto(version);
+    const entrada = p ? leerEntrada(p) : undefined;
     const [vivos, eventos] = await Promise.all([
       tx.bien.findMany({ where: { procesoId: proceso.id }, include: { datosExternos: { where: { fuente: 'CATASTRO' } }, adjuntos: { where: { tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'desc' }, take: 1 } } }),
       tx.evento.findMany({ where: { procesoId: proceso.id, accion: { in: HITOS.flatMap((h) => [...h[1]]) } }, orderBy: { creadoEn: 'asc' }, select: { accion: true, creadoEn: true } }),
@@ -89,7 +90,7 @@ export class DocumentoService {
       bienes: await Promise.all(foto.bienes.map(async (b) => {
         const vivo = vivos.find((x) => x.id === b.id);
         const cat = vivo?.datosExternos[0];
-        const k = cat?.contenido as unknown as DatosCatastro | undefined;
+        const k = cat && (JSON.parse(cat.contenido) as DatosCatastro);
         const portada = vivo?.adjuntos[0];
         const destino = entrada?.bienes.find((x) => x.id === b.id)?.destino;
         return {
@@ -107,7 +108,7 @@ export class DocumentoService {
       }),
     };
     if (!p) return { ...base, puntos: [{ tipo: 'INVENTARIO', conformes: [] }] };
-    const r = p.resultado as unknown as ResultadoReparto;
+    const r = leerResultado(p) as ResultadoReparto;
     const respuestas = participan.flatMap((x) => c.ultima.get(x.id) ?? []);
     if (proceso.fase === 'SIN_ACUERDO') {
       const conformes = (punto: string) => respuestas.filter((x) => x.decision === 'ACEPTA' || x.conformes.includes(punto)).map((x) => ({ personaId: x.participanteId, fecha: dia(x.creadoEn) }));

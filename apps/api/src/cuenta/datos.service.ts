@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { ResultadoReparto } from '@coherencia/motor';
+import { cent, esSi } from '../cifrado/valores.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Usuario } from '../generado/client.ts';
 
@@ -43,24 +44,23 @@ export class DatosService {
           this.prisma.evento.findMany({ where: { procesoId: p.procesoId, actorId: p.id }, select: { accion: true, creadoEn: true }, orderBy: { creadoEn: 'asc' } }),
           this.prisma.mensaje.findMany({ where: { autorId: p.id }, select: { texto: true, creadoEn: true, herencia: { select: { nombre: true } } }, orderBy: { n: 'asc' } }),
         ]);
-        const cent = (v: bigint | null) => (v === null ? null : Number(v));
         return {
           ...base,
           inventarioVistoEn: p.inventarioVistoEn,
           cuotas: cuotas.map((c) => ({ herencia: c.herencia.nombre, cuota: `${c.num}/${c.den}` })),
           condiciones: condiciones.map((c) => ({ herencia: c.herencia.nombre, tipo: c.tipo, importeCent: cent(c.importeCent), clausula: c.clausula })),
-          preferencias: envios.map((e) => ({ aportacionMaxCent: cent(e.aportacionMaxCent), enviadoEn: e.enviadoEn, bienes: e.preferencias.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x })) })),
+          preferencias: envios.map((e) => ({ aportacionMaxCent: cent(e.aportacionMaxCent), enviadoEn: e.enviadoEn, bienes: e.preferencias.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x, puntos: Number(x.puntos), compartiria: esSi(x.compartiria) })) })),
           alegaciones: alegaciones.map(({ documentos, ...x }) => ({ ...x, valorCent: cent(x.valorCent), documentos: documentos.map((d) => d.nombre) })),
           mensajes: pasos.map(({ alegacion, ...x }) => ({ sobre: alegacion.sobre, ...x })),
           conversaciones: enviados.map(({ herencia, ...x }) => ({ para: herencia ? `Grupo: ${herencia.nombre}` : 'Una persona', ...x })),
           acuerdos: respuestas.map(({ acuerdo, ...x }) => ({ propuesta: acuerdo.propuesta, ...x })),
           comentarios: comentarios.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x })),
-          compartir: compartir.map(({ oferta, ...x }) => ({ bien: oferta.bien.nombre, ...x })),
+          compartir: compartir.map(({ oferta, ...x }) => ({ bien: oferta.bien.nombre, ...x, acepta: esSi(x.acepta!) })),
           acuerdoNecesarioEn: necesariaEn.map((x) => x.herencia.nombre),
           respuestasAPropuestas: aceptaciones.map(({ propuesta, ...x }) => ({ version: propuesta.numero, ...x })),
           intercambios: intercambios.map(({ deId, ...x }) => ({ loPropuse: deId === p.id, ...x })),
           propuestas: propuestas.flatMap(({ numero, publicadaEn, resultado }) => {
-            const s = (resultado as unknown as ResultadoReparto).saldos.find((x) => x.personaId === p.id);
+            const s = (JSON.parse(resultado) as ResultadoReparto).saldos.find((x) => x.personaId === p.id);
             return s ? [{ version: numero, publicadaEn, parteCent: s.parteCent, valorBienesCent: s.valorBienesCent, importeCent: s.importeCent, explicacion: s.explicacion }] : [];
           }),
           actividad,

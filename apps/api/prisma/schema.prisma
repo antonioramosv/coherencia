@@ -1,3 +1,5 @@
+/// Los datos de las personas se guardan cifrados. Qué campos y cómo: src/cifrado/campos.ts.
+/// Un campo cifrado es siempre texto: no admite filtros, orden ni valores por defecto.
 generator client {
   provider = "prisma-client"
   output   = "../src/generado"
@@ -5,6 +7,25 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+/// Clave con la que se cifran los datos, envuelta con CLAVE_MAESTRA. Sin las dos no se puede leer nada.
+model ClaveDatos {
+  id       Int      @id
+  envuelta String
+  creadoEn DateTime @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@map("clave_datos")
+}
+
+/// Cuántas veces ha hecho algo una persona o una IP. La clave es una huella: no dice quién.
+model Limite {
+  clave String   @id
+  n     Int
+  hasta DateTime @db.Timestamptz
+
+  @@index([hasta])
+  @@map("limite")
 }
 
 enum Fase {
@@ -214,6 +235,8 @@ model Participante {
   relevoEn             Proceso?               @relation("relevo")
   /// Coordina desde un relevo: no ve lo que otras personas contaron en reserva a quien coordinaba antes.
   coordinaDesde        DateTime?              @map("coordina_desde") @db.Timestamptz
+  /// Tras eliminar su cuenta, quien ocupe su lugar solo lee lo privado posterior a esta fecha.
+  accesoDesde          DateTime?              @map("acceso_desde") @db.Timestamptz
   /// Nulo hasta que acepta la invitación.
   usuarioId            String?                @map("usuario_id") @db.Uuid
   usuario              Usuario?               @relation(fields: [usuarioId], references: [id])
@@ -372,17 +395,17 @@ model Bien {
   nombre        String
   descripcion   String?
   /// Nulo mientras no se conoce.
-  valorCent     BigInt?           @map("valor_cent")
-  cargaCent     BigInt            @default(0) @map("carga_cent")
+  valorCent     String?           @map("valor_cent")
+  cargaCent     String            @map("carga_cent")
   /// Usufructo de otra persona o servidumbre: va siempre con el bien, no es una deuda.
-  gravamenCent  BigInt            @default(0) @map("gravamen_cent")
+  gravamenCent  String            @map("gravamen_cent")
   origenValor   OrigenValor?      @map("origen_valor")
   fechaValor    DateTime?         @map("fecha_valor") @db.Date
   destino       Destino           @default(REPARTIR)
   refCatastral  String?           @map("ref_catastral")
   direccion     String?
-  lat           Float?
-  lon           Float?
+  lat           String?
+  lon           String?
   version       Int               @default(0)
   herencias     BienHerencia[]
   datosExternos DatoExterno[]
@@ -423,7 +446,7 @@ model DatoExterno {
   bienId        String   @map("bien_id") @db.Uuid
   bien          Bien     @relation(fields: [bienId], references: [id], onDelete: Cascade)
   fuente        String
-  contenido     Json
+  contenido     String
   consultadoEn  DateTime @map("consultado_en") @db.Timestamptz
   creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
@@ -463,7 +486,7 @@ model Deuda {
   herenciaId    String   @map("herencia_id") @db.Uuid
   herencia      Herencia @relation(fields: [herenciaId], references: [id])
   concepto      String
-  importeCent   BigInt   @map("importe_cent")
+  importeCent   String   @map("importe_cent")
   version       Int      @default(0)
   creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
@@ -495,7 +518,7 @@ model InventarioVersion {
   procesoId          String              @map("proceso_id") @db.Uuid
   proceso            Proceso             @relation(fields: [procesoId], references: [id])
   numero             Int
-  contenido          Json
+  contenido          String
   /// Por qué se siguió sin la confirmación de alguien.
   motivoSinConfirmar String?             @map("motivo_sin_confirmar")
   envios             EnvioPreferencias[]
@@ -595,8 +618,8 @@ model Alegacion {
   herencias      String[]            @db.Uuid
   fase           Fase
   texto          String
-  valorCent      BigInt?             @map("valor_cent")
-  valorAntesCent BigInt?             @map("valor_antes_cent")
+  valorCent      String?             @map("valor_cent")
+  valorAntesCent String?             @map("valor_antes_cent")
   /// false: reservada a su autor y a quien coordina.
   abierta        Boolean             @default(false)
   estado         EstadoAlegacion     @default(ABIERTA)
@@ -627,7 +650,7 @@ model AlegacionPaso {
   /// Se escribió mientras la alegación era reservada, y lo sigue siendo aunque después se abra.
   reservado     Boolean
   /// Valor con el que queda el bien, si el paso lo cambia.
-  valorCent     BigInt?             @map("valor_cent")
+  valorCent     String?             @map("valor_cent")
   /// Varios pasos pueden darse en el mismo instante.
   orden         Int                 @default(autoincrement())
   acuerdoId     String?             @map("acuerdo_id") @db.Uuid
@@ -703,7 +726,7 @@ model Condicion {
   /// true: además de su parte. Nulo si no es de un bien para una persona.
   aparte           Boolean?
   pagaCarga        Boolean         @default(false) @map("paga_carga")
-  importeCent      BigInt?         @map("importe_cent")
+  importeCent      String?         @map("importe_cent")
   dispensa         Boolean?
   /// Donaron dos personas. Si la herencia de la segunda está en el reparto, va en `otraHerencia`.
   dosDonantes      Boolean         @default(false) @map("dos_donantes")
@@ -732,15 +755,6 @@ model CondicionBien {
   @@map("condicion_bien")
 }
 
-enum Nivel {
-  MUCHO
-  GUSTARIA
-  IGUAL
-  NO
-
-  @@map("nivel")
-}
-
 /// Respuesta de una persona sobre un inventario congelado. Secreta mientras la fase está abierta:
 /// solo la lee PreferenciasService.
 model EnvioPreferencias {
@@ -750,7 +764,7 @@ model EnvioPreferencias {
   participante        Participante      @relation(fields: [participanteId], references: [id])
   inventarioVersionId String            @map("inventario_version_id") @db.Uuid
   inventarioVersion   InventarioVersion @relation(fields: [inventarioVersionId], references: [id])
-  aportacionMaxCent   BigInt            @default(0) @map("aportacion_max_cent")
+  aportacionMaxCent   String            @map("aportacion_max_cent")
   /// Nulo mientras es un borrador.
   enviadoEn           DateTime?         @map("enviado_en") @db.Timestamptz
   preferencias        Preferencia[]
@@ -768,9 +782,9 @@ model Preferencia {
   envio            EnvioPreferencias @relation(fields: [envioId], references: [id], onDelete: Cascade)
   bienId           String            @map("bien_id") @db.Uuid
   bien             Bien              @relation(fields: [bienId], references: [id], onDelete: Cascade)
-  nivel            Nivel
-  puntos           Int
-  compartiria      Boolean           @default(false) @map("aceptaria_compartir")
+  nivel            String
+  puntos           String
+  compartiria      String            @map("aceptaria_compartir")
   motivo           String?
   motivoCompartido Boolean           @default(false) @map("motivo_compartido")
   creadoEn         DateTime          @default(now()) @map("creado_en") @db.Timestamptz
@@ -879,15 +893,15 @@ model Propuesta {
   /// Nulo en el borrador.
   numero              Int?
   /// Entrada exacta del motor, para poder repetir el cálculo.
-  entrada             Json
-  resultado           Json
+  entrada             String
+  resultado           String
   versionMotor        String            @map("version_motor")
   optimo              Boolean
   publicable          Boolean
   ajustada            Boolean           @default(false) @map("ajustada_manualmente")
   motivoAjuste        String?           @map("motivo_ajuste")
   /// Por qué se vende, se dona o se asigna cada bien, si se explicó.
-  motivosDestino      Json              @default("{}") @map("motivos_destino")
+  motivosDestino      String            @map("motivos_destino")
   /// Cuándo se pidió a todas las personas que revisaran su aportación.
   aportacionPedidaEn  DateTime?         @map("aportacion_pedida_en") @db.Timestamptz
   publicadaEn         DateTime?         @map("publicada_en") @db.Timestamptz
@@ -936,7 +950,7 @@ model RespuestaCompartir {
   num             Int
   den             Int
   /// Nulo hasta que responde. Quien coordina no sabe quién falta ni quién dijo que no.
-  acepta          Boolean?
+  acepta          String?
   respondidoPorId String?         @map("respondido_por_id") @db.Uuid
   respondidoPor   Participante?   @relation("respondido_compartir", fields: [respondidoPorId], references: [id])
   creadoEn        DateTime        @default(now()) @map("creado_en") @db.Timestamptz

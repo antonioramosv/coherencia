@@ -13,6 +13,7 @@ import { CierreService } from './cierre/cierre.service.ts';
 import { DocumentoService } from './cierre/documento.service.ts';
 import { EncuentrosService } from './cierre/encuentros.service.ts';
 import { IntercambiosService } from './cierre/intercambios.service.ts';
+import { Cifrado } from './cifrado/cifrado.ts';
 import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
@@ -51,7 +52,7 @@ import { VoluntadService } from './voluntad/voluntad.service.ts';
 @Module({
   controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, CierreController, MapaController, CampanaController, ConservacionController],
   providers: [
-    PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
+    Cifrado, PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
     CuentaService, BorradoService, DatosService, RelevoService, CampanaService, ConservacionService,

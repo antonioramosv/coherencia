@@ -1,16 +1,17 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  calcularPuntos, cupoDe, FASES_DE_PROPUESTA, type DecidirSinInteres, type GuardarPreferencias, type MisPreferencias, type PreferenciasRecibidas, type SeguimientoPreferencias, type SinInteres,
+  calcularPuntos, cupoDe, FASES_DE_PROPUESTA, type DecidirSinInteres, type GuardarPreferencias, type Nivel, type MisPreferencias, type PreferenciasRecibidas, type SeguimientoPreferencias, type SinInteres,
 } from '@coherencia/comun';
 import { calcularPartes, type Entrada, repartibles } from '@coherencia/motor';
+import { esSi, siNo } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
-import type { Fase } from '../generado/client.ts';
+import type { Fase, Preferencia } from '../generado/client.ts';
 import { AvisosService } from '../patrimonio/avisos.service.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { aEntrada, type Foto, type Respuesta } from '../procesos/foto.ts';
+import { aEntrada, type Foto, leerFoto, type Respuesta } from '../procesos/foto.ts';
 import { cerradas, puedeLeerlas, sePuedeRecordar } from './reglas.ts';
 
 const NO_SON_TUYAS = 'Las preferencias de otras personas no se pueden ver.';
@@ -20,6 +21,8 @@ export type EntradaCompleta = { version: { id: string; foto: Foto }; entrada: En
 
 /** En el orden del inventario: la base de datos no garantiza ninguno. Lo que ya no se puede elegir se omite. */
 const enOrden = <T extends { bienId: string }>(bienes: { id: string }[], elecciones: T[] = []) => bienes.flatMap((b) => elecciones.filter((x) => x.bienId === b.id));
+
+const eleccion = ({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }: Preferencia) => ({ bienId, nivel: nivel as Nivel, puntos: Number(puntos), compartiria: esSi(compartiria), motivo, motivoCompartido });
 
 /**
  * Único lugar que lee o escribe preferencias. Todo lo que sale de aquí es de quien pregunta,
@@ -44,7 +47,7 @@ export class PreferenciasService {
 
   async congelado(tx: Tx, procesoId: string) {
     const v = await tx.inventarioVersion.findFirst({ where: { procesoId }, orderBy: { numero: 'desc' } });
-    return v && { id: v.id, foto: v.contenido as unknown as Foto };
+    return v && { id: v.id, foto: leerFoto(v) };
   }
 
   /** Bienes que esta persona puede pedir. */
@@ -73,7 +76,7 @@ export class PreferenciasService {
       parteCent: Math.max(0, calcularPartes(aEntrada(v.foto))[persona.id] ?? 0),
       cupo: cupoDe(bienes.length),
       aportacionMaxCent: Number(envio?.aportacionMaxCent ?? 0),
-      elecciones: enOrden(bienes, envio?.preferencias).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido })),
+      elecciones: enOrden(bienes, envio?.preferencias).map(eleccion),
       version: actual ? envio.version : null,
       enviadoEn: actual ? (envio.enviadoEn?.toISOString() ?? null) : null,
       recuperadas: !!envio && !actual,
@@ -96,9 +99,9 @@ export class PreferenciasService {
       // Lo enviado sigue valiendo hasta que se envíe otra cosa
       if (antes?.enviadoEn && !d.enviar) throw conflicto('YA_ENVIADAS', 'Ya las enviaste. Los cambios cuentan cuando las vuelvas a enviar.');
       const puntos = calcularPuntos(ids, Object.fromEntries(d.bienes.map((b) => [b.bienId, b.nivel])));
-      const datos = { aportacionMaxCent: d.aportacionMaxCent, ...(d.enviar ? { enviadoEn: new Date() } : {}) };
+      const datos = { aportacionMaxCent: String(d.aportacionMaxCent), ...(d.enviar ? { enviadoEn: new Date() } : {}) };
       const preferencias = d.bienes.map((b) => ({
-        bienId: b.bienId, nivel: b.nivel, puntos: puntos[b.bienId], compartiria: b.compartiria, motivo: b.motivo || null, motivoCompartido: !!b.motivo && b.motivoCompartido,
+        bienId: b.bienId, nivel: b.nivel, puntos: String(puntos[b.bienId]), compartiria: siNo(b.compartiria), motivo: b.motivo || null, motivoCompartido: !!b.motivo && b.motivoCompartido,
       }));
       if (antes) {
         await tx.preferencia.deleteMany({ where: { envioId: antes.id } });
@@ -157,7 +160,7 @@ export class PreferenciasService {
         const e = envios.find((x) => x.participanteId === p.id);
         return {
           participanteId: p.id, enviado: !!e, aportacionMaxCent: Number(e?.aportacionMaxCent ?? 0),
-          elecciones: enOrden(v.foto.bienes, e?.preferencias).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, bien: nombre.get(bienId) ?? '', nivel, puntos, compartiria, motivo, motivoCompartido })),
+          elecciones: enOrden(v.foto.bienes, e?.preferencias).map((x) => ({ ...eleccion(x), bien: nombre.get(x.bienId) ?? '' })),
         };
       }),
     };
@@ -171,9 +174,9 @@ export class PreferenciasService {
   private async respuestas(tx: Tx, inventarioVersionId: string): Promise<Map<string, Respuesta>> {
     return new Map((await this.enviadas(tx, inventarioVersionId)).map((e) => [e.participanteId, {
       aportacionMaxCent: Number(e.aportacionMaxCent),
-      puntos: Object.fromEntries(e.preferencias.filter((p) => p.puntos).map((p) => [p.bienId, p.puntos])),
+      puntos: Object.fromEntries(e.preferencias.map((p) => [p.bienId, Number(p.puntos)] as const).filter((x) => x[1])),
       noQuiere: e.preferencias.filter((p) => p.nivel === 'NO').map((p) => p.bienId),
-      compartiria: e.preferencias.filter((p) => p.compartiria).map((p) => p.bienId),
+      compartiria: e.preferencias.filter((p) => esSi(p.compartiria)).map((p) => p.bienId),
     }]));
   }
 
@@ -236,8 +239,8 @@ export class PreferenciasService {
     if (antes && !antes.enviadoEn) await tx.preferencia.deleteMany({ where: { envioId: antes.id } });
     await tx.envioPreferencias.upsert({
       where: { participanteId_inventarioVersionId: donde },
-      create: { ...donde, aportacionMaxCent, enviadoEn: new Date() },
-      update: { aportacionMaxCent, enviadoEn: antes?.enviadoEn ?? new Date(), version: { increment: 1 } },
+      create: { ...donde, aportacionMaxCent: String(aportacionMaxCent), enviadoEn: new Date() },
+      update: { aportacionMaxCent: String(aportacionMaxCent), enviadoEn: antes?.enviadoEn ?? new Date(), version: { increment: 1 } },
     });
   }
 

@@ -4,7 +4,6 @@ import type { BuscarDireccion, DatosCatastro, InmuebleCatastro, ResultadoCatastr
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
-import type { Prisma } from '../generado/client.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { BienesService } from './bienes.service.ts';
@@ -91,7 +90,7 @@ export class CatastroService {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
       const b = await this.bienes.buscar(tx, a, bienId);
       if (b.refCatastral !== referencia) throw conflicto('CAMBIO_SIMULTANEO', 'La referencia ha cambiado mientras tanto. Prueba otra vez.');
-      const contenido = datos as unknown as Prisma.InputJsonValue;
+      const contenido = JSON.stringify(datos);
       await tx.datoExterno.upsert({
         where: { bienId_fuente: { bienId, fuente: 'CATASTRO' } },
         create: { bienId, fuente: 'CATASTRO', contenido, consultadoEn: new Date(datos.consultadoEn) },
@@ -99,7 +98,7 @@ export class CatastroService {
       });
       await tx.bien.update({
         where: { id: bienId },
-        data: { version: { increment: 1 }, direccion: b.direccion ?? (datos.direccion || null), ...(sitio ? { lat: sitio.centro.lat, lon: sitio.centro.lon } : {}) },
+        data: { version: { increment: 1 }, direccion: b.direccion ?? (datos.direccion || null), ...(sitio ? { lat: String(sitio.centro.lat), lon: String(sitio.centro.lon) } : {}) },
       });
       await registrar(tx, a.proceso.id, a.yo.id, 'CATASTRO_CONSULTADO', { bienId, herencias: b.herencias.map((h) => h.herenciaId) });
     });

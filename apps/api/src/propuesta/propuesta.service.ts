@@ -1,7 +1,8 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type DecidirSinInteres, FASES_DE_PROPUESTA, type MiPropuesta, type MoverBien, type PropuestaPublicada, type Publicar, type Taller } from '@coherencia/comun';
-import { calcularPartes, calcularReparto, type Entrada, evaluarReparto, repartibles, type Resultado } from '@coherencia/motor';
+import { calcularPartes, calcularReparto, evaluarReparto, repartibles, type Resultado } from '@coherencia/motor';
+import { esSi, netoDe, siNo } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -12,14 +13,17 @@ import { type EntradaCompleta, PreferenciasService } from '../preferencias/prefe
 import { puedeLeerlas } from '../preferencias/reglas.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { aEntrada, type Foto } from '../procesos/foto.ts';
-import { json, leerGuardada, siguienteNumero } from './guardada.ts';
+import { aEntrada, type Foto, leerFoto } from '../procesos/foto.ts';
+import { json, leerEntrada, leerGuardada, leerResultado, siguienteNumero } from './guardada.ts';
 import { decidePor, preguntasPara } from './pendiente.ts';
 import * as vista from './vista.ts';
 
 /** Tope de cálculo: el motor ocupa el servidor mientras trabaja. */
 const SEGUNDOS = 10;
 const version = (p: { numero: number | null; publicadaEn: Date | null }) => ({ numero: p.numero!, publicadaEn: p.publicadaEn!.toISOString() });
+
+/** Al guardar se pierden los campos sin valor, así que se comparan los dos como se guardan. */
+const igual = (x: unknown, guardado: string) => isDeepStrictEqual(JSON.parse(json(x)), JSON.parse(guardado));
 
 /** `entrada` y `resultado` llevan puntos y límites: todo lo que sale de aquí pasa por `vista`. */
 @Injectable()
@@ -42,9 +46,9 @@ export class PropuestaService {
   }
 
   private alDia(p: Propuesta, c: EntradaCompleta) {
-    return p.inventarioVersionId === c.version.id && isDeepStrictEqual(json(c.entrada), p.entrada) && isDeepStrictEqual(json(c.motivosDestino), p.motivosDestino);
+    return p.inventarioVersionId === c.version.id && igual(c.entrada, p.entrada) && igual(c.motivosDestino, p.motivosDestino);
   }
-  private conjunto = (p: Propuesta | null) => (p?.entrada as unknown as Entrada | undefined)?.preferirConjunto ?? false;
+  private conjunto = (p: Propuesta | null) => (p && leerEntrada(p))?.preferirConjunto ?? false;
 
   async taller(a: Acceso): Promise<Taller> {
     if (!FASES_DE_PROPUESTA.some((f) => f === a.proceso.fase)) throw conflicto('FASE', 'La propuesta se prepara cuando se cierran las preferencias.');
@@ -97,7 +101,7 @@ export class PropuestaService {
     if (!p || p.version !== d.version) throw cambioSimultaneo();
     const c = await this.preferencias.entrada(this.prisma, a.proceso.id, this.conjunto(p));
     if (!this.alDia(p, c)) throw conflicto('DESFASADA', 'Algo ha cambiado desde el último cálculo. Vuelve a calcular.');
-    const r = p.resultado as unknown as Resultado;
+    const r = leerResultado(p);
     if (r.tipo !== 'reparto') throw conflicto('SIN_REPARTO', 'Todavía no hay un reparto que ajustar.');
     const u = repartibles(c.entrada).find((x) => x.bienesIds.includes(d.bienId));
     if (!u || u.asignado || !c.entrada.personas.some((x) => x.id === d.participanteId)) throw new NotFoundException();
@@ -110,7 +114,7 @@ export class PropuestaService {
 
   async decidir(a: Acceso, bienId: string, d: DecidirSinInteres | null) {
     const p = await this.borrador(this.prisma, a.proceso.id);
-    const vendibles = p ? vista.vendibles(p.entrada as unknown as Entrada, p.resultado as unknown as Resultado) : [];
+    const vendibles = p ? vista.vendibles(leerEntrada(p), leerResultado(p)) : [];
     await this.preferencias.decidir(a, bienId, d, new Set(vendibles.flat()));
   }
 
@@ -118,7 +122,7 @@ export class PropuestaService {
     await this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const p = await this.borrador(tx, a.proceso.id);
-      const r = p?.resultado as unknown as Resultado | undefined;
+      const r = p && leerResultado(p);
       if (!p || r?.tipo !== 'sin_solucion' || p.aportacionPedidaEn) throw conflicto('NO_HACE_FALTA', 'Ahora no hace falta revisar las aportaciones.');
       await tx.propuesta.update({ where: { id: p.id }, data: { aportacionPedidaEn: new Date() } });
       await registrar(tx, a.proceso.id, a.yo.id, 'APORTACION_PEDIDA');
@@ -144,7 +148,7 @@ export class PropuestaService {
     const personas = await this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const p = await this.borrador(tx, a.proceso.id);
-      const r = p?.resultado as unknown as Resultado | undefined;
+      const r = p && leerResultado(p);
       const o = r?.tipo === 'reparto' ? r.opcionesCompartir.find((x) => x.bienId === bienId) : undefined;
       if (!p || !o) throw new NotFoundException();
       if (await tx.ofertaCompartir.count({ where: { inventarioVersionId: p.inventarioVersionId, bienId } })) throw conflicto('YA_PREGUNTADO', 'Ya se ha preguntado por ese bien.');
@@ -163,8 +167,8 @@ export class PropuestaService {
       const persona = await this.preferencias.persona(tx, a);
       const o = (await preguntasPara(tx, a.proceso, persona.id)).ofertas.find((x) => x.id === ofertaId);
       if (!o) throw new NotFoundException();
-      await tx.respuestaCompartir.update({ where: { ofertaId_participanteId: { ofertaId, participanteId: persona.id } }, data: { acepta, respondidoPorId: a.yo.id } });
-      const todas = acepta && o.respuestas.every((r) => r.participanteId === persona.id || r.acepta);
+      await tx.respuestaCompartir.update({ where: { ofertaId_participanteId: { ofertaId, participanteId: persona.id } }, data: { acepta: siNo(acepta), respondidoPorId: a.yo.id } });
+      const todas = acepta && o.respuestas.every((r) => r.participanteId === persona.id || esSi(r.acepta));
       if (acepta && !todas) return;
       await tx.ofertaCompartir.update({ where: { id: ofertaId }, data: { estado: acepta ? 'CONFIRMADA' : 'DESCARTADA' } });
       // Sin actor: no debe constar quién dijo que no
@@ -204,13 +208,13 @@ export class PropuestaService {
     }
     return {
       versiones: versiones.map(version),
-      publicada: p && (await this.publicada(a, p, p.inventarioVersion.contenido as unknown as Foto, persona, p.numero === versiones[0].numero)),
+      publicada: p && (await this.publicada(a, p, leerFoto(p.inventarioVersion), persona, p.numero === versiones[0].numero)),
       aportacion,
       compartir: preguntas.ofertas.map((o) => {
         const suya = o.respuestas.find((r) => r.participanteId === persona)!;
         return {
-          id: o.id, bien: o.bien.nombre, valorCent: Number((o.bien.valorCent ?? 0n) - o.bien.cargaCent - o.bien.gravamenCent), num: suya.num, den: suya.den,
-          con: o.respuestas.filter((r) => r !== suya).map((r) => r.participante.nombre), respuesta: suya.acepta,
+          id: o.id, bien: o.bien.nombre, valorCent: netoDe(o.bien), num: suya.num, den: suya.den,
+          con: o.respuestas.filter((r) => r !== suya).map((r) => r.participante.nombre), respuesta: suya.acepta === null ? null : esSi(suya.acepta),
         };
       }),
     };

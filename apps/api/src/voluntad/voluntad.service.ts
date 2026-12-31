@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import type { CambiarCondicion, CrearCondicion, Voluntad } from '@coherencia/comun';
+import { cent, texto } from '../cifrado/valores.ts';
 import { cambioSimultaneo } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -25,7 +26,7 @@ export class VoluntadService {
     return {
       condiciones: cs.map((c) => ({
         id: c.id, herenciaId: c.herenciaId, tipo: c.tipo, bienes: c.bienes.map((b) => b.bien), participanteId: c.participanteId, aparte: c.aparte, pagaCarga: c.pagaCarga,
-        importeCent: c.importeCent === null ? null : Number(c.importeCent), dispensa: c.dispensa, otroDonante: c.dosDonantes ? { herenciaId: c.otraHerenciaId } : null,
+        importeCent: cent(c.importeCent), dispensa: c.dispensa, otroDonante: c.dosDonantes ? { herenciaId: c.otraHerenciaId } : null,
         titular: c.titular, clausula: c.clausula, introducidaPor: c.introducidaPor.nombre, creadoEn: c.creadoEn.toISOString(), version: c.version,
       })),
       contradicciones: a.coordina ? contradicciones(await fotografiar(this.prisma, a.proceso.id)) : [],
@@ -42,7 +43,7 @@ export class VoluntadService {
       d.participanteId ? tx.participante.count({ where: { id: d.participanteId, procesoId, rol: { in: ['HEREDERO', 'COORDINADOR'] } } }) : 1,
     ]);
     if (hs !== herencias.length || bs !== bienes.length || !p) throw new BadRequestException('La condición se refiere a algo que no es de esa herencia');
-    return { bienes: bienes.map((bienId) => ({ bienId })), herencias, datos: { ...d, dosDonantes: !!otroDonante, otraHerenciaId: otroDonante?.herenciaId ?? null } };
+    return { bienes: bienes.map((bienId) => ({ bienId })), herencias, datos: { ...d, importeCent: texto(d.importeCent), dosDonantes: !!otroDonante, otraHerenciaId: otroDonante?.herenciaId ?? null } };
   }
 
   private async tras(tx: Tx, a: Acceso, accion: 'CONDICION_CREADA' | 'CONDICION_CAMBIADA' | 'CONDICION_ELIMINADA', herencias: string[]) {
@@ -74,7 +75,7 @@ export class VoluntadService {
       const { count } = await tx.condicion.updateMany({
         where: { id, version },
         // Lo que no se envía se vacía: la condición llega completa
-        data: { ...datos, participanteId: d.participanteId ?? null, aparte: d.aparte ?? null, importeCent: d.importeCent ?? null, dispensa: d.dispensa ?? null, titular: d.titular ?? null, version: { increment: 1 } },
+        data: { ...datos, participanteId: d.participanteId ?? null, aparte: d.aparte ?? null, dispensa: d.dispensa ?? null, titular: d.titular ?? null, version: { increment: 1 } },
       });
       if (!count) throw cambioSimultaneo();
       await tx.condicionBien.deleteMany({ where: { condicionId: id } });

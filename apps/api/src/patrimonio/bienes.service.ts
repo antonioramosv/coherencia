@@ -3,6 +3,7 @@ import {
   type Bien as BienSalida, type CambiarBien, type CambiarDeuda, type CrearBien, type CrearDeuda, type DatosCatastro, type Inventario, parteDe, sumarFracciones,
 } from '@coherencia/comun';
 import { calcularPartes } from '@coherencia/motor';
+import { cent, netoDe, texto } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -20,7 +21,6 @@ const COMPLETO = {
 } satisfies Prisma.BienInclude;
 type BienCompleto = Prisma.BienGetPayload<{ include: typeof COMPLETO }>;
 
-const netoDe = (b: { valorCent: bigint | null; cargaCent: bigint; gravamenCent: bigint }) => Number((b.valorCent ?? 0n) - b.cargaCent - b.gravamenCent);
 const dia = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
 const adjunto = (x: AdjuntoGuardado) => ({ id: x.id, tipo: x.tipo, nombre: x.nombre, mime: x.mime, bytes: x.bytes, paraTodos: x.paraTodos, creadoEn: x.creadoEn.toISOString() });
@@ -29,18 +29,19 @@ const salida = (b: BienCompleto, ve: Set<string>, coordina: boolean): BienSalida
   // Lo reservado a coordinación no se enseña ni se insinúa
   const adjuntos = b.adjuntos.filter((x) => coordina || x.paraTodos);
   const conPapeles = b.categoria === 'INMUEBLE' || b.categoria === 'VEHICULO' || b.categoria === 'DINERO' || b.categoria === 'INVERSION';
+  const catastro = b.datosExternos.find((d) => d.fuente === 'CATASTRO');
   return {
     id: b.id, categoria: b.categoria, nombre: b.nombre, descripcion: b.descripcion, origenValor: b.origenValor, refCatastral: b.refCatastral,
-    direccion: b.direccion, lat: b.lat, lon: b.lon, version: b.version,
+    direccion: b.direccion, lat: cent(b.lat), lon: cent(b.lon), version: b.version,
     destino: b.destino === 'COPROPIEDAD' ? 'REPARTIR' : b.destino,
-    valorCent: b.valorCent === null ? null : Number(b.valorCent),
+    valorCent: cent(b.valorCent),
     cargaCent: Number(b.cargaCent),
     gravamenCent: Number(b.gravamenCent),
     fechaValor: dia(b.fechaValor),
     herencias,
     netoCent: b.valorCent === null ? null : parteDe(netoDe(b), sumarFracciones(herencias)),
     adjuntos: adjuntos.map(adjunto),
-    catastro: (b.datosExternos.find((d) => d.fuente === 'CATASTRO')?.contenido as DatosCatastro | undefined) ?? null,
+    catastro: catastro ? (JSON.parse(catastro.contenido) as DatosCatastro) : null,
     faltas: coordina
       ? [
           ...(b.valorCent === null ? ['VALOR' as const] : []),
@@ -119,7 +120,10 @@ export class BienesService {
 
   private datos({ herencias: _, fechaValor, valorCent, ...d }: CrearBien) {
     const conValor = valorCent != null;
-    return { ...d, valorCent: valorCent ?? null, origenValor: conValor ? d.origenValor : null, fechaValor: conValor && fechaValor ? new Date(fechaValor) : null };
+    return {
+      ...d, valorCent: texto(valorCent), cargaCent: String(d.cargaCent), gravamenCent: String(d.gravamenCent), lat: texto(d.lat), lon: texto(d.lon),
+      origenValor: conValor ? d.origenValor : null, fechaValor: conValor && fechaValor ? new Date(fechaValor) : null,
+    };
   }
 
   async crear(a: Acceso, bienes: CrearBien[]): Promise<{ id: string }> {
@@ -149,7 +153,7 @@ export class BienesService {
       await tx.bienHerencia.deleteMany({ where: { bienId: id } });
       await tx.bienHerencia.createMany({ data: d.herencias.map((h) => ({ ...h, bienId: id })) });
       const herencias = [...new Set([...antes.herencias.map((h) => h.herenciaId), ...despues])];
-      const cambiaValor = Number(antes.valorCent ?? -1) !== (datos.valorCent ?? -1) || Number(antes.cargaCent) !== d.cargaCent || Number(antes.gravamenCent) !== d.gravamenCent;
+      const cambiaValor = antes.valorCent !== datos.valorCent || antes.cargaCent !== datos.cargaCent || antes.gravamenCent !== datos.gravamenCent;
       await registrar(tx, a.proceso.id, a.yo.id, cambiaValor ? 'VALOR_CAMBIADO' : 'BIEN_CAMBIADO', { bienId: id, herencias });
       await this.fases.pedirNuevaConfirmacion(tx, herencias);
     });
@@ -180,7 +184,7 @@ export class BienesService {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
       await this.comprobarHerencias(tx, a, [{ herencias: [d] }]);
-      const { id } = await tx.deuda.create({ data: d });
+      const { id } = await tx.deuda.create({ data: { ...d, importeCent: String(d.importeCent) } });
       await this.trasDeuda(tx, a, 'DEUDA_CREADA', d.herenciaId);
       return { id };
     });
@@ -188,7 +192,7 @@ export class BienesService {
   async cambiarDeuda(a: Acceso, id: string, { version, ...d }: CambiarDeuda) {
     await this.prisma.$transaction(async (tx) => {
       const deuda = await this.deuda(tx, a, id);
-      const { count } = await tx.deuda.updateMany({ where: { id, version }, data: { ...d, version: { increment: 1 } } });
+      const { count } = await tx.deuda.updateMany({ where: { id, version }, data: { ...d, importeCent: String(d.importeCent), version: { increment: 1 } } });
       if (!count) throw cambioSimultaneo();
       await this.trasDeuda(tx, a, 'DEUDA_CAMBIADA', deuda.herenciaId);
     });

@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import {
   type AccionAlegacion, type Alegacion as Salida, asuntosEn, type CrearAlegacion, type DarConformidad, FASES_CON_ALEGACIONES, type PedirAcuerdo, type ResponderAcuerdo, type ResponderAlegacion,
 } from '@coherencia/comun';
+import { cent, texto } from '../cifrado/valores.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -22,7 +23,6 @@ interface Contexto {
   yo: Persona;
   personas: Persona[];
 }
-const cent = (v: bigint | null) => (v === null ? null : Number(v));
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 /**
@@ -85,7 +85,7 @@ export class AlegacionesService {
       await this.fases.exigir(tx, a.proceso.id, ...FASES_CON_ALEGACIONES);
       const { fase } = await tx.proceso.findUniqueOrThrow({ where: { id: a.proceso.id }, select: { fase: true } });
       if (!asuntosEn(fase).includes(d.asunto)) throw conflicto('FASE', 'Todavía no hay una propuesta de reparto sobre la que alegar.');
-      let sobre: string, herencias: string[], valorAntesCent: bigint | null = null;
+      let sobre: string, herencias: string[], valorAntesCent: string | null = null;
       if (d.bienId) {
         const b = await this.bienes.buscar(tx, a, d.bienId);
         [sobre, herencias] = [b.nombre, b.herencias.map((h) => h.herenciaId)];
@@ -96,7 +96,7 @@ export class AlegacionesService {
         [sobre, herencias] = [h.nombre, [h.id]];
       }
       const { id } = await tx.alegacion.create({
-        data: { procesoId: a.proceso.id, autorId: a.yo.id, asunto: d.asunto, bienId: d.bienId ?? null, sobre, herencias, fase, texto: d.texto, valorCent: d.valorCent ?? null, valorAntesCent, abierta: d.paraTodos },
+        data: { procesoId: a.proceso.id, autorId: a.yo.id, asunto: d.asunto, bienId: d.bienId ?? null, sobre, herencias, fase, texto: d.texto, valorCent: texto(d.valorCent), valorAntesCent, abierta: d.paraTodos },
       });
       await this.anotar(tx, a, { id, bienId: d.bienId ?? null, herencias, abierta: d.paraTodos }, 'ALEGACION_PRESENTADA');
       return { id };
