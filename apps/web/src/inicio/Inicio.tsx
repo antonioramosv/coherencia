@@ -181,8 +181,8 @@ export const Inicio = () => {
           <h1 className="text-[2.3rem]! min-[22rem]:text-[2.6rem]! leading-[1.05]! text-balance sm:text-[3.6rem]! xl:text-[4.4rem]!">{t('inicio.titulo')}</h1>
           <p className="max-w-[34rem] text-[1.2rem] text-white/85 lg:text-[1.3rem]">{t('inicio.lema')}</p>
           <div className="mt-2 flex flex-wrap gap-3">
-            <Link to="/demo" className={`${claro} bg-white text-verde hover:bg-verde-claro`}>{t('inicio.demo')}</Link>
-            <Link to="/registro" className={`${claro} text-white hover:bg-white/15`}>{t('inicio.registro')}</Link>
+            <Link to="/registro" className={`${claro} bg-white text-verde hover:bg-verde-claro`}>{t('inicio.registro')}</Link>
+            <a href="#funciona" className={`${claro} text-white hover:bg-white/15`}>{t('inicio.funciona')}</a>
           </div>
         </div>
         <div className="mx-auto w-full max-w-[36rem] max-lg:px-2"><Anillo /></div>
@@ -204,7 +204,7 @@ export const Inicio = () => {
         <section aria-labelledby="anticipado-titulo" className={`${ANCHO} pb-12`}>
           <div className="flex flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded-[2rem] bg-verde-claro px-6 py-10 sm:px-12 sm:py-14">
             <div className="grid gap-2"><h2 id="anticipado-titulo" className="text-[1.8rem] sm:text-[2.2rem]">{t('inicio.anticipado')}</h2><p>{t('inicio.anticipadoTexto')}</p></div>
-            <div className="flex flex-wrap gap-3 max-sm:w-full"><Enlace a="/registro">{t('inicio.registro')}</Enlace><Enlace a="/demo" estilo="secundario">{t('inicio.demo')}</Enlace></div>
+            <Enlace a="/registro">{t('inicio.registro')}</Enlace>
           </div>
         </section>
         <PieLegal className="max-w-[82rem] lg:px-14" />

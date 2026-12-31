@@ -12,7 +12,8 @@ test('la página de inicio, sin sesión', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   await expect(page.getByRole('banner').getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   await expect(page.getByRole('banner').getByRole('link', { name: 'Registrarse' })).toHaveAttribute('href', '/registro');
-  await expect(page.getByRole('link', { name: 'Ver demo' }).first()).toHaveAttribute('href', '/demo');
+  // La demo la facilita Antonio a quien se la pide
+  await expect(page.locator('a[href*="demo"]')).toHaveCount(0);
   await revisar(page);
 
   await test.step('la rueda acompaña a cada fase', async () => {
