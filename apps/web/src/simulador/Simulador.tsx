@@ -140,7 +140,7 @@ const Tablero = ({ p, d }: P & { d: Datos }) => {
       </div>
       {c.personas.filter((x) => x.parteCent < 0).map((x) => <Nota key={x.id}>{t('sim.negativa', { nombre: nombreDe(p, x.id) })}</Nota>)}
       <div className="grid items-start gap-x-10 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,28rem)]">
-        <div className="z-1 grid gap-3 bg-crudo lg:sticky lg:top-4 max-lg:contents">
+        <div className="z-1 grid gap-3 bg-crudo lg:sticky lg:top-[calc(var(--alto-cabecera,0rem)+1rem)] max-lg:contents">
           <div className="z-1 bg-crudo max-lg:[@media(min-height:44rem)]:sticky max-lg:top-0">
             <Rueda ref={rueda} procesoId={p.id} base={base} bienes={bienes} cuentas={c} destinos={destinos} nombres={nombres} sobre={sobre} resaltada={[actual?.id ?? resaltada].find((x) => x && destinos[x]) ?? null} alAgarrar={agarrar}>
               <Centro p={p} c={c} />
@@ -162,7 +162,7 @@ const Tablero = ({ p, d }: P & { d: Datos }) => {
           </ul>
         </section>
       </div>
-      {actual && llevado && <div aria-hidden="true" className="pointer-events-none fixed z-20 w-20 -translate-1/2 overflow-hidden rounded-lg shadow-lg" style={{ left: actual.x, top: actual.y }}><Miniatura foto={llevado.fotoId ? urlAdjunto(p.id, llevado.fotoId) : undefined} categoria={llevado.categoria} /></div>}
+      {actual && llevado && <div aria-hidden="true" className="pointer-events-none fixed z-50 w-20 -translate-1/2 overflow-hidden rounded-lg shadow-lg" style={{ left: actual.x, top: actual.y }}><Miniatura foto={llevado.fotoId ? urlAdjunto(p.id, llevado.fotoId) : undefined} categoria={llevado.categoria} /></div>}
     </div>
   );
 };
