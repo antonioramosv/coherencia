@@ -17,7 +17,8 @@ export const config = {
   get databaseUrl() {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('Falta DATABASE_URL');
-    return url;
+    // Neon la entrega con «require», que no comprueba quién responde
+    return url.replace(/([?&]sslmode)=require\b/, '$1=verify-full');
   },
   /** Con ella se abre la clave que cifra los datos. Se guarda aparte de la base de datos: sin ella no hay forma de leerlos. */
   get claveMaestra() {
@@ -36,12 +37,22 @@ export const config = {
   get smtpUrl() {
     return process.env.SMTP_URL ?? 'smtp://localhost:1025';
   },
+  /** Aparte de la dirección, para no tener que codificar sus signos. */
+  get smtpAcceso() {
+    const [user, pass] = [process.env.SMTP_USUARIO, process.env.SMTP_CLAVE];
+    return user && pass ? { user, pass } : undefined;
+  },
   get correoDe() {
     return process.env.CORREO_DE ?? 'Coherencia <hola@coherencia.local>';
   },
   /** Carpeta privada de fotos y documentos. */
   get carpetaArchivos() {
     return process.env.ARCHIVOS_DIR ?? 'archivos';
+  },
+  /** Almacén compatible con S3, con los nombres que pone Neon. Si está, los archivos van ahí y no a la carpeta. */
+  get s3() {
+    const { AWS_ENDPOINT_URL_S3: url, AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey, AWS_REGION: region = 'us-east-1' } = process.env;
+    return url && accessKeyId && secretAccessKey ? { url: `${url.replace(/\/$/, '')}/${process.env.S3_CUBO ?? 'archivos'}`, accessKeyId, secretAccessKey, region } : undefined;
   },
   /** Mapa base. Por defecto, el del Instituto Geográfico Nacional. */
   get mapaUrl() {

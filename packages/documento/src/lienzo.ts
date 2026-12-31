@@ -1,11 +1,12 @@
 import { createRequire } from 'node:module';
 import PDFDocument from 'pdfkit';
 
-const { resolve } = createRequire(import.meta.url);
+// Con este nombre, al publicar se detecta que las fuentes hacen falta
+const require = createRequire(import.meta.url);
 const FUENTES = {
-  texto: resolve('@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf'),
-  media: resolve('@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'),
-  fuerte: resolve('@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf'),
+  texto: require.resolve('@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf'),
+  media: require.resolve('@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'),
+  fuerte: require.resolve('@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf'),
 };
 export type Fuente = keyof typeof FUENTES;
 

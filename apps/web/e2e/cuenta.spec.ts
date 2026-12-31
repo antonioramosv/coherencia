@@ -51,6 +51,22 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await expect.poll(() => page.locator('header button img').evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
     await boton(page, 'Quitar foto').click();
     await expect(boton(page, 'Añadir foto')).toBeVisible();
+    // Pesa más de lo que admite el servidor: se reduce antes de subirla
+    const grande = await page.evaluate(() => {
+      const l = document.createElement('canvas');
+      l.width = l.height = 3000;
+      const c = l.getContext('2d')!;
+      const d = c.createImageData(3000, 3000);
+      for (let i = 0; i < d.data.length; i++) d.data[i] = i % 4 === 3 ? 255 : (i * 7919) % 251 ^ (Math.random() * 64);
+      c.putImageData(d, 0, 0);
+      return l.toDataURL('image/png').split(',')[1];
+    });
+    const buffer = Buffer.from(grande, 'base64');
+    expect(buffer.length).toBeGreaterThan(4 * 1024 * 1024);
+    await page.locator('input[type=file]').setInputFiles({ name: 'grande.png', mimeType: 'image/png', buffer });
+    await expect(boton(page, 'Cambiar foto')).toBeVisible();
+    await boton(page, 'Quitar foto').click();
+    await expect(boton(page, 'Añadir foto')).toBeVisible();
   });
 
   await test.step('en un dispositivo compartido la sesión no se queda, y se cierra desde otro', async () => {

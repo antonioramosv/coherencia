@@ -29,6 +29,7 @@ import { Inventario } from './patrimonio/Inventario.tsx';
 import { useEnInicio } from './inicio/cabecera.tsx';
 import { Inicio } from './inicio/Inicio.tsx';
 import { Cuenta } from './cuenta/Cuenta.tsx';
+import { PaginaDemo } from './demo/Demo.tsx';
 import { ConfirmarCorreo, DeshacerCorreo, EliminarCuenta } from './cuenta/desdeCorreo.tsx';
 import { Condiciones, Privacidad } from './cuenta/Legal.tsx';
 import { t } from './textos/index.ts';
@@ -75,6 +76,7 @@ createRoot(document.getElementById('raiz')!).render(
             </Route>
             <Route index element={<Raiz />} />
             <Route element={<Pagina />}>
+              <Route path="demo" element={<PaginaDemo />} />
               <Route path="entrar" element={<Entrar />} />
               <Route path="entrar/confirmar" element={<Confirmar />} />
               <Route path="invitacion" element={<Invitacion />} />

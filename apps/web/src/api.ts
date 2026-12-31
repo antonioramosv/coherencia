@@ -1,6 +1,7 @@
-import type { Alegacion, Avisos, Cierre, Conversacion, DetalleProceso, Evento, HerenciaDeCuenta, Inventario, MiPropuesta, MisPreferencias, PreferenciasRecibidas, ProcesoEnLista, SeguimientoPreferencias, SesionAbierta, Simulador, SinInteres, SinLeer, Taller, Voluntad, Yo } from '@coherencia/comun';
+import type { Alegacion, Avisos, Cierre, Conversacion, DetalleProceso, EstadoDemo, Evento, HerenciaDeCuenta, Inventario, MiPropuesta, MisPreferencias, PreferenciasRecibidas, ProcesoEnLista, SeguimientoPreferencias, SesionAbierta, Simulador, SinInteres, SinLeer, Taller, Voluntad, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { prepararSubida } from './archivos.ts';
 import { t } from './textos/index.ts';
 
 export class ErrorApi extends Error {
@@ -44,6 +45,7 @@ export const cliente = new QueryClient({
 
 export const consultas = {
   yo: queryOptions({ queryKey: ['yo'], queryFn: () => llamar<Yo>('GET', '/yo').catch((e: ErrorApi) => (e.estado === 401 ? null : Promise.reject(e))).then((yo) => { recordarSesion(!!yo); return yo; }) }),
+  demo: queryOptions({ queryKey: ['demo'], queryFn: () => llamar<EstadoDemo>('GET', '/demo'), staleTime: Infinity }),
   sesiones: queryOptions({ queryKey: ['cuenta', 'sesiones'], queryFn: () => llamar<SesionAbierta[]>('GET', '/yo/sesiones') }),
   misHerencias: queryOptions({ queryKey: ['procesos', 'cuenta'], queryFn: () => llamar<HerenciaDeCuenta[]>('GET', '/yo/herencias') }),
   /** Cuelga de los procesos: cualquier cambio en uno la vuelve a pedir. */
@@ -97,18 +99,16 @@ export const useCambio = (procesoId: string) => {
   });
 };
 
-export const subirArchivo = (procesoId: string, lugar: `bienes/${string}/adjuntos` | `herencias/${string}/documentos`, tipo: 'FOTO' | 'DOCUMENTO', archivo: File, paraTodos = true) => {
-  if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
+export const subirArchivo = async (procesoId: string, lugar: `bienes/${string}/adjuntos` | `herencias/${string}/documentos`, tipo: 'FOTO' | 'DOCUMENTO', archivo: File, paraTodos = true) => {
   const f = new FormData();
   f.set('tipo', tipo);
   f.set('paraTodos', String(paraTodos));
-  f.set('archivo', archivo);
+  f.set('archivo', await prepararSubida(archivo));
   return llamar<{ id: string }>('POST', `/procesos/${procesoId}/${lugar}`, f);
 };
-export const subirDocumentoDeAlegacion = (procesoId: string, alegacionId: string, archivo: File) => {
-  if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
+export const subirDocumentoDeAlegacion = async (procesoId: string, alegacionId: string, archivo: File) => {
   const f = new FormData();
-  f.set('archivo', archivo);
+  f.set('archivo', await prepararSubida(archivo));
   return llamar<{ id: string }>('POST', `/procesos/${procesoId}/alegaciones/${alegacionId}/documentos`, f);
 };
 export const urlAdjunto = (procesoId: string, id: string) => `/api/procesos/${procesoId}/adjuntos/${id}`;

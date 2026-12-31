@@ -11,6 +11,7 @@ import { MenuPersona } from './armazon/MenuPersona.tsx';
 import { consultas, useEnUso } from './api.ts';
 import { EnSeccion } from './componentes.tsx';
 import { Campana } from './campana/Campana.tsx';
+import { BarraDemo } from './demo/Demo.tsx';
 import { PieLegal } from './cuenta/Legal.tsx';
 import { Accesos, Apartados, useEnInicio } from './inicio/cabecera.tsx';
 import { t, usarIdioma } from './textos/index.ts';
@@ -47,6 +48,7 @@ export const Marco = () => {
   return (
     <div className="flex min-h-dvh flex-col bg-verde">
       <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-papel focus:p-3">{t('app.saltar')}</a>
+      <BarraDemo />
       <header className="relative z-40 bg-verde text-white lg:sticky lg:top-0 lg:h-(--alto-cabecera)">
         <div className="flex h-full items-center gap-x-1 px-4 py-1.5 sm:gap-x-2 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_auto] lg:gap-x-6 lg:py-0 lg:pr-10 lg:pl-9">
           <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-8" /><span className="max-[24rem]:sr-only">{t('app.nombre')}</span></Link>

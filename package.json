@@ -8,7 +8,9 @@
   },
   "scripts": {
     "build": "pnpm -r build",
+    "build:vercel": "pnpm --filter @coherencia/api generate && pnpm build && if [ \"$VERCEL_ENV\" = production ]; then DATABASE_URL=\"${DATABASE_URL_UNPOOLED:-$DATABASE_URL}\" pnpm --filter @coherencia/api migrate && node apps/api/dist/cubo.js; fi",
     "seed": "pnpm --filter @coherencia/api seed",
+    "demo:plantilla": "pnpm --filter @coherencia/api demo:plantilla",
     "test": "pnpm -r --workspace-concurrency=1 test",
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @coherencia/comun build && pnpm --parallel --filter @coherencia/api --filter @coherencia/web dev"
