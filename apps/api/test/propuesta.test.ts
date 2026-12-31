@@ -1,4 +1,4 @@
-import type { Borrador, MiPropuesta, ParteDePersona, Taller } from '@coherencia/comun';
+import type { Avisos, Borrador, MiPropuesta, ParteDePersona, Taller } from '@coherencia/comun';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BorradoService } from '../src/cuenta/borrado.service.ts';
 import { DatosService } from '../src/cuenta/datos.service.ts';
@@ -34,6 +34,13 @@ const mover = (version: number, bien: string, a: { id: string }) => f.marta.agen
 const destino = (bien: string, d: object) => f.marta.agente.put(`${f.url}/propuesta/destinos/${b[bien]}`).send({ motivo: 'Lo hablamos', ...d });
 const suya = async (a: Persona, q = ''): Promise<MiPropuesta> => f.ver(a, `propuesta${q}`);
 const resumen = (ps: ParteDePersona[]) => Object.fromEntries(ps.map((p) => [p.nombre, [p.bienes.map((x) => x.nombre).sort(), p.valorBienesCent / 100, p.importeCent / 100]]));
+
+/** Lo de este proceso en la campana. */
+const campana = async (a: Persona) => {
+  const x: Avisos = (await a.agente.get('/api/yo/avisos').expect(200)).body;
+  const deEste = (y: { proceso: { id: string } }) => y.proceso.id === f.id;
+  return { pendientes: x.pendientes.filter(deEste).map((y) => y.tipo), novedades: x.novedades.filter(deEste).map((y) => y.accion) };
+};
 
 const SECRETO = { privado: 'Allí murió papá, no se lo digas', compartido: 'Aprendí a conducir en él' };
 /** Los del caso 4.7, con niveles en vez de puntos. */
@@ -90,6 +97,8 @@ describe('casos de la especificación', () => {
     // Hasta que se publica nadie más sabe nada
     expect(await suya(ana)).toMatchObject({ publicada: null });
     expect((await f.detalle()).hayPropuesta).toBe(false);
+    expect((await campana(f.marta)).pendientes).toEqual(['PREPARAR_PROPUESTA']);
+    expect((await campana(ana)).pendientes).toEqual([]);
     const antes = buzon.length;
     await publicar(x.version).expect(204);
     const p = (await suya(ana)).publicada!;
@@ -98,6 +107,8 @@ describe('casos de la especificación', () => {
     expect(p.personas.reduce((s, y) => s + y.importeCent, 0)).toBe(euros(90_000));
     expect(p.mia!.explicacion.length).toBeGreaterThan(0);
     expect((await f.ver(ana, '')).hayPropuesta).toBe(true);
+    expect((await campana(ana)).novedades[0]).toBe('PROPUESTA_PUBLICADA');
+    expect((await campana(f.marta)).pendientes).toEqual([]);
     expect((await taller()).borrador).toBeNull();
     expect((await f.ver(ana, 'actividad'))[0].accion).toBe('PROPUESTA_PUBLICADA');
     await new Promise((s) => setTimeout(s, 50));
@@ -120,6 +131,8 @@ describe('casos de la especificación', () => {
     await f.marta.agente.post(`${f.url}/propuesta/aportaciones`).expect(409);
     expect((await suya(ana)).aportacion).toEqual({ actualCent: euros(20_000), parteCent: euros(110_000) });
     expect((await f.ver(ana, '')).tePreguntan).toBe(true);
+    // Revisarla es voluntario: se cuenta, pero no queda como pendiente
+    expect(await campana(ana)).toMatchObject({ pendientes: [], novedades: ['APORTACION_PEDIDA', ...(await campana(bruno)).novedades.slice(1)] });
     expect(await suya(nora)).toMatchObject({ aportacion: null });
     expect((await subir(ana, 10_000).expect(409)).body.codigo).toBe('APORTACION_MENOR');
     await subir(nora, 40_000).expect(403);
@@ -270,8 +283,10 @@ describe('compartir un bien', () => {
     const { compartir } = await suya(ana);
     expect(compartir).toMatchObject([{ bien: 'Finca', num: 1, den: 2, con: ['Bruno'], respuesta: null }]);
     expect((await suya(carla)).compartir).toEqual([]);
+    expect([(await campana(ana)).pendientes, (await campana(carla)).pendientes]).toEqual([['RESPONDER_COMPARTIR'], []]);
     expect((await contestar(carla, true, compartir[0].id)).status).toBe(404);
     expect((await contestar(ana, true)).status).toBe(204);
+    expect([(await campana(ana)).pendientes, (await campana(bruno)).pendientes]).toEqual([[], ['RESPONDER_COMPARTIR']]);
     expect((await taller()).preguntas).toEqual([{ bienId: b.Finca, bien: 'Finca', estado: 'PENDIENTE' }]);
     expect((await contestar(bruno, true)).status).toBe(204);
     const t = await taller();
@@ -290,6 +305,8 @@ describe('compartir un bien', () => {
     expect(evento.accion).toBe('COMPARTIR_DESCARTADO');
     expect(JSON.stringify(evento)).not.toMatch(new RegExp(`${ana.id}|"Ana"`));
     expect((await f.ver(bruno, 'actividad')).map((x: { accion: string }) => x.accion).join()).not.toContain('COMPARTIR');
+    expect((await campana(f.marta)).novedades[0]).toBe('COMPARTIR_DESCARTADO');
+    expect((await campana(bruno)).novedades.join()).not.toContain('COMPARTIR');
   });
 });
 

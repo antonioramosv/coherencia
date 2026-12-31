@@ -20,6 +20,8 @@ export class YoDto extends createZodDto(c.Yo) {}
 export class ResumenProcesoDto extends createZodDto(c.ResumenProceso) {}
 export class DetalleProcesoDto extends createZodDto(c.DetalleProceso) {}
 export class EventoDto extends createZodDto(c.Evento) {}
+export class AvisosDto extends createZodDto(c.Avisos) {}
+export class VerAvisosDto extends createZodDto(c.VerAvisos) {}
 export class CrearBienDto extends createZodDto(c.CrearBien) {}
 export class CambiarBienDto extends createZodDto(c.CambiarBien) {}
 export class ImportarBienesDto extends createZodDto(c.ImportarBienes) {}

@@ -49,15 +49,17 @@ enum Territorio {
 }
 
 model Usuario {
-  id             String         @id @default(uuid()) @db.Uuid
-  email          String         @unique
-  nombre         String?
-  idioma         String         @default("es")
-  sesiones       Sesion[]
-  confirmaciones Confirmacion[]
-  participantes  Participante[]
-  creadoEn       DateTime       @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn  DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+  id                String         @id @default(uuid()) @db.Uuid
+  email             String         @unique
+  nombre            String?
+  idioma            String         @default("es")
+  /// Las novedades posteriores salen como nuevas en la campana.
+  novedadesVistasEn DateTime?      @map("novedades_vistas_en") @db.Timestamptz
+  sesiones          Sesion[]
+  confirmaciones    Confirmacion[]
+  participantes     Participante[]
+  creadoEn          DateTime       @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn     DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@map("usuario")
 }

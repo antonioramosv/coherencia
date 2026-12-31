@@ -1,4 +1,4 @@
-import { type AccionAlegacion, type Alegacion, asuntosEn, type DetalleProceso } from '@coherencia/comun';
+import { ACCIONES_PRINCIPALES, type AccionAlegacion, type Alegacion, asuntosEn, type DetalleProceso } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { consultas } from '../api.ts';
@@ -6,11 +6,11 @@ import { Enlace, Fallo, Tarjeta } from '../componentes.tsx';
 import { fecha, t } from '../textos/index.ts';
 
 /** Lo que alguien tiene que hacer para que el asunto avance. El resto de acciones son voluntarias. */
-export const PRINCIPALES: readonly AccionAlegacion[] = ['RESPONDER_ACUERDO', 'CONFORMIDAD', 'RESPONDER', 'APLICAR', 'CERRAR_ACUERDO', 'DEJAR_CONSTANCIA'];
+export const PRINCIPALES: readonly AccionAlegacion[] = ACCIONES_PRINCIPALES;
 export const meToca = (x: Alegacion) => x.puedo.some((a) => PRINCIPALES.includes(a));
 export const enCurso = (x: Alegacion) => x.bloquea || !['RESUELTA', 'RETIRADA'].includes(x.estado);
 
-export const nombreDeAlegacion = (x: Alegacion) => t('ale.nombre', { asunto: t(`ale.asunto.${x.asunto}`), sobre: x.sobre });
+export const nombreDeAlegacion = (x: Pick<Alegacion, 'asunto' | 'sobre'>) => t('ale.nombre', { asunto: t(`ale.asunto.${x.asunto}`), sobre: x.sobre });
 export const estadoDe = (x: Alegacion) => {
   const k = x.acuerdos.find((y) => y.estado === 'ABIERTO');
   const texto = t(`ale.estado.${x.estado}`, { autor: x.autor, n: k?.respondidas ?? 0, total: k?.total ?? 0, resultado: x.resultado ? t(`ale.resultado.${x.resultado}`) : t('ale.respondida') });

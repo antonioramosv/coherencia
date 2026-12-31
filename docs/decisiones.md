@@ -93,6 +93,10 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-13 | 2026-12-31 | El ordenador es el acceso principal: menú lateral con un módulo por apartado, y vistas en pestañas dentro del inventario. En el móvil el menú se despliega. | Lo pidió Antonio. Cambia el «móvil primero» de la especificación. |
 | UI-14 | 2026-12-31 | Las fases se llaman igual en toda la app: Inventario, Preferencias y Propuesta. | «Esto es lo que hay», «Qué te gustaría» y «Un primer reparto» daban dos nombres a lo mismo. |
 | UI-15 | 2026-12-31 | Los avisos de dinero, privacidad y efecto legal se conservan, más cortos. El aviso de que Coherencia no asesora va al pie de cada herencia. | Son los únicos textos que no se pueden deducir de la pantalla. |
+| UI-16 | 2026-12-31 | Una campana reúne lo de todas las herencias. El número cuenta solo lo que espera una decisión; las novedades, sin decisión pendiente, muestran un punto. | Que se vea lo que hace falta hacer sin crear urgencia. |
+| UI-17 | 2026-12-31 | La campana usa los mismos servicios que las pantallas y no guarda avisos: se calculan al pedirlos. Solo se guarda hasta cuándo se han visto las novedades. | Nadie se entera por ella de una alegación reservada ni de unas preferencias, y un aviso resuelto desaparece solo. |
+| UI-18 | 2026-12-31 | Son novedad los últimos 15 cambios de otras personas en 30 días, desde que cada una entró. De cada alegación, solo su último paso. | Las listas largas no se leen; el historial completo está en Actividad. |
+| UI-19 | 2026-12-31 | La campana cuenta como pendiente decir si se compartiría un bien. Revisar la aportación es solo novedad. | Es voluntario y no consta quién lo ha mirado: quedaría pendiente aunque se decida no cambiarla. |
 
 ## Alegaciones y acuerdos
 
