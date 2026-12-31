@@ -1,5 +1,17 @@
+export const esLocal = (u: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
 /** En este ordenador y sin publicar. */
-export const enLocal = () => process.env.NODE_ENV !== 'production' && ['localhost', '127.0.0.1'].includes(new URL(config.appUrl).hostname);
+export const enLocal = () => process.env.NODE_ENV !== 'production' && esLocal(new URL(config.appUrl));
+
+/** Lo que sería un agujero en un servidor publicado impide arrancar. */
+export const comprobarConfiguracion = () => {
+  if (enLocal()) return;
+  const falla = (que: string): never => { throw new Error(`Configuración insegura: ${que}`); };
+  if (!config.appUrl.startsWith('https://')) falla('APP_URL tiene que empezar por https://');
+  void config.claveMaestra;
+  if (config.secretoTareas && config.secretoTareas.length < 32) falla('CRON_SECRET necesita al menos 32 caracteres. Se crea con: openssl rand -base64 32');
+  const base = new URL(config.databaseUrl);
+  if (!esLocal(base) && base.searchParams.get('sslmode') !== 'verify-full') falla('DATABASE_URL necesita sslmode=verify-full, para que nadie pueda hacerse pasar por la base de datos');
+};
 
 export const config = {
   get databaseUrl() {
@@ -37,6 +49,10 @@ export const config = {
       process.env.MAPA_URL ??
       'https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}'
     );
+  },
+  /** Correos de acceso al día para quien todavía no tiene cuenta, entre todos. */
+  get altasAlDia() {
+    return Number(process.env.ALTAS_AL_DIA ?? 200);
   },
   /** Sin él, nadie puede lanzar las tareas diarias. */
   get secretoTareas() {

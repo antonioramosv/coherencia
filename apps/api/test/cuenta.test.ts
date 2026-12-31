@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AccesoService } from '../src/acceso/acceso.service.ts';
 import { nombreDispositivo } from '../src/acceso/dispositivo.ts';
 import { huella } from '../src/comun/secretos.ts';
 import { familia } from './ayuda-familia.ts';
@@ -8,10 +7,11 @@ import { arrancar, buzon, crearProceso, type Entorno, type Persona, secretoDe, u
 let e: Entorno;
 beforeAll(async () => (e = await arrancar()));
 afterAll(() => e.app.close());
-beforeEach(() => e.app.get(AccesoService)['porIp'].clear());
+beforeEach(async () => void (await e.prisma.limite.deleteMany()));
 
 const api = '/api';
 const publica = (ruta: string, token: string) => e.http().post(`${api}/cuenta/${ruta}`).send({ token });
+const confirmar = (p: Persona, token: string) => p.agente.post(`${api}/cuenta/correo`).send({ token });
 const enlace = (para: string, ruta: string) => secretoDe(buzon.filter((m) => m.para === para && m.texto.includes(`/cuenta/${ruta}#`)).at(-1));
 const usuario = (email: string) => e.prisma.usuario.findUnique({ where: { email } });
 const eliminar = async (p: Persona) => {
@@ -85,7 +85,11 @@ describe('cambio de correo', () => {
     await ana.agente.post(`${api}/yo/correo`).send({ email }).expect(202);
     expect((await ana.agente.get(`${api}/yo`)).body.email).toBe(ana.email);
     const token = enlace(email, 'correo');
-    expect((await Promise.all([publica('correo', token), publica('correo', token)])).map((r) => r.status).sort()).toEqual([204, 410]);
+    // Hace falta la sesión de quien lo pidió: pulsar un correo que no se espera no entrega nada
+    await publica('correo', token).expect(401);
+    const eva = await e.entrar('eva');
+    expect((await confirmar(eva, token).expect(403)).body.codigo).toBe('OTRA_CUENTA');
+    expect((await Promise.all([confirmar(ana, token), confirmar(ana, token)])).map((r) => r.status).sort()).toEqual([204, 410]);
     expect((await ana.agente.get(`${api}/yo`)).body.email).toBe(email);
     expect((await e.prisma.participante.findUniqueOrThrow({ where: { id: ana.id } })).email).toBe(email);
   });
@@ -104,9 +108,9 @@ describe('cambio de correo', () => {
     const [b, c] = [nuevoCorreo(), nuevoCorreo()];
     await ana.agente.post(`${api}/yo/correo`).send({ email: b }).expect(202);
     const deAna = enlace(ana.email, 'deshacer');
-    await publica('correo', enlace(b, 'correo')).expect(204);
+    await confirmar(ana, enlace(b, 'correo')).expect(204);
     await ana.agente.post(`${api}/yo/correo`).send({ email: c }).expect(202);
-    await publica('correo', enlace(c, 'correo')).expect(204);
+    await confirmar(ana, enlace(c, 'correo')).expect(204);
     // Ni eliminarla ni usar su propio «deshacer» le quita a Ana el suyo
     await ana.agente.post(`${api}/yo/eliminar`).expect(409);
     await publica('deshacer', enlace(b, 'deshacer')).expect(204);
@@ -125,7 +129,7 @@ describe('cambio de correo', () => {
     const email = nuevoCorreo();
     await f.anadir({ nombre: 'Bruno', rol: 'HEREDERO', email });
     await ana.agente.post(`${api}/yo/correo`).send({ email }).expect(202);
-    await publica('correo', enlace(email, 'correo')).expect(409);
+    await confirmar(ana, enlace(email, 'correo')).expect(409);
     for (const estado of [202, 202, 429]) await ana.agente.post(`${api}/yo/correo`).send({ email: nuevoCorreo() }).expect(estado);
   });
 });

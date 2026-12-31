@@ -1,7 +1,5 @@
 -- Los datos de las personas pasan a guardarse cifrados: importes, coordenadas, preferencias y contenidos son ahora texto.
 -- El cifrado lo hace la API, así que la base de datos no puede convertir lo que ya hubiera.
-BEGIN;
-
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM "usuario") THEN
     RAISE EXCEPTION 'Esta base de datos tiene datos sin cifrar. En local: pnpm --filter @coherencia/api exec prisma migrate reset (lo borra todo) y después pnpm seed';
@@ -105,4 +103,3 @@ BEGIN
 END $$;
 CREATE TRIGGER "clave_datos_no_borrar" BEFORE DELETE ON "clave_datos" FOR EACH ROW EXECUTE FUNCTION "clave_datos_fija"();
 CREATE TRIGGER "clave_datos_no_truncar" BEFORE TRUNCATE ON "clave_datos" FOR EACH STATEMENT EXECUTE FUNCTION "clave_datos_fija"();
-COMMIT;

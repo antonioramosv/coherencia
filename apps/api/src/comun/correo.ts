@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
-import { config } from '../config.ts';
+import { config, esLocal } from '../config.ts';
 import { enHtml } from './plantilla.ts';
 
 export interface Mensaje {
@@ -29,11 +29,21 @@ export abstract class Correo {
   }
 }
 
+/** Fuera de este ordenador, si el servidor de correo no ofrece una conexión cifrada no se envía nada. */
+export const conTls = (smtp: string) => {
+  const u = new URL(smtp);
+  if (!esLocal(u)) {
+    u.searchParams.delete('ignoreTLS');
+    if (u.protocol === 'smtp:') u.searchParams.set('requireTLS', 'true');
+  }
+  return u.href;
+};
+
 @Injectable()
 export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
   protected async entregar(m: Mensaje) {
-    this.transporte ??= createTransport(config.smtpUrl);
+    this.transporte ??= createTransport(conTls(config.smtpUrl));
     await this.transporte.sendMail({ from: config.correoDe, to: m.para, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

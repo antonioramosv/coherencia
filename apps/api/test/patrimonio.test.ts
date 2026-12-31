@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { Catastro } from '@coherencia/catastro';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AccesoService } from '../src/acceso/acceso.service.ts';
 import { CatastroService } from '../src/patrimonio/catastro.service.ts';
 import { arrancar, buzon, crearBien, crearProceso, type Entorno, HERENCIA, type Persona, ultimo } from './ayuda.ts';
 
@@ -12,7 +11,7 @@ let p: Awaited<ReturnType<typeof crearProceso>>;
 beforeAll(async () => (e = await arrancar()));
 afterAll(() => e.app.close());
 beforeEach(async () => {
-  e.app.get(AccesoService)['porIp'].clear();
+  await e.prisma.limite.deleteMany();
   marta = await e.entrar('marta');
   p = await crearProceso(marta);
 });

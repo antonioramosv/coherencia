@@ -4,6 +4,7 @@ import { AlegacionesService } from '../alegaciones/alegaciones.service.ts';
 import {
   CerrarDto, CierreDto, ConvocarEncuentroDto, ProbarCambiosDto, ProponerIntercambioDto, PruebaDto, ResponderIntercambioDto, ResponderPropuestaDto, RetomarDto, TerminarEncuentroDto,
 } from '../comun/dto.ts';
+import { Limitar, LimitarPdf } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz } from '../comun/permisos.ts';
 import { AvisosService } from '../patrimonio/avisos.service.ts';
 import { FasesService } from '../procesos/fases.service.ts';
@@ -24,7 +25,7 @@ export class CierreController {
   ver(@AccesoActual() a: Acceso) {
     return this.cierre.ver(a);
   }
-  @Get('documento')
+  @LimitarPdf() @Get('documento')
   async enPdf(@AccesoActual() a: Acceso) {
     return new StreamableFile(await this.documento.descargar(a), { type: 'application/pdf', disposition: 'attachment; filename="reparto.pdf"' });
   }
@@ -44,11 +45,11 @@ export class CierreController {
     if (alegacionId) this.avisos.enviar(a.proceso.id, await this.alegaciones.destinatarios(a, alegacionId, d.paraTodos ? 'todos' : 'coordina'), 'PRESENTADA', `/alegaciones/${alegacionId}`);
   }
 
-  @Post('intercambios/prueba') @HttpCode(200) @ConVoz() @ZodResponse({ type: PruebaDto, status: 200 })
+  @Limitar('pruebas', 300, 60) @Post('intercambios/prueba') @HttpCode(200) @ConVoz() @ZodResponse({ type: PruebaDto, status: 200 })
   probarIntercambio(@AccesoActual() a: Acceso, @Body() d: ProponerIntercambioDto) {
     return this.intercambios.probar(a, d);
   }
-  @Post('intercambios') @ConVoz()
+  @Limitar('intercambios', 30, 60) @Post('intercambios') @ConVoz()
   async proponer(@AccesoActual() a: Acceso, @Body() d: ProponerIntercambioDto) {
     const { id, conId } = await this.intercambios.proponer(a, d);
     await this.avisos.aPersonas(a, [conId], 'INTERCAMBIO');
@@ -69,13 +70,13 @@ export class CierreController {
     await this.avisos.aTodos(a, 'PROPUESTA');
   }
 
-  @Post('encuentros')
+  @Limitar('encuentros', 20, 60) @Post('encuentros')
   async convocar(@AccesoActual() a: Acceso, @Body() d: ConvocarEncuentroDto) {
     const r = await this.encuentros.convocar(a, d);
     await this.avisos.aLasDemas(a, 'ENCUENTRO');
     return r;
   }
-  @Post('encuentros/prueba') @ZodResponse({ type: PruebaDto, status: 200 }) @HttpCode(200)
+  @Limitar('pruebas', 300, 60) @Post('encuentros/prueba') @ZodResponse({ type: PruebaDto, status: 200 }) @HttpCode(200)
   probar(@AccesoActual() a: Acceso, @Body() d: ProbarCambiosDto) {
     return this.encuentros.probar(a, d.cambios);
   }
@@ -84,7 +85,7 @@ export class CierreController {
     await this.encuentros.anular(a, id);
     await this.avisos.aLasDemas(a, 'ENCUENTRO_ANULADO');
   }
-  @Post('encuentros/:encuentroId/resumen') @HttpCode(204)
+  @Limitar('encuentros', 20, 60) @Post('encuentros/:encuentroId/resumen') @HttpCode(204)
   async terminar(@AccesoActual() a: Acceso, @Param('encuentroId') id: string, @Body() d: TerminarEncuentroDto) {
     await this.encuentros.terminar(a, id, d);
     await this.avisos.aLasDemas(a, 'ENCUENTRO_TERMINADO');

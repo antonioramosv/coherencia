@@ -33,9 +33,14 @@ export const esSuya = (x: Pick<Minima, 'autorId'>, yo: Persona, personas: Person
   const autor = personas.find((p) => p.id === x.autorId);
   return !!autor && personaDe(autor) === personaDe(yo);
 };
+/** Lo suyo, salvo lo que contó en reserva quien usaba antes ese acceso y eliminó su cuenta. */
+export const leeLoSuyo = (x: Pick<Minima, 'autorId'>, yo: Persona, personas: Persona[], creadoEn: Date) => {
+  const desde = personas.find((p) => p.id === personaDe(yo))?.accesoDesde;
+  return esSuya(x, yo, personas) && (!desde || creadoEn >= desde);
+};
 /** Reservada: su autor y quien coordina. Abierta: además, quien puede ver alguna de las herencias afectadas. */
 export const puedeVer = (x: Minima, yo: Persona, personas: Persona[]) =>
-  leeReservado(yo, x.creadoEn) || esSuya(x, yo, personas) || (x.abierta && (yo.rol === 'COORDINADOR' || yo.rol === 'OBSERVADOR' || afecta(personas, personaDe(yo), x.herencias)));
+  leeReservado(yo, x.creadoEn) || leeLoSuyo(x, yo, personas, x.creadoEn) || (x.abierta && (yo.rol === 'COORDINADOR' || yo.rol === 'OBSERVADOR' || afecta(personas, personaDe(yo), x.herencias)));
 
 /** Impide pasar de fase: espera respuesta, un acuerdo, el visto bueno de alguien imparcial o que se haga el cambio. */
 export const bloquea = (x: { estado: Completa['estado']; porAplicar: boolean }, interes: boolean) =>

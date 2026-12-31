@@ -242,3 +242,22 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | PU-5 | 2026-12-31 | `GET /api/tareas/diarias` revisa los plazos. La llama el programador del alojamiento con `CRON_SECRET`; sin ese secreto configurado, no la puede lanzar nadie. | En el alojamiento gratuito no hay un proceso siempre encendido. |
 | PU-6 | 2026-12-31 | `pnpm seed` crea la familia Vidal a través de la propia API, con correos de `vidal.example`. Repetirlo sustituye solo lo que coordina esa familia, y únicamente funciona con una base de datos local. | Los datos cumplen las mismas reglas que un caso real, y no puede tocar datos de verdad. |
 | PU-7 | 2026-12-31 | Los correos llevan el enlace como botón y el mismo texto sin formato. No cargan imágenes ni registran si se abren. | Se entienden mejor sin perder privacidad. |
+
+## Seguridad
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| SE-1 | 2026-12-31 | Nombres, correos, textos, importes, direcciones, coordenadas, preferencias, mensajes, propuestas y acuerdos se guardan cifrados (AES-256-GCM), y también las fotos y los documentos. Cifra la API, antes de que el dato llegue a la base de datos. | Pedido por Antonio. El cifrado de disco del alojamiento no protege si alguien consigue una copia o la contraseña de la base de datos. |
+| SE-2 | 2026-12-31 | Quedan sin cifrar los identificadores, las fechas, los estados, las cuotas y el tipo de cada evento. Cada campo del esquema está clasificado en `src/cifrado/campos.ts`, y un test falla si aparece uno sin clasificar. | La base de datos los necesita para ordenar y relacionar. Una copia deja ver que hay un reparto y en qué fase está, no de quién ni de qué. |
+| SE-3 | 2026-12-31 | Los datos se cifran con una clave guardada en la base de datos, que a su vez solo se abre con `CLAVE_MAESTRA`, guardada fuera. | Hacen falta las dos cosas para leer algo. Cambiar la maestra no obliga a volver a cifrarlo todo. |
+| SE-4 | 2026-12-31 | Cada valor cifrado está ligado a su campo, y cada archivo, a su nombre. | Quien altere la base de datos no puede cambiar un dato por otro de otro campo sin que se note. |
+| SE-5 | 2026-12-31 | El mismo correo da siempre el mismo cifrado. Los demás datos, uno distinto cada vez y con la longitud redondeada. | Hay que poder buscar a quien entra. A cambio, una copia deja ver qué invitaciones son de la misma persona. |
+| SE-6 | 2026-12-31 | Las comprobaciones de importes y puntos que hacía la base de datos las hacen los esquemas de `packages/comun`. | La base de datos ya no puede leerlos. |
+| SE-7 | 2026-12-31 | Una base de datos con datos sin cifrar no se convierte: la migración se detiene y pide vaciarla. | Todavía no hay datos reales, y así no queda ninguna copia legible. |
+| SE-8 | 2026-12-31 | Hay límites de peticiones, por conexión y por cuenta, y topes por reparto: 20 herencias, 60 personas, 500 bienes, 300 deudas, 300 condiciones y 300 MB. | Dificulta probar claves, enviar correos en masa y agotar un alojamiento gratuito. Ninguna familia debería notarlos. |
+| SE-9 | 2026-12-31 | Un cambio de correo se confirma con la sesión de quien lo pidió. Completa CU-8. | El enlace solo no debe bastar. |
+| SE-10 | 2026-12-31 | Quien vuelve a entrar en un reparto que dejó no lee lo reservado de antes. | Entretanto, su sitio pudo ocuparlo otra persona. |
+| SE-11 | 2026-12-31 | Quien hereda con su propia cuenta no puede recibir un representante, ni al revés. | Cada persona responde por una sola vía. |
+| SE-12 | 2026-12-31 | Fuera de local, la API no arranca sin https, sin `CLAVE_MAESTRA`, con un `CRON_SECRET` corto o con una conexión a la base de datos sin verificar. | Un descuido al publicar no debe pasar inadvertido. |
+| SE-13 | 2026-12-31 | Solo se admiten fotos en formatos de imagen corrientes, que se vuelven a generar al subirlas. SVG, no. | Un SVG puede llevar código. |
+| SE-14 | 2026-12-31 | La web solo ejecuta su propio código y solo se conecta a su propio servidor. Las cabeceras están en `apps/web/vercel.json`, y el recorrido en el navegador las usa. | Aunque alguien colara un texto malicioso, no podría ejecutarse ni enviar datos fuera. |

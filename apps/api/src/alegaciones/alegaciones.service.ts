@@ -8,12 +8,12 @@ import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import type { Prisma } from '../generado/client.ts';
 import { Almacen } from '../patrimonio/almacen.ts';
-import { limpiarNombre, prepararDocumento } from '../patrimonio/archivos.ts';
+import { comprobarEspacio, limpiarNombre, prepararDocumento } from '../patrimonio/archivos.ts';
 import { BienesService } from '../patrimonio/bienes.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { acciones, bloquea, COMPLETA, CON_HERENCIAS, type Completa, conInteres, esSuya, leAfecta, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
+import { acciones, bloquea, COMPLETA, CON_HERENCIAS, type Completa, conInteres, esSuya, leAfecta, leeLoSuyo, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
 
 const MAX_DOCUMENTOS = 20;
 type Accion = Parameters<typeof registrar>[3];
@@ -49,7 +49,7 @@ export class AlegacionesService {
   private salida(x: Completa, yo: Persona, personas: Persona[], fase: Completa['fase']): Salida {
     const coordina = yo.rol === 'COORDINADOR';
     const mia = esSuya(x, yo, personas);
-    const pasos = x.pasos.filter((p) => mia || !p.reservado || leeReservado(yo, p.creadoEn));
+    const pasos = x.pasos.filter((p) => !p.reservado || leeLoSuyo(x, yo, personas, p.creadoEn) || leeReservado(yo, p.creadoEn));
     const interes = conInteres(personas, x.herencias);
     return {
       id: x.id, asunto: x.asunto, bienId: x.bienId, sobre: x.sobre, fase: x.fase, texto: x.texto, valorCent: cent(x.valorCent), valorAntesCent: cent(x.valorAntesCent),
@@ -284,6 +284,7 @@ export class AlegacionesService {
     try {
       return await this.hacer(a, id, 'ADJUNTAR', async ({ tx, x }) => {
         if (x.documentos.length >= MAX_DOCUMENTOS) throw conflicto('DEMASIADOS_ARCHIVOS', `Aquí caben hasta ${MAX_DOCUMENTOS} archivos.`);
+        await comprobarEspacio(tx, a.proceso.id, datos.length);
         const d = await tx.adjunto.create({ data: { alegacionId: id, tipo: 'DOCUMENTO', nombre, mime, bytes: datos.length, clave } });
         // Los documentos forman parte de la alegación: se abren con ella, y su paso también
         await tx.alegacionPaso.create({ data: { alegacionId: x.id, autorId: a.yo.id, tipo: 'DOCUMENTO', texto: nombre, reservado: false } });

@@ -12,6 +12,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `docker compose up -d`: PostgreSQL y Mailpit (los correos se ven en http://localhost:8025)
 - `cp apps/api/.env.example apps/api/.env`, `pnpm --filter @coherencia/api generate` y `pnpm --filter @coherencia/api migrate`: la primera vez
 - `pnpm seed`: datos de demostración, la familia Vidal con un reparto en cada fase. Después de `pnpm build`. Repetirlo los deja como al principio
+- `pnpm --filter @coherencia/api reset`: vacía la base local. Hace falta si es anterior al cifrado; después, `pnpm seed`
 - `pnpm dev`: API en el puerto 3000 y web en http://localhost:5173
 - `pnpm build` y después `pnpm typecheck`: los paquetes se usan compilados
 - `pnpm test`: todos los tests. Los de la API necesitan PostgreSQL y crean su propia base
@@ -34,6 +35,9 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `apps/api/src/conservacion`: cuánto se guarda un reparto cerrado, avisos y borrado (CI-14, PU-1 a PU-5). La tarea diaria nunca borra sin los cuatro avisos entregados
 - `apps/api/src/demo`: datos de `pnpm seed`. Los usa también `e2e/teclado.spec.ts`, que recorre las tareas de quien hereda solo con teclado
+- `apps/api/src/cifrado`: cifrado de la base de datos y los archivos (SE-1 a SE-7). Un campo nuevo se clasifica en `campos.ts`; importes, booleanos y JSON se convierten con `valores.ts`. No se puede buscar, sumar ni ordenar en SQL por un campo cifrado
+- `apps/api/src/comun/limite.ts` y `topes.ts`: límites de peticiones y de tamaño (SE-8). Una ruta costosa lleva su propio `@Limitar`
+- `apps/web/vercel.json`: cabeceras de seguridad. Un origen nuevo se añade ahí, y el recorrido las usa
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
 - `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
@@ -49,6 +53,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 4. **`fase` cambia en un único servicio.** Cada transición valida sus condiciones y escribe su evento en la misma transacción.
 5. **El motor es puro**: sin base de datos ni red. No depende de `apps/` ni del orden de entrada.
 6. **`Σ saldos = L` siempre**, con `L` como dinero de todas las herencias del proceso. Si falla, error y ningún resultado.
+7. **Los datos de las personas nunca se guardan sin cifrar**, y ninguna clave va en el repositorio.
 
 ## Convenciones
 

@@ -34,7 +34,7 @@ export class PreferenciasService {
 
   /** Por quién responde. Rechaza a quien no hereda y a quien representa con intereses propios. */
   async persona(tx: Tx, { yo }: Acceso) {
-    const p = await tx.participante.findFirst({ where: { id: yo.representaAId ?? yo.id, cuotas: { some: {} } }, select: { id: true, nombre: true } });
+    const p = await tx.participante.findFirst({ where: { id: yo.representaAId ?? yo.id, cuotas: { some: {} } }, select: { id: true, nombre: true, accesoDesde: true } });
     if (!p) throw new ForbiddenException(NO_SON_TUYAS);
     if (yo.interesPropio)
       throw new ForbiddenException({ statusCode: 403, codigo: 'INTERES_PROPIO', message: `Tienes intereses propios en este reparto, así que no puedes decidir por ${p.nombre}. Hace falta otro representante.` });
@@ -63,7 +63,7 @@ export class PreferenciasService {
     const bienes = this.pedibles(v.foto, persona.id);
     const ids = new Set(bienes.map((b) => b.id));
     const [envios, fotos, coordinaYHereda] = await Promise.all([
-      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id }, include: { preferencias: true }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
+      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id, creadoEn: { gte: persona.accesoDesde ?? new Date(0) } }, include: { preferencias: true }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
       this.prisma.adjunto.findMany({ where: { bienId: { in: [...ids] }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'asc' }, select: { id: true, bienId: true } }),
       this.prisma.participante.count({ where: { procesoId: a.proceso.id, rol: 'COORDINADOR', cuotas: { some: {} } } }),
     ]);
@@ -94,7 +94,10 @@ export class PreferenciasService {
       const cupo = cupoDe(ids.length);
       if (d.enviar && d.bienes.filter((b) => b.nivel === 'MUCHO').length > cupo)
         throw conflicto('CUPO', `Solo puedes marcar ${cupo === 1 ? 'un bien' : `${cupo} bienes`} como «Me importa mucho».`);
-      const antes = await tx.envioPreferencias.findUnique({ where: { participanteId_inventarioVersionId: { participanteId: persona.id, inventarioVersionId: v.id } } });
+      const donde = { participanteId: persona.id, inventarioVersionId: v.id };
+      // Lo que respondió quien usaba antes ese acceso no se enseña, y se sustituye
+      if (persona.accesoDesde) await tx.envioPreferencias.deleteMany({ where: { ...donde, creadoEn: { lt: persona.accesoDesde } } });
+      const antes = await tx.envioPreferencias.findUnique({ where: { participanteId_inventarioVersionId: donde } });
       if ((antes?.version ?? null) !== d.version) throw cambioSimultaneo();
       // Lo enviado sigue valiendo hasta que se envíe otra cosa
       if (antes?.enviadoEn && !d.enviar) throw conflicto('YA_ENVIADAS', 'Ya las enviaste. Los cambios cuentan cuando las vuelvas a enviar.');

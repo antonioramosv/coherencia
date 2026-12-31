@@ -1,12 +1,32 @@
 import { BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
+import { conflicto } from '../comun/errores.ts';
+import { Limitar } from '../comun/limite.ts';
+import type { Tx } from '../comun/prisma.service.ts';
 
+/** Todo lo que cabe en un proceso. */
+const MAX_BYTES_PROCESO = 300 * 1024 * 1024;
+export const comprobarEspacio = async (tx: Tx, procesoId: string, bytes: number) => {
+  const deEste = { procesoId };
+  const { _sum } = await tx.adjunto.aggregate({ where: { OR: [{ bien: deEste }, { herencia: deEste }, { alegacion: deEste }] }, _sum: { bytes: true } });
+  if ((_sum.bytes ?? 0) + bytes > MAX_BYTES_PROCESO) throw conflicto('SIN_ESPACIO', 'Ya no caben más archivos en este proceso.');
+};
+
+/** Solo mapas de bits: un SVG puede llevar código o pedir cosas de fuera. */
+/** Una foto pequeña en bytes puede ocupar gigas al abrirla. */
+const MAX_PIXELES = 80_000_000;
+const FORMATOS = ['jpeg', 'png', 'webp', 'heif', 'tiff', 'gif'];
+
+/** Preparar cada archivo cuesta memoria y procesador. */
+export const LimitarSubidas = () => Limitar('subidas', 200, 60);
 export const MAX_BYTES = 15 * 1024 * 1024;
 
 /** Vuelve a dibujar la foto: endereza, reduce y elimina todos los metadatos, incluida la ubicación. */
 export const prepararFoto = async (datos: Uint8Array): Promise<Buffer> => {
   try {
-    return await sharp(datos, { limitInputPixels: 80_000_000 })
+    const imagen = sharp(datos, { limitInputPixels: MAX_PIXELES });
+    if (!FORMATOS.includes((await imagen.metadata()).format)) throw new Error();
+    return await imagen
       .rotate()
       .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
       .flatten({ background: '#ffffff' })

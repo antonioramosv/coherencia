@@ -5,6 +5,7 @@ import {
 import { calcularPartes } from '@coherencia/motor';
 import { cent, netoDe, texto } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
+import { comprobarTope } from '../comun/topes.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import type { Adjunto as AdjuntoGuardado, Prisma } from '../generado/client.ts';
@@ -129,6 +130,7 @@ export class BienesService {
   async crear(a: Acceso, bienes: CrearBien[]): Promise<{ id: string }> {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
+      await comprobarTope('bienes', tx.bien.count({ where: { procesoId: a.proceso.id } }), bienes.length);
       const herencias = await this.comprobarHerencias(tx, a, bienes);
       let id = '';
       for (const b of bienes) {
@@ -183,6 +185,7 @@ export class BienesService {
   async crearDeuda(a: Acceso, d: CrearDeuda) {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
+      await comprobarTope('deudas', tx.deuda.count({ where: { herencia: { procesoId: a.proceso.id } } }));
       await this.comprobarHerencias(tx, a, [{ herencias: [d] }]);
       const { id } = await tx.deuda.create({ data: { ...d, importeCent: String(d.importeCent) } });
       await this.trasDeuda(tx, a, 'DEUDA_CREADA', d.herenciaId);

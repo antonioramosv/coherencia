@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import type { CambiarCondicion, CrearCondicion, Voluntad } from '@coherencia/comun';
 import { cent, texto } from '../cifrado/valores.ts';
 import { cambioSimultaneo } from '../comun/errores.ts';
+import { comprobarTope } from '../comun/topes.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
@@ -61,6 +62,7 @@ export class VoluntadService {
   async crear(a: Acceso, d: CrearCondicion) {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
+      await comprobarTope('condiciones', tx.condicion.count({ where: { procesoId: a.proceso.id } }));
       const { bienes, herencias, datos } = await this.datos(tx, a, d);
       const { id } = await tx.condicion.create({ data: { ...datos, procesoId: a.proceso.id, introducidaPorId: a.yo.id, bienes: { create: bienes } } });
       await this.tras(tx, a, 'CONDICION_CREADA', herencias);

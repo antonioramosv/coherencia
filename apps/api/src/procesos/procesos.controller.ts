@@ -4,6 +4,7 @@ import {
   CambiarCuotasDto, CambiarNecesariasDto, CambiarHerenciaDto, CambiarParticipanteDto, CambiarProcesoDto, CrearHerenciaDto, CrearParticipanteDto, CrearProcesoDto,
   DetalleProcesoDto, EventoDto, ResumenProcesoDto,
 } from '../comun/dto.ts';
+import { Limitar } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, UsuarioActual, VisibleEnBorrador } from '../comun/permisos.ts';
 import type { Usuario } from '../generado/client.ts';
 import { ParticipantesService } from './participantes.service.ts';
@@ -18,7 +19,7 @@ export class ProcesosController {
   mios(@UsuarioActual() u: Usuario) {
     return this.procesos.mios(u);
   }
-  @Post() @ZodResponse({ type: ResumenProcesoDto, status: 201 })
+  @Limitar('procesos', 20, 24 * 60) @Post() @ZodResponse({ type: ResumenProcesoDto, status: 201 })
   crear(@UsuarioActual() u: Usuario, @Body() d: CrearProcesoDto) {
     return this.procesos.crear(u, d);
   }
@@ -58,7 +59,7 @@ export class ProcesosController {
     return this.procesos.cambiarNecesarias(a, id, d);
   }
 
-  @Post(':procesoId/participantes')
+  @Limitar('personas', 100, 24 * 60) @Post(':procesoId/participantes')
   async crearParticipante(@AccesoActual() a: Acceso, @Body() d: CrearParticipanteDto) {
     const r = await this.participantes.crear(a, d);
     // Con el inventario abierto ya hay algo que enseñarle
@@ -73,7 +74,7 @@ export class ProcesosController {
   eliminarParticipante(@AccesoActual() a: Acceso, @Param('participanteId') id: string) {
     return this.participantes.eliminar(a, id);
   }
-  @Post(':procesoId/participantes/:participanteId/invitacion') @HttpCode(204)
+  @Limitar('invitaciones', 60, 24 * 60) @Post(':procesoId/participantes/:participanteId/invitacion') @HttpCode(204)
   invitar(@AccesoActual() a: Acceso, @Param('participanteId') id: string) {
     return this.participantes.invitar(a, id);
   }

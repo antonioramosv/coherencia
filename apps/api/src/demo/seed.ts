@@ -2,11 +2,10 @@ import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module.ts';
 import { configurar } from '../app.ts';
-import { config } from '../config.ts';
+import { config, enLocal, esLocal } from '../config.ts';
 import { sembrar } from './familia.ts';
 
-const { hostname } = new URL(config.databaseUrl);
-if (process.env.NODE_ENV === 'production' || !['localhost', '127.0.0.1', '[::1]'].includes(hostname)) {
+if (!enLocal() || !esLocal(new URL(config.databaseUrl))) {
   console.error('Los datos de demostración solo se cargan en una base de datos local.');
   process.exit(1);
 }

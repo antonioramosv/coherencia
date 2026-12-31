@@ -1,11 +1,10 @@
 import { expect } from 'vitest';
-import { AccesoService } from '../src/acceso/acceso.service.ts';
 import { documento } from '../src/app.ts';
 import { crearBien, crearProceso, type Entorno, type Persona } from './ayuda.ts';
 
 /** Un proceso con quien coordina y las personas que haga falta, para probar fases completas. */
 export const familia = async (e: Entorno) => {
-  e.app.get(AccesoService)['porIp'].clear();
+  await e.prisma.limite.deleteMany();
   const marta = await e.entrar('marta');
   const p = await crearProceso(marta);
   const { id: martaId } = await e.prisma.participante.findFirstOrThrow({ where: { procesoId: p.id } });

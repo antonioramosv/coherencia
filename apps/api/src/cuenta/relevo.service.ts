@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Correo } from '../comun/correo.ts';
+import { enCorreo } from '../comun/plantilla.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -35,7 +36,7 @@ export class RelevoService {
       return p;
     });
     if (nuevo.email)
-      this.correo.enviar({ para: nuevo.email, asunto: 'Te ofrecen coordinar una herencia', texto: `Hola:\n\n${a.yo.nombre} te pide que coordines la herencia en su lugar. Puedes aceptar o no desde tu cuenta:\n\n${config.appUrl}/cuenta\n` });
+      this.correo.enviar({ para: nuevo.email, asunto: 'Te ofrecen coordinar una herencia', texto: `Hola:\n\n${enCorreo(a.yo.nombre)} te pide que coordines la herencia en su lugar. Puedes aceptar o no desde tu cuenta:\n\n${config.appUrl}/cuenta\n` });
   }
 
   /** La retira quien la ofreció o la rechaza quien la recibe. */
@@ -58,6 +59,6 @@ export class RelevoService {
       return personas.flatMap((p) => (p.id !== a.yo.id && p.usuarioId && p.email ? [p.email] : []));
     });
     for (const para of correos)
-      this.correo.enviar({ para, asunto: 'Cambia quien coordina', texto: `Hola:\n\n${a.yo.nombre} coordina ahora la herencia. No puede leer lo que contaste en reserva a quien coordinaba antes.\n\n${config.appUrl}/procesos/${a.proceso.id}\n` });
+      this.correo.enviar({ para, asunto: 'Cambia quien coordina', texto: `Hola:\n\n${enCorreo(a.yo.nombre)} coordina ahora la herencia. No puede leer lo que contaste en reserva a quien coordinaba antes.\n\n${config.appUrl}/procesos/${a.proceso.id}\n` });
   }
 }

@@ -1,4 +1,4 @@
-import { GoneException, HttpException, Injectable } from '@nestjs/common';
+import { ForbiddenException, GoneException, HttpException, Injectable } from '@nestjs/common';
 import type { CambiarPerfil, HerenciaDeCuenta, SesionAbierta } from '@coherencia/comun';
 import { Correo } from '../comun/correo.ts';
 import { conflicto } from '../comun/errores.ts';
@@ -95,8 +95,11 @@ export class CuentaService {
     await tx.enlaceAcceso.deleteMany({ where: { email: antes.email } });
   }
 
-  async confirmarCorreo(secreto: string) {
+  async confirmarCorreo(u: Usuario, secreto: string) {
     await this.prisma.$transaction(async (tx) => {
+      // Se comprueba antes de gastarlo
+      if (await tx.confirmacion.count({ where: { hash: huella(secreto), tipo: 'CORREO', usuarioId: { not: u.id } } }))
+        throw new ForbiddenException({ statusCode: 403, codigo: 'OTRA_CUENTA', message: 'Este enlace es de otra cuenta. Entra con la que pidió el cambio y vuelve a abrirlo.' });
       const c = await this.usar(tx, secreto, 'CORREO');
       await this.ponerCorreo(tx, c.usuarioId, c.emailNuevo!);
     });
@@ -210,7 +213,7 @@ export class CuentaService {
     await tx.comentario.deleteMany({ where: { autorId: p.id } });
     await tx.invitacion.deleteMany({ where: { participanteId: p.id } });
     await tx.proceso.updateMany({ where: { relevoId: p.id }, data: { relevoId: null } });
-    await tx.participante.update({ where: { id: p.id }, data: { usuarioId: null, email: null, estadoInvitacion: 'SIN_INVITAR', version: { increment: 1 } } });
+    await tx.participante.update({ where: { id: p.id }, data: { usuarioId: null, email: null, accesoDesde: new Date(), estadoInvitacion: 'SIN_INVITAR', version: { increment: 1 } } });
     await registrar(tx, p.procesoId, p.id, 'CUENTA_ELIMINADA', { participanteId: p.id });
   }
 }

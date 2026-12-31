@@ -48,9 +48,10 @@ export class MensajesService {
     if ((a.yo.rol === 'OBSERVADOR' || otra.rol === 'OBSERVADOR') && !(await tx.mensaje.count({ where: this.donde(a, con) }))) throw new NotFoundException();
     return con;
   }
+  /** Lo que se escribió con quien usaba antes ese acceso y eliminó su cuenta no lo lee quien llega después. */
   private donde(a: Acceso, c: Con): Prisma.MensajeWhereInput {
     if (c.tipo === 'GRUPO') return { procesoId: a.proceso.id, herenciaId: c.id };
-    return { procesoId: a.proceso.id, OR: [{ autorId: a.yo.id, destinatarioId: c.id }, { autorId: c.id, destinatarioId: a.yo.id }] };
+    return { procesoId: a.proceso.id, OR: [{ autorId: a.yo.id, destinatarioId: c.id }, { autorId: c.id, destinatarioId: a.yo.id }], ...(a.yo.accesoDesde ? { creadoEn: { gte: a.yo.accesoDesde } } : {}) };
   }
   private estadoDe(tx: Tx, participanteId: string, c: { tipo: Con['tipo']; id: string }) {
     return tx.conversacion.findFirst({ where: { participanteId, ...(c.tipo === 'GRUPO' ? { herenciaId: c.id } : { otroId: c.id }) } });
@@ -78,7 +79,7 @@ export class MensajesService {
       FROM (
         SELECT m.n, m.autor_id, m.herencia_id, coalesce(m.herencia_id, CASE WHEN m.autor_id = ${yo} THEN m.destinatario_id ELSE m.autor_id END) AS con
         FROM mensaje m
-        WHERE m.proceso_id = ${a.proceso.id}::uuid AND (m.herencia_id = ANY(${[...visibles]}::uuid[]) OR (m.herencia_id IS NULL AND (m.autor_id = ${yo} OR m.destinatario_id = ${yo})))
+        WHERE m.proceso_id = ${a.proceso.id}::uuid AND (m.herencia_id = ANY(${[...visibles]}::uuid[]) OR (m.herencia_id IS NULL AND m.creado_en >= ${a.yo.accesoDesde ?? new Date(0)} AND (m.autor_id = ${yo} OR m.destinatario_id = ${yo})))
       ) x
       LEFT JOIN conversacion c ON c.participante_id = ${yo} AND (CASE WHEN x.herencia_id IS NULL THEN c.otro_id ELSE c.herencia_id END) = x.con
       GROUP BY x.con`;
