@@ -1,3 +1,4 @@
+import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { usarEnlaceDemo } from '../src/acceso/demo.ts';
 import { documento } from '../src/app.ts';
@@ -150,6 +151,20 @@ describe('enlaces a la demo', () => {
     await admin.agente.delete(`${api}/demo/${x.id}`).expect(204);
     expect(await usarEnlaceDemo(e.prisma, token)).toBe(false);
     expect(await enlaces()).toEqual([]);
+  });
+
+  it('los personajes de una demo no salen en el panel, y a quien inviten no se puede registrar', async () => {
+    await admin.agente.post(`${api}/demo`).send({ nota: 'Visita' }).expect(204);
+    const [x] = await enlaces();
+    const visita = request.agent(e.app.getHttpServer());
+    await visita.post('/api/demo').send({ token: x.url.split('#')[1], personaje: 'Marta' }).expect(204);
+    const p = ((await visita.get('/api/procesos').expect(200)).body as { id: string; fase: string }[]).find((q) => q.fase === 'BORRADOR')!;
+    const { body } = await visita.post(`/api/procesos/${p.id}/participantes`).send({ nombre: 'Diego', email: 'desde.demo@ejemplo.es', rol: 'HEREDERO' }).expect(201);
+    await visita.post(`/api/procesos/${p.id}/participantes/${body.id}/invitacion`).send({}).expect((r) => expect(r.status).toBeLessThan(300));
+    expect(await e.prisma.invitacion.count({ where: { email: 'desde.demo@ejemplo.es' } })).toBe(1);
+    expect(JSON.stringify([(await admin.agente.get(`${api}/cuentas`).expect(200)).body, await invitaciones()])).not.toMatch(/vidal\.example|desde\.demo/);
+    await pedir('desde.demo@ejemplo.es');
+    expect(ultimo('desde.demo@ejemplo.es')!.texto).not.toContain('#');
   });
 });
 

@@ -7,6 +7,7 @@ import { LimitarAcceso } from '../acceso/acceso.service.ts';
 import { CambiarCorreoDto, CambiarPerfilDto, ConTokenDto, HerenciaDeCuentaDto, SesionAbiertaDto, YoDto } from '../comun/dto.ts';
 import { Limitar } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, cookieSesion, nombreCookie, type Peticion, Publico, UsuarioActual } from '../comun/permisos.ts';
+import { SinDemo } from '../demo/sinDemo.ts';
 import type { Usuario } from '../generado/client.ts';
 import { CuentaService } from './cuenta.service.ts';
 import { LimitarSubidas, MAX_BYTES } from '../patrimonio/archivos.ts';
@@ -67,7 +68,7 @@ export class CuentaController {
     return this.datos.de(u);
   }
 
-  @Post('yo/correo') @HttpCode(202)
+  @SinDemo() @Post('yo/correo') @HttpCode(202)
   async pedirCambioDeCorreo(@UsuarioActual() u: Usuario, @Body() { email }: CambiarCorreoDto) {
     await this.cuenta.pedirCambioDeCorreo(u, email);
     return { enviado: true };
@@ -82,7 +83,7 @@ export class CuentaController {
     return this.cuenta.anularCorreo(token);
   }
 
-  @Post('yo/eliminar') @HttpCode(202)
+  @SinDemo() @Post('yo/eliminar') @HttpCode(202)
   async pedirEliminar(@UsuarioActual() u: Usuario) {
     await this.cuenta.pedirEliminar(u);
     return { enviado: true };

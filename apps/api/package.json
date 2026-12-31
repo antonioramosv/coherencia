@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "reset": "prisma migrate reset",
     "seed": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env dist/demo/seed.js",
+    "demo:plantilla": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env dist/demo/generar.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -26,6 +27,8 @@
     "@nestjs/swagger": "^12.2.0",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
+    "@vercel/functions": "^4.0.10",
+    "aws4fetch": "^1.0.20",
     "cookie-parser": "^1.4.7",
     "helmet": "^9.0.0",
     "nestjs-zod": "^5.7.0",

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
+import { waitUntil } from '@vercel/functions';
 import { config, esLocal } from '../config.ts';
+import { enDemo } from './contexto.ts';
 import { enHtml } from './plantilla.ts';
 
 export interface Mensaje {
@@ -21,13 +23,16 @@ export abstract class Correo {
 
   /** Espera a la entrega y dice si ha salido. */
   async entregado(m: Mensaje): Promise<boolean> {
+    // En la demo se puede escribir el correo de cualquiera: no sale ninguno
+    if (enDemo()) return true;
     // El error puede incluir la dirección: se registra solo su tipo
     return this.entregar(m).then(() => true, (e: { code?: string }) => { this.log.error(`No se pudo entregar un correo (${e?.code ?? 'desconocido'})`); return false; });
   }
 
   /** No espera a la entrega, para que la respuesta no revele si se envió algo. */
   enviar(m: Mensaje): void {
-    void this.entregado(m);
+    // En Vercel, lo que siga en marcha tras responder se detiene si no se avisa. Fuera no hace nada
+    waitUntil(this.entregado(m));
   }
 }
 
@@ -45,7 +50,9 @@ export const conTls = (smtp: string) => {
 export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
   protected async entregar(m: Mensaje) {
-    this.transporte ??= createTransport(conTls(config.smtpUrl));
+    // Los personajes de una demo no tienen buzón
+    if (/@[0-9a-f]{8}\.vidal\.example$/.test(m.para)) return;
+    this.transporte ??= createTransport({ url: conTls(config.smtpUrl), auth: config.smtpAcceso });
     await this.transporte.sendMail({ from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

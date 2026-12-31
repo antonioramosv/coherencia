@@ -58,7 +58,7 @@ describe('permisos en todas las rutas', () => {
   it('sin sesión, 401 en todo salvo el acceso', async () => {
     const publicas = [];
     for (const { metodo, url, ruta } of rutas) if ((await e.http()[metodo](url).send({})).status !== 401) publicas.push(ruta);
-    expect(publicas.sort()).toEqual(['/api/acceso/enlace', '/api/acceso/entrar', '/api/cuenta/deshacer', '/api/cuenta/eliminar', '/api/invitaciones/enlace']);
+    expect(publicas.sort()).toEqual(['/api/acceso/enlace', '/api/acceso/entrar', '/api/cuenta/deshacer', '/api/cuenta/eliminar', '/api/demo', '/api/demo', '/api/invitaciones/enlace']);
   });
 
   it('un heredero no puede hacer cambios de quien coordina', async () => {

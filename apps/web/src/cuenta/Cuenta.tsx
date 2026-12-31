@@ -1,4 +1,5 @@
 import type { HerenciaDeCuenta, Yo } from '@coherencia/comun';
+import { prepararSubida } from '../archivos.ts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { consultas, llamar } from '../api.ts';
@@ -40,11 +41,10 @@ const Datos = ({ yo }: { yo: Yo }) => {
 
 const TuFoto = ({ yo }: { yo: Yo }) => {
   const elegir = useRef<HTMLInputElement>(null);
-  const cambiar = useCuenta((archivo: File | null) => {
+  const cambiar = useCuenta(async (archivo: File | null) => {
     if (!archivo) return llamar('DELETE', '/yo/foto');
-    if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
     const datos = new FormData();
-    datos.append('archivo', archivo);
+    datos.append('archivo', await prepararSubida(archivo));
     return llamar('POST', '/yo/foto', datos);
   });
   return (

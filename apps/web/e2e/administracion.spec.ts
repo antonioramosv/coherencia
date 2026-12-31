@@ -52,10 +52,22 @@ test('registro solo por invitación y administración', async ({ page, browser }
     await boton(page, 'Crear enlace').click();
     await boton(page, 'Copiar: Jurado del concurso').click();
     await expect(page.getByText('Copiado')).toBeVisible();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/\/demo#[\w-]{43}$/);
+    const enlace = await page.evaluate(() => navigator.clipboard.readText());
+    expect(enlace).toMatch(/\/demo#[\w-]{43}$/);
     await revisar(page);
+    const visita = await persona();
+    await visita.goto(enlace);
+    await expect(visita.getByLabel('Personaje')).toHaveValue('Marta');
+    // Sus personajes no cuentan como cuentas
+    await vista(page, 'Cuentas');
+    await expect(page.getByRole('heading', { name: 'Cuentas (1)' })).toBeVisible();
+    await vista(page, 'Demostración');
+    await expect(page.getByText(/^1 uso/)).toBeVisible();
     await boton(page, 'Anular: Jurado del concurso').click();
     await expect(page.getByText('No hay enlaces.')).toBeVisible();
+    const tarde = await persona();
+    await tarde.goto(enlace);
+    await expect(tarde.getByRole('heading', { name: 'Este enlace ya no sirve' })).toBeVisible();
   });
 
   const rosa = await persona();

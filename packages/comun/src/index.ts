@@ -13,3 +13,4 @@ export * from './reglas.js';
 export * from './cierre.js';
 export * from './conservacion.js';
 export * from './simulador.js';
+export * from './demo.js';

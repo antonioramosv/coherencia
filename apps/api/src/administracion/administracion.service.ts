@@ -45,6 +45,7 @@ export class AdministracionService {
 
   async cuentas(): Promise<CuentaAdmin[]> {
     const us = await this.prisma.usuario.findMany({
+      where: { demoId: null }, // Los personajes de una demo no son cuentas de nadie
       include: { sesiones: { where: { caducaEn: { gt: new Date() } }, select: { usadaEn: true }, orderBy: { usadaEn: 'desc' } }, participantes: { select: { rol: true } } },
       orderBy: { creadoEn: 'desc' },
     });

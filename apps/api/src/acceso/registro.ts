@@ -1,8 +1,11 @@
 import type { Tx } from '../comun/prisma.service.ts';
 import { administra } from '../config.ts';
 
-/** Una invitación a una herencia que todavía se puede aceptar. */
-export const invitacionViva = () => ({ aceptadaEn: null, revocadaEn: null, caducaEn: { gt: new Date() } });
+/** Una invitación a una herencia que todavía se puede aceptar. Las que salen de una demo no cuentan: las puede escribir cualquier visita. */
+export const invitacionViva = () => ({
+  aceptadaEn: null, revocadaEn: null, caducaEn: { gt: new Date() },
+  participante: { proceso: { participantes: { none: { rol: 'COORDINADOR' as const, usuario: { demoId: { not: null } } } } } },
+});
 
 /**
  * Quién puede crear una cuenta mientras el registro es solo por invitación: los correos autorizados desde la
