@@ -1,8 +1,19 @@
+import { createHash } from 'node:crypto';
 import { expect, test } from '@playwright/test';
+import pg from 'pg';
+import { DATOS } from '../playwright.config.ts';
 import { boton, conCorreo, entrar, irA, revisar } from './ayuda.ts';
 
 conCorreo();
-const ENLACE = `/demo#${'x'.repeat(43)}`;
+const SECRETO = 'x'.repeat(43);
+const ENLACE = `/demo#${SECRETO}`;
+// Desde el panel lo crea administracion.spec.ts
+test.beforeAll(async () => {
+  const db = new pg.Client({ connectionString: DATOS.DATABASE_URL });
+  await db.connect();
+  await db.query("INSERT INTO enlace_demo (id, nota, hash, secreto, caduca_en) VALUES (gen_random_uuid(), '', $1, '', now() + interval '1 hour')", [createHash('sha256').update(SECRETO).digest('hex')]);
+  await db.end();
+});
 
 test('la demo: entrar sin registro, ver la herencia como otra persona y restablecerla', async ({ page, browser }) => {
   const fallos: string[] = [];

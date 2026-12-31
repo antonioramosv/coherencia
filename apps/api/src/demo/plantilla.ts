@@ -12,8 +12,8 @@ export interface Plantilla {
   tablas: [modelo: string, filas: Record<string, unknown>[]][];
 }
 export const RUTA_PLANTILLA = new URL('../../demo/plantilla.json', import.meta.url);
-/** Lo que no se copia: claves, sesiones y enlaces, que son de cada visita. */
-export const NO_SE_COPIAN = ['ClaveDatos', 'Limite', 'Demo', 'Sesion', 'EnlaceAcceso', 'Confirmacion', 'Invitacion'];
+/** Lo que no se copia: claves, sesiones y enlaces, que son de cada visita, y lo de la administración. */
+export const NO_SE_COPIAN = ['ClaveDatos', 'Limite', 'Demo', 'Sesion', 'EnlaceAcceso', 'Confirmacion', 'Invitacion', 'CorreoAutorizado', 'EnlaceDemo', 'RegistroAdmin'];
 
 const DIA = 86_400_000;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;

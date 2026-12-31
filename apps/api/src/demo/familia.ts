@@ -68,6 +68,8 @@ export const sembrar = async (app: INestApplication, contar: (texto: string) => 
 
   const emails = NOMBRES.map(correoDe);
   await vaciar(app, emails);
+  // Estas cuentas se crean aunque el registro sea solo por invitación
+  await app.get(PrismaService).usuario.createMany({ data: emails.map((email) => ({ email })), skipDuplicates: true });
   // Repetirla varias veces el mismo día no debe chocar con los límites
   await app.get(PrismaService).limite.deleteMany();
   const { port } = app.getHttpServer().address() as AddressInfo;

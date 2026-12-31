@@ -91,6 +91,10 @@ model Usuario {
   novedadesVistasEn DateTime?      @map("novedades_vistas_en") @db.Timestamptz
   /// Archivo en el almacén privado. Se borra al cambiarla y al eliminar la cuenta.
   fotoClave         String?        @map("foto_clave")
+  /// La administración puede retirarlo. Participar en las herencias de otras personas no depende de esto.
+  creaHerencias     Boolean        @default(true) @map("crea_herencias")
+  /// Mientras tenga fecha, no puede entrar. Lo suyo en las herencias se conserva.
+  suspendidaEn      DateTime?      @map("suspendida_en") @db.Timestamptz
   sesiones          Sesion[]
   confirmaciones    Confirmacion[]
   participantes     Participante[]
@@ -133,18 +137,20 @@ model EnlaceAcceso {
 }
 
 model Sesion {
-  id            String   @id @default(uuid()) @db.Uuid
-  hash          String   @unique
-  usuarioId     String   @map("usuario_id") @db.Uuid
-  usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-  caducaEn      DateTime @map("caduca_en") @db.Timestamptz
+  id            String    @id @default(uuid()) @db.Uuid
+  hash          String    @unique
+  usuarioId     String    @map("usuario_id") @db.Uuid
+  usuario       Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  caducaEn      DateTime  @map("caduca_en") @db.Timestamptz
   /// Se renueva con el uso. false en un dispositivo compartido.
-  recordar      Boolean  @default(true)
+  recordar      Boolean   @default(true)
   /// Navegador y sistema, para que la persona la reconozca. Nunca la IP.
   dispositivo   String?
-  usadaEn       DateTime @default(now()) @map("usada_en") @db.Timestamptz
-  creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+  /// Hasta cuándo puede usar el panel de administración, tras confirmarlo desde el correo.
+  adminHasta    DateTime? @map("admin_hasta") @db.Timestamptz
+  usadaEn       DateTime  @default(now()) @map("usada_en") @db.Timestamptz
+  creadoEn      DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@index([usuarioId])
   @@map("sesion")
@@ -153,8 +159,69 @@ model Sesion {
 enum TipoConfirmacion {
   CORREO
   ELIMINAR
+  ADMINISTRAR
 
   @@map("tipo_confirmacion")
+}
+
+/// Correo que puede crear una cuenta mientras el registro es solo por invitación. Se borra al crearla,
+/// y la cuenta hereda su identificador para que el registro de administración la siga nombrando.
+model CorreoAutorizado {
+  id            String    @id @default(uuid()) @db.Uuid
+  email         String    @unique
+  /// Última vez que se le escribió. Nulo si solo se ha autorizado.
+  avisadoEn     DateTime? @map("avisado_en") @db.Timestamptz
+  creadoEn      DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@map("correo_autorizado")
+}
+
+/// Acceso a la demo que se da a quien lo pide. Al anularlo se borra.
+model EnlaceDemo {
+  id       String    @id @default(uuid()) @db.Uuid
+  /// Para quién es. Solo lo lee la administración.
+  nota     String
+  hash     String    @unique
+  /// Para poder copiarlo otra vez.
+  secreto  String
+  caducaEn DateTime  @map("caduca_en") @db.Timestamptz
+  usos     Int       @default(0)
+  usadoEn  DateTime? @map("usado_en") @db.Timestamptz
+  creadoEn DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@map("enlace_demo")
+}
+
+enum AccionAdmin {
+  PANEL_ABIERTO
+  CORREO_AUTORIZADO
+  CORREO_INVITADO
+  CORREO_RETIRADO
+  CUENTA_SUSPENDIDA
+  CUENTA_REACTIVADA
+  CREAR_PERMITIDO
+  CREAR_RETIRADO
+  SESIONES_CERRADAS
+  CUENTA_ELIMINADA
+  DEMO_CREADA
+  DEMO_ANULADA
+
+  @@map("accion_admin")
+}
+
+/// Lo que se hace desde el panel. Solo admite inserciones y solo guarda identificadores.
+model RegistroAdmin {
+  id       String      @id @default(uuid()) @db.Uuid
+  /// Cuenta que lo hizo.
+  actorId  String      @map("actor_id") @db.Uuid
+  accion   AccionAdmin
+  /// Cuenta o correo autorizado. Sin relación: tiene que quedar aunque se elimine.
+  sobreId  String?     @map("sobre_id") @db.Uuid
+  creadoEn DateTime    @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@index([creadoEn])
+  @@map("registro_admin")
 }
 
 /// Cambio delicado de la cuenta que se confirma desde el correo. Solo se guardan los hash.

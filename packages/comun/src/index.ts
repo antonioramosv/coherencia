@@ -1,6 +1,7 @@
 export * from './dinero.js';
 export * from './fracciones.js';
 export * from './esquemas.js';
+export * from './administracion.js';
 export * from './patrimonio.js';
 export * from './alegaciones.js';
 export * from './voluntad.js';
@@ -12,4 +13,5 @@ export * from './reglas.js';
 export * from './cierre.js';
 export * from './conservacion.js';
 export * from './simulador.js';
+export * from './contacto.js';
 export * from './demo.js';

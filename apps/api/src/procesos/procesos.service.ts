@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { type CambiarCuotas, type CambiarHerencia, type CambiarNecesarias, type CrearHerencia, type CrearProceso, type DetalleProceso, type Evento, pideQuienDecide, problemaDeRegla, type ProcesoEnLista, type ResumenProceso } from '@coherencia/comun';
 import { cent } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
@@ -77,6 +77,7 @@ export class ProcesosService {
   }
 
   async crear(u: Usuario, d: CrearProceso): Promise<ResumenProceso> {
+    if (!u.creaHerencias) throw new ForbiddenException({ statusCode: 403, codigo: 'NO_CREA', message: 'Tu cuenta no puede empezar herencias nuevas.' });
     return this.prisma.$transaction(async (tx) => {
       const p = await tx.proceso.create({ data: { nombre: d.nombre, conservarMeses: d.conservarMeses, herencias: { create: { ...conFecha(d.herencia), ...conRegla({ regla: 'ACUERDO_DE_TODOS', ...d.herencia }) } } } });
       const yo = await tx.participante.create({

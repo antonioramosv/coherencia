@@ -11,7 +11,8 @@ import { ListaAlegaciones } from './alegaciones/Lista.tsx';
 import { NuevaAlegacion } from './alegaciones/Nueva.tsx';
 import { PaginaMensajes } from './mensajes/Mensajes.tsx';
 import { Marco, MarcoProceso, Pagina } from './marco.tsx';
-import { Confirmar, Entrar, Invitacion } from './paginas/acceso.tsx';
+import { AbrirAdministracion, Administracion } from './administracion/Administracion.tsx';
+import { Confirmar, Entrar, Invitacion, Registro } from './paginas/acceso.tsx';
 import { Lista, Nueva } from './paginas/lista.tsx';
 import { NoExiste } from './paginas/noExiste.tsx';
 import { Preparar } from './paginas/preparar.tsx';
@@ -28,6 +29,7 @@ import { Gestion } from './patrimonio/Gestion.tsx';
 import { Inventario } from './patrimonio/Inventario.tsx';
 import { useEnInicio } from './inicio/cabecera.tsx';
 import { Inicio } from './inicio/Inicio.tsx';
+import { Contacto } from './contacto/Contacto.tsx';
 import { Cuenta } from './cuenta/Cuenta.tsx';
 import { PaginaDemo } from './demo/Demo.tsx';
 import { ConfirmarCorreo, DeshacerCorreo, EliminarCuenta } from './cuenta/desdeCorreo.tsx';
@@ -78,14 +80,18 @@ createRoot(document.getElementById('raiz')!).render(
             <Route element={<Pagina />}>
               <Route path="demo" element={<PaginaDemo />} />
               <Route path="entrar" element={<Entrar />} />
+              <Route path="registro" element={<Registro />} />
               <Route path="entrar/confirmar" element={<Confirmar />} />
               <Route path="invitacion" element={<Invitacion />} />
+              <Route path="contacto" element={<Contacto />} />
               <Route path="privacidad" element={<Privacidad />} />
               <Route path="condiciones" element={<Condiciones />} />
               <Route path="cuenta/correo" element={<ConfirmarCorreo />} />
               <Route path="cuenta/deshacer" element={<DeshacerCorreo />} />
               <Route path="cuenta/eliminar" element={<EliminarCuenta />} />
+              <Route path="admin/confirmar" element={<AbrirAdministracion />} />
               <Route element={<ConSesion />}>
+                <Route path="admin" element={<Administracion />} />
                 <Route path="nueva" element={<Nueva />} />
                 <Route path="cuenta" element={<Cuenta />} />
               </Route>

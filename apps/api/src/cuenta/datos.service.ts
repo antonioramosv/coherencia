@@ -20,7 +20,7 @@ export class DatosService {
     ]);
     return {
       generadoEn: new Date().toISOString(),
-      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn, novedadesVistasEn: u.novedadesVistasEn, foto: u.fotoClave && `data:image/jpeg;base64,${(await this.almacen.leer(u.fotoClave)).toString('base64')}` },
+      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn, creaHerencias: u.creaHerencias, novedadesVistasEn: u.novedadesVistasEn, foto: u.fotoClave && `data:image/jpeg;base64,${(await this.almacen.leer(u.fotoClave)).toString('base64')}` },
       sesiones,
       herencias: await Promise.all(participaciones.map(async (p) => {
         const base = { nombre: p.proceso.nombre, fase: p.proceso.fase, miNombre: p.nombre, miCorreo: p.email, miPapel: p.rol };

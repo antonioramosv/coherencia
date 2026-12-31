@@ -2,6 +2,9 @@ export const esLocal = (u: URL) => ['localhost', '127.0.0.1', '[::1]'].includes(
 /** En este ordenador y sin publicar. */
 export const enLocal = () => process.env.NODE_ENV !== 'production' && esLocal(new URL(config.appUrl));
 
+/** Quién administra se decide solo en la configuración: nadie puede dárselo desde la app ni desde la base de datos. */
+export const administra = (email: string) => config.administradores.includes(email);
+
 /** Lo que sería un agujero en un servidor publicado impide arrancar. */
 export const comprobarConfiguracion = () => {
   if (enLocal()) return;
@@ -60,6 +63,18 @@ export const config = {
       process.env.MAPA_URL ??
       'https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}'
     );
+  },
+  /** Por ahora solo entra quien recibe una invitación. Con REGISTRO=abierto, cualquiera. */
+  get registroAbierto() {
+    return process.env.REGISTRO === 'abierto';
+  },
+  /** Correos que administran, separados por comas. */
+  get administradores() {
+    return (process.env.ADMINISTRADORES ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+  },
+  /** A quién llega el formulario de contacto. Nunca se enseña: ni en la web, ni en una respuesta, ni en un correo a otra persona. */
+  get contacto() {
+    return process.env.CONTACTO || undefined;
   },
   /** Correos de acceso al día para quien todavía no tiene cuenta, entre todos. */
   get altasAlDia() {

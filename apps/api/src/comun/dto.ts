@@ -9,6 +9,14 @@ export class OfrecerRelevoDto extends createZodDto(c.OfrecerRelevo) {}
 export class SesionAbiertaDto extends createZodDto(c.SesionAbierta) {}
 export class HerenciaDeCuentaDto extends createZodDto(c.HerenciaDeCuenta) {}
 export class CambiarPerfilDto extends createZodDto(c.CambiarPerfil) {}
+export class AutorizarCorreosDto extends createZodDto(c.AutorizarCorreos) {}
+export class CambiarCuentaDto extends createZodDto(c.CambiarCuenta) {}
+export class CuentaAdminDto extends createZodDto(c.CuentaAdmin) {}
+export class InvitacionesAdminDto extends createZodDto(c.InvitacionesAdmin) {}
+export class CrearEnlaceDemoDto extends createZodDto(c.CrearEnlaceDemo) {}
+export class EnlaceDemoDto extends createZodDto(c.EnlaceDemo) {}
+export class AutorizadosDto extends createZodDto(c.Autorizados) {}
+export class AnotacionAdminDto extends createZodDto(c.AnotacionAdmin) {}
 export class CrearProcesoDto extends createZodDto(c.CrearProceso) {}
 export class CambiarProcesoDto extends createZodDto(c.CambiarProceso) {}
 export class CrearHerenciaDto extends createZodDto(c.CrearHerencia) {}
@@ -85,5 +93,6 @@ export class TerminarEncuentroDto extends createZodDto(c.TerminarEncuentro) {}
 export class RetomarDto extends createZodDto(c.Retomar) {}
 export class CerrarDto extends createZodDto(c.Cerrar) {}
 export class CambiarConservacionDto extends createZodDto(c.CambiarConservacion) {}
+export class ContactarDto extends createZodDto(c.Contactar) {}
 export class EntrarEnDemoDto extends createZodDto(c.EntrarEnDemo) {}
 export class EstadoDemoDto extends createZodDto(c.EstadoDemo) {}

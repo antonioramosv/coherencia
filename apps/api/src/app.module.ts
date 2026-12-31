@@ -3,6 +3,9 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { AccesoController } from './acceso/acceso.controller.ts';
 import { AccesoService } from './acceso/acceso.service.ts';
+import { AdminGuard } from './administracion/admin.guard.ts';
+import { AdministracionController } from './administracion/administracion.controller.ts';
+import { AdministracionService } from './administracion/administracion.service.ts';
 import { AlegacionesController } from './alegaciones/alegaciones.controller.ts';
 import { AlegacionesService } from './alegaciones/alegaciones.service.ts';
 import { HistorialService } from './alegaciones/historial.service.ts';
@@ -36,6 +39,7 @@ import { CambiosService } from './propuesta/cambios.service.ts';
 import { PropuestaController } from './propuesta/propuesta.controller.ts';
 import { PropuestaService } from './propuesta/propuesta.service.ts';
 import { BorradoService } from './cuenta/borrado.service.ts';
+import { ContactoController } from './contacto/contacto.controller.ts';
 import { CuentaController } from './cuenta/cuenta.controller.ts';
 import { CuentaService } from './cuenta/cuenta.service.ts';
 import { DatosService } from './cuenta/datos.service.ts';
@@ -57,16 +61,17 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController, DemoController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController, DemoController, AdministracionController, ContactoController],
   providers: [
     Cifrado, PrismaService, LimiteService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService, SimuladorService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
-    CuentaService, BorradoService, DatosService, RetratoService, RelevoService, CampanaService, ConservacionService, DemoService,
+    CuentaService, BorradoService, DatosService, RetratoService, RelevoService, CampanaService, ConservacionService, DemoService, AdministracionService,
     { provide: Almacen, useClass: config.s3 ? AlmacenS3 : AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
-    // El orden importa: primero quién es, después si participa y por último cuántas veces
+    // El orden importa: primero quién es, después si administra o participa y por último cuántas veces
     { provide: APP_GUARD, useClass: SesionGuard },
+    { provide: APP_GUARD, useClass: AdminGuard },
     { provide: APP_GUARD, useClass: ProcesoGuard },
     { provide: APP_GUARD, useClass: DemoGuard },
     { provide: APP_GUARD, useClass: LimiteGuard },

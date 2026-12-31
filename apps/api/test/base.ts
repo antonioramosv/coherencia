@@ -18,6 +18,8 @@ export default async () => {
   process.env.ARCHIVOS_DIR = mkdtempSync(join(tmpdir(), 'coherencia-'));
   process.env.APP_URL = 'http://localhost:5173';
   process.env.ALTAS_AL_DIA = '100000';
+  // administracion.test.ts prueba el registro limitado
+  process.env.REGISTRO = 'abierto';
   // Sin pasar por node_modules/.bin, que Windows no puede ejecutar directamente
   execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env: process.env, stdio: 'pipe' });
   return async () => {

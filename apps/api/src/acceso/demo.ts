@@ -1,5 +1,8 @@
 import type { Tx } from '../comun/prisma.service.ts';
-import { enLocal } from '../config.ts';
+import { huella } from '../comun/secretos.ts';
 
-/** Si el enlace permite abrir una demo. Provisional: los enlaces se crean en el panel de administración; hasta que exista, solo valen en este ordenador. */
-export const usarEnlaceDemo = (_tx: Tx, token: string): Promise<boolean> => Promise.resolve(enLocal() && !token.startsWith('anulado'));
+/** Cuenta un uso y dice si el enlace vale. Sirve varias veces, hasta que caduca o se anula desde la administración. */
+export const usarEnlaceDemo = async (tx: Tx, secreto: string): Promise<boolean> => {
+  const { count } = await tx.enlaceDemo.updateMany({ where: { hash: huella(secreto), caducaEn: { gt: new Date() } }, data: { usos: { increment: 1 }, usadoEn: new Date() } });
+  return count > 0;
+};

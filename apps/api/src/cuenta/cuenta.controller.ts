@@ -12,7 +12,8 @@ import type { Usuario } from '../generado/client.ts';
 import { CuentaService } from './cuenta.service.ts';
 import { LimitarSubidas, MAX_BYTES } from '../patrimonio/archivos.ts';
 import { DatosService } from './datos.service.ts';
-import { RetratoService, versionDeFoto } from './retrato.service.ts';
+import { RetratoService } from './retrato.service.ts';
+import { paraYo } from './yo.ts';
 
 const ConFoto = () => applyDecorators(UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 0 } })), ApiConsumes('multipart/form-data'));
 const enJpeg = (datos: Buffer) => new StreamableFile(datos, { type: 'image/jpeg', length: datos.length, disposition: 'inline' });
@@ -24,7 +25,7 @@ export class CuentaController {
 
   @Patch('yo') @ZodResponse({ type: YoDto })
   async cambiar(@UsuarioActual() u: Usuario, @Body() d: CambiarPerfilDto) {
-    return { ...(await this.cuenta.cambiar(u, d)), foto: versionDeFoto(u.fotoClave) };
+    return paraYo(await this.cuenta.cambiar(u, d));
   }
 
   @LimitarSubidas() @Post('yo/foto') @HttpCode(204) @ConFoto()

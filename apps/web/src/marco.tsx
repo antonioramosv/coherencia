@@ -223,7 +223,7 @@ export const MarcoProceso = () => {
 /** Dos maneras de ver lo mismo. Van en la dirección, para poder volver a ellas. */
 export const Vistas = ({ etiqueta, actual, vistas }: { etiqueta: string; actual: string; vistas: { id: string; texto: string }[] }) => (
   <nav aria-label={etiqueta}>
-    <ul className="inline-flex gap-1 rounded-xl bg-verde-claro p-1">
+    <ul className="inline-flex flex-wrap gap-1 rounded-xl bg-verde-claro p-1">
       {vistas.map((v) => (
         <li key={v.id}><Link to={v.id ? `?ver=${v.id}` : '?'} replace aria-current={v.id === actual ? 'page' : undefined} className={`inline-flex min-h-11 items-center rounded-lg px-5 no-underline ${v.id === actual ? 'bg-white font-semibold shadow-sm' : 'text-tinta hover:bg-white/60'}`}>{v.texto}</Link></li>
       ))}

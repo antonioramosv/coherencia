@@ -1,16 +1,20 @@
 import request from 'supertest';
 import type { DetalleProceso, EstadoDemo, MiPropuesta, ProcesoEnLista } from '@coherencia/comun';
 import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
+import { huella } from '../src/comun/secretos.ts';
 import { DemoService } from '../src/demo/demo.service.ts';
 import { copiar } from '../src/demo/plantilla.ts';
 import { arrancar, buzon } from './ayuda.ts';
 
+const token = 'x'.repeat(43);
 let e: Awaited<ReturnType<typeof arrancar>>;
-beforeAll(async () => { e = await arrancar(); });
+beforeAll(async () => {
+  e = await arrancar();
+  await e.prisma.enlaceDemo.create({ data: { nota: 'Pruebas', secreto: token, hash: huella(token), caducaEn: new Date(Date.now() + 3_600_000) } });
+});
 beforeEach(() => e.prisma.limite.deleteMany());
 afterAll(async () => { await e.app.close(); });
 
-const token = 'x'.repeat(43);
 const visita = async (personaje = 'Marta') => {
   const agente = request.agent(e.app.getHttpServer());
   await agente.post('/api/demo').send({ token, personaje }).expect(204);

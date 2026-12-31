@@ -12,6 +12,10 @@ export interface Mensaje {
   texto: string;
   /** Qué dice el botón. */
   boton?: string;
+  /** A quién llega la respuesta. */
+  responderA?: string;
+  /** Sale también desde una demo. Solo si quien visita no elige a quién llega. */
+  desdeDemo?: boolean;
 }
 
 /** Los correos solo avisan y enlazan: nunca llevan importes, bienes, nombres de fallecidos ni preferencias. */
@@ -22,7 +26,7 @@ export abstract class Correo {
   /** Espera a la entrega y dice si ha salido. */
   async entregado(m: Mensaje): Promise<boolean> {
     // En la demo se puede escribir el correo de cualquiera: no sale ninguno
-    if (enDemo()) return true;
+    if (enDemo() && !m.desdeDemo) return true;
     // El error puede incluir la dirección: se registra solo su tipo
     return this.entregar(m).then(() => true, (e: { code?: string }) => { this.log.error(`No se pudo entregar un correo (${e?.code ?? 'desconocido'})`); return false; });
   }
@@ -51,6 +55,6 @@ export class CorreoSmtp extends Correo {
     // Los personajes de una demo no tienen buzón
     if (/@[0-9a-f]{8}\.vidal\.example$/.test(m.para)) return;
     this.transporte ??= createTransport({ url: conTls(config.smtpUrl), auth: config.smtpAcceso });
-    await this.transporte.sendMail({ from: config.correoDe, to: m.para, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
+    await this.transporte.sendMail({ from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

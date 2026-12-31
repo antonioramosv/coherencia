@@ -180,7 +180,7 @@ Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 | CU-9 | 2026-12-31 | Eliminar la cuenta se confirma desde el correo. | No se puede deshacer. |
 | CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
 | CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
-| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Su correo no aparece en la web ni como remitente: es también el de la cuenta administradora. | El repositorio es público, y así es más difícil atacarla. |
+| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Se le escribe desde el formulario de contacto (AD-10): su correo no aparece en la web ni como remitente. | El repositorio es público, y así es más difícil atacar la cuenta administradora. |
 | CU-13 | 2026-12-31 | Cada persona puede poner una foto suya, voluntaria. La ven solo quienes comparten una herencia con ella. Se guarda recortada a 480 px, sin los metadatos del archivo, entra en la descarga de datos y se borra con la cuenta. Sin foto, sus iniciales. | En un reparto entre familiares, reconocer una cara es más rápido que leer un nombre. |
 
 ## Motor: cambios por la ley
@@ -286,6 +286,23 @@ Lo pidió Antonio el 2026-12-31: ir colocando los bienes en la rueda y ver al mo
 | SE-12 | 2026-12-31 | Fuera de local, la API no arranca sin https, sin `CLAVE_MAESTRA`, con un `CRON_SECRET` corto o con una conexión a la base de datos sin verificar. | Un descuido al publicar no debe pasar inadvertido. |
 | SE-13 | 2026-12-31 | Solo se admiten fotos en formatos de imagen corrientes, que se vuelven a generar al subirlas. SVG, no. | Un SVG puede llevar código. |
 | SE-14 | 2026-12-31 | La web solo ejecuta su propio código y solo se conecta a su propio servidor. Las cabeceras están en `vercel.json`, y el recorrido en el navegador las usa. | Aunque alguien colara un texto malicioso, no podría ejecutarse ni enviar datos fuera. |
+
+## Registro y administración
+
+Lo pidió Antonio el 2026-12-31: registro solo por invitación, por ahora, y un panel de administración.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| AD-1 | 2026-12-31 | Crean una cuenta los correos autorizados desde el panel, las personas con una invitación pendiente a una herencia y quien administra. `REGISTRO=abierto` lo abre a cualquiera. | Quien coordina tiene que poder invitar sin pedir permiso para cada heredero. |
+| AD-2 | 2026-12-31 | Al pedir un enlace, la pantalla es la misma tenga o no acceso ese correo, y siempre ofrece solicitar una invitación. Que no lo tiene se dice solo en un correo a esa dirección, como mucho uno al día. | Decirlo en la pantalla dejaría averiguar quién participa en un reparto. |
+| AD-3 | 2026-12-31 | El permiso se comprueba al pedir el enlace y al usarlo, y se borra al crear la cuenta. Quien la elimina necesita otra invitación. | Retirarlo debe tener efecto inmediato, y no se guardan correos que ya no hacen falta. |
+| AD-4 | 2026-12-31 | Quién administra se indica en `ADMINISTRADORES`, en la configuración del servidor. No se puede conceder desde la app, y una cuenta de administración no se puede suspender, eliminar ni cambiar de correo desde ella. | Ni un fallo de la app ni quien entre en la base de datos puede crear administradores. |
+| AD-5 | 2026-12-31 | Para abrir el panel hay que confirmarlo con un enlace al correo. Vale una hora y solo para esa sesión. A quien no administra se le responde que la página no existe. | Las sesiones duran 90 días: una olvidada en un dispositivo no debe bastar. |
+| AD-6 | 2026-12-31 | El panel enseña cuentas, permisos, invitaciones y en cuántas herencias está cada persona, nunca su nombre ni su contenido. | Es privado de cada familia. |
+| AD-7 | 2026-12-31 | Se puede suspender y reactivar una cuenta, cerrar sus sesiones, impedir que cree herencias y eliminarla. Eliminarla sigue las reglas de CU: si coordina una herencia compartida, antes tiene que pasarla. A la persona se le avisa por correo si se suspende, se reactiva o se elimina. | Nadie debe perder un reparto por una decisión de la administración. |
+| AD-8 | 2026-12-31 | Cada apertura del panel y cada cambio quedan en `registro_admin`, que la base de datos no deja modificar. Solo guarda identificadores: si la cuenta se elimina, deja de saberse de quién era. | Constancia sin conservar datos de quien se ha ido. |
+| AD-9 | 2026-12-31 | A la demostración solo se entra con un enlace creado en el panel. Vale 30 días, sirve varias veces y se puede anular. Se guarda cifrado, para poder copiarlo otra vez. | Pedido por Antonio: la da él a quien se lo pide, para evitar un uso innecesario. |
+| AD-10 | 2026-12-31 | Para escribir al responsable hay un formulario en `/contacto`. Su correo (`CONTACTO`) solo está en el servidor: no aparece en la web, en las respuestas de la API ni en los correos a otras personas. El mensaje no se guarda. Como máximo, 5 por red y hora, y 50 al día entre todos. | Lo pidió Antonio, para dificultar ataques. El límite reserva los correos del plan gratuito para poder entrar. |
 
 ## Demo y publicación
 
