@@ -16,6 +16,6 @@ Lo que no se quita, aunque se acorte:
 - quién leerá las preferencias y los motivos, y cuándo
 - si un bien o una donación cuenta dentro de la parte
 - que algo no se podrá cambiar ni borrar
-- que Coherencia no interpreta el testamento ni da asesoramiento jurídico
+- que Coherencia no interpreta el testamento, donde se anota, y que no da asesoramiento jurídico, solo en las condiciones de uso
 
 Antes de dar por buena una pantalla: tapa cada texto y mira si se sigue entendiendo. Si se entiende, sobra.

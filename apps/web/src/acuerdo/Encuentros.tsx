@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { llamar, urlAdjunto, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Campo, Fallo, Nota, Tarjeta } from '../componentes.tsx';
+import { RetratoDe } from '../personas/Persona.tsx';
 import { Miniatura } from '../patrimonio/Miniatura.tsx';
 import { hora, t } from '../textos/index.ts';
 import { Casillas, type P, type PC } from './comun.tsx';
@@ -33,8 +34,8 @@ const Convocar = ({ p }: P) => {
 /** El reparto a la vista de todos. Mover un bien aquí no cambia nada hasta que se termina. */
 const Columna = ({ p, x, i, todas, movidos, mover }: P & { x: ParteDePersona; i: number; todas: ParteDePersona[]; movidos: Set<string>; mover: (bienId: string, a: string) => void }) => (
   <section aria-labelledby={`m-${x.participanteId}`} className="grid content-start gap-4 rounded-2xl bg-papel p-4">
-    <div className="grid grid-cols-[4.5rem_1fr] items-center gap-4">
-      <Anillo total={x.parteCent} grosor={26} exceso={Math.max(0, -x.importeCent)} tramos={[{ id: 'b', valor: Math.min(x.valorBienesCent, x.parteCent), tono: tonoDe(i) }, { id: 'd', valor: Math.max(0, x.importeCent), tono: 'dinero' }]} />
+    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-4">
+      <Anillo total={x.parteCent} grosor={26} exceso={Math.max(0, -x.importeCent)} tramos={[{ id: 'b', valor: Math.min(x.valorBienesCent, x.parteCent), tono: tonoDe(i) }, { id: 'd', valor: Math.max(0, x.importeCent), tono: 'dinero' }]}><RetratoDe p={p} id={x.participanteId} className="size-9 text-base" /></Anillo>
       <div>
         <h3 id={`m-${x.participanteId}`} className="wrap-anywhere">{x.nombre}</h3>
         <p className="font-semibold">{t(x.importeCent < 0 ? 'acu.aporta' : 'acu.recibe', { importe: euros(Math.abs(x.importeCent)) })}</p>
@@ -42,7 +43,7 @@ const Columna = ({ p, x, i, todas, movidos, mover }: P & { x: ParteDePersona; i:
     </div>
     <ul className="grid gap-2">
       {x.bienes.map((b) => (
-        <li key={b.id} className={`grid grid-cols-[4.5rem_1fr] items-center gap-3 rounded-xl border-2 bg-white p-2 ${movidos.has(b.id) ? 'border-verde' : 'border-linea'}`}>
+        <li key={b.id} className={`grid grid-cols-[5.5rem_1fr] items-center gap-3 rounded-xl border-2 bg-white p-2 ${movidos.has(b.id) ? 'border-verde' : 'border-linea'}`}>
           <Miniatura foto={b.fotoId ? urlAdjunto(p.id, b.fotoId) : undefined} categoria={b.categoria} />
           <div className="min-w-0">
             <p className="leading-tight font-semibold wrap-anywhere">{b.nombre}</p>

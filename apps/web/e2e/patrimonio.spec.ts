@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { apiDe, boton, conCorreo, enlaceDe, entrar, irA, otraPersona, revisar } from './ayuda.ts';
+import { apiDe, boton, conCorreo, enlaceDe, entrar, foto, irA, otraPersona, revisar } from './ayuda.ts';
 
 conCorreo();
-/** Un PNG liso de 64 × 48. */
-const foto = { name: 'casa.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAARElEQVR42u3PQQkAAAgEsOufwR5msJUV/AqDFVim67UICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICFwtl9RReHcm0HsAAAAASUVORK5CYII=', 'base64') };
 const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4 prueba') });
 
 test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser }) => {
@@ -27,7 +25,7 @@ test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser })
     await page.getByLabel('Calle').fill('América');
     await page.getByLabel('Número').fill('37');
     await revisar(page);
-    await boton(page, 'Buscar').click();
+    await page.getByRole('button', { name: 'Buscar', exact: true }).click();
     await page.getByLabel('Filtrar por planta o puerta').fill('02');
     await revisar(page);
     await page.getByRole('listitem').getByRole('button').first().click();
@@ -75,6 +73,16 @@ test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser })
     await expect(page.getByRole('link', { name: 'Abrir Escritorio de nogal' })).toBeVisible();
     await page.getByText('Sin ubicación en el mapa (1)').click();
     await expect(page.getByRole('link', { name: 'Abrir Anillo' })).toBeVisible();
+  });
+
+  await test.step('busca un bien sin tildes y va a su ficha', async () => {
+    await page.keyboard.press('Control+k');
+    await expect(page.getByRole('option', { name: 'Inventario' })).toBeVisible();
+    await page.keyboard.type('america');
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await revisar(page);
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { name: 'Piso de América' })).toBeVisible();
   });
 
   await test.step('guarda documentos de la herencia, reservados o para todos', async () => {

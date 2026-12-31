@@ -17,6 +17,10 @@ export const prepararFoto = async (datos: Uint8Array): Promise<Buffer> => {
   }
 };
 
+/** Foto de una persona: cuadrada, pequeña y centrada en lo que más destaca. */
+export const prepararRetrato = async (datos: Uint8Array): Promise<Buffer> =>
+  sharp(await prepararFoto(datos)).resize({ width: 480, height: 480, fit: 'cover', position: 'attention' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+
 /** El tipo se decide por el contenido, no por lo que diga el navegador. */
 export const prepararDocumento = async (datos: Uint8Array): Promise<{ datos: Uint8Array; mime: string }> => {
   if (Buffer.from(datos.subarray(0, 5)).toString('latin1') === '%PDF-') return { datos, mime: 'application/pdf' };

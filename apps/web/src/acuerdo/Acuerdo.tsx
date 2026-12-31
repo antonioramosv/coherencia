@@ -8,6 +8,7 @@ import { AreaTexto, Boton, Cargando, Enlace, Encabezado, Fallo, Nota, Tarjeta } 
 import { Pestanas } from '../marco.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { useFase } from '../patrimonio/Gestion.tsx';
+import { Persona } from '../personas/Persona.tsx';
 import { fecha, t } from '../textos/index.ts';
 import { enAcuerdo, type P, type PC } from './comun.tsx';
 import { Encuentros } from './Encuentros.tsx';
@@ -64,13 +65,13 @@ const Coordinar = ({ p, c }: PC) => {
   );
 };
 
-const Quienes = ({ c, coordina }: { c: PC['c']; coordina: boolean }) => (
+const Quienes = ({ p, c, coordina }: PC & { coordina: boolean }) => (
   <Tarjeta>
     <h2>{t('acu.respuestas')}</h2>
     <ul className="mt-2 divide-y divide-linea">
       {c.personas.map((x) => (
-        <li key={x.participanteId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
-          <span><strong>{x.nombre}</strong>{x.sinCuota && <span className="block text-base text-suave">{t('acu.sinCuota')}</span>}</span>
+        <li key={x.participanteId} className="flex flex-wrap items-center justify-between gap-x-4 py-3">
+          <Persona p={p} id={x.participanteId} nombre={x.nombre}>{x.sinCuota && <span className="block text-base text-suave">{t('acu.sinCuota')}</span>}</Persona>
           <span className={x.decision === 'ACEPTA' ? 'font-semibold text-verde' : ''}>{t(x.decision ? `acu.suya.${x.decision}` : 'acu.suya.falta')}</span>
         </li>
       ))}
@@ -110,7 +111,7 @@ const Vista = ({ p }: P) => {
             {abierto && !vigente && <Nota>{t('acu.sinVigente')}</Nota>}
             {abierto && vigente && c.mia && <MiRespuesta key={`${c.numero}${p.fase}`} p={p} c={c} x={x} />}
             {abierto && vigente && !c.mia && !coordina && <Tarjeta className="grid gap-4"><p>{t('acu.soloMiras')}</p><p><Enlace a={`/procesos/${p.id}/propuesta`} estilo="secundario">{t('proceso.verPropuesta')}</Enlace></p></Tarjeta>}
-            {c.personas.length > 0 && p.fase !== 'RECLAMACIONES' && <Quienes c={c} coordina={coordina && p.fase !== 'CERRADO'} />}
+            {c.personas.length > 0 && p.fase !== 'RECLAMACIONES' && <Quienes p={p} c={c} coordina={coordina && p.fase !== 'CERRADO'} />}
           </div>
           <div className="grid gap-5">
             {alLado && abierto && coordina && <Coordinar p={p} c={c} />}

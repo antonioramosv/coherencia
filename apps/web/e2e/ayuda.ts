@@ -31,6 +31,8 @@ export const enlaceDe = async (para: string, ruta: string) => {
 };
 /** Accesible según axe y sin desplazamiento horizontal, también en otros anchos. */
 export const revisar = async (page: Page) => {
+  // Arriba del todo: a media página, axe da por pequeño lo que la cabecera fija tapa en ese momento
+  await page.evaluate(() => scrollTo(0, 0));
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   const vista = page.viewportSize()!;
@@ -81,3 +83,5 @@ export const aceptar = async (page: Page, correo: string) => {
   await boton(page, 'Entrar').click();
   await expect(page).not.toHaveURL(/entrar|invitacion/);
 };
+/** Un PNG liso de 64 × 48. */
+export const foto = { name: 'casa.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAAAwCAIAAAAuKetIAAAARElEQVR42u3PQQkAAAgEsOufwR5msJUV/AqDFVim67UICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICFwtl9RReHcm0HsAAAAASUVORK5CYII=', 'base64') };

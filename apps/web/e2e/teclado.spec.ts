@@ -122,7 +122,7 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
   await test.step('en una cerrada, sabe cuándo se borra y puede descargarla', async () => {
     await abrir(carla, 'Familia Vidal · Cerrado');
     await expect(carla.getByRole('heading', { name: /^Se borra el \d+ de \w+ de \d{4}$/ })).toBeVisible();
-    await expect(boton(carla, 'Cambiar')).toHaveCount(0);
+    await expect(carla.getByRole('button', { name: 'Cambiar', exact: true })).toHaveCount(0);
     await llegar(carla, carla.getByRole('link', { name: 'Descargar el documento' }));
     await revisar(carla);
   });
@@ -137,7 +137,7 @@ test('quien coordina cambia cuánto se guarda un reparto cerrado', async ({ page
   await expect(page.getByRole('link', { name: 'Familia Vidal · Preparación' })).toBeVisible();
   await revisar(page);
   await page.getByRole('link', { name: 'Familia Vidal · Cerrado' }).click();
-  await boton(page, 'Cambiar').click();
+  await page.getByRole('button', { name: 'Cambiar', exact: true }).click();
   await page.getByLabel('Cuánto se guarda tras el cierre').selectOption('Siempre');
   await revisar(page);
   await boton(page, 'Guardar').click();

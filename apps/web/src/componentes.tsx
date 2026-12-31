@@ -92,20 +92,13 @@ export const Fallo = ({ error }: { error: Error | null }) => (
 export const Cargando = () => <p role="status" className="text-suave">{t('app.cargando')}</p>;
 
 export const LINEA: Fase[] = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO'];
-export const LineaDeFases = ({ fase }: { fase: Fase }) => {
+/** Cuánto lleva hecho una herencia. Acompaña siempre al nombre de la fase. */
+export const Avance = ({ fase, claro = false }: { fase: Fase; claro?: boolean }) => {
   const n = LINEA.indexOf(fase);
-  return (
-    <nav aria-label={t('fase.linea')}>
-      <p className="font-semibold sm:hidden">{t(`fase.${fase}`)}{n >= 0 && <span className="font-normal text-suave"> · {n + 1}/{LINEA.length}</span>}</p>
-      <ol className="mt-2 flex gap-1.5">
-        {LINEA.map((f, i) => (
-          <li key={f} aria-current={f === fase ? 'step' : undefined} className="min-w-0 flex-1">
-            <span className={`block h-2.5 rounded-full ${i < n ? 'bg-verde-medio' : i === n ? 'bg-verde' : 'bg-linea'}`} />
-            <span className={`sr-only text-base leading-tight sm:not-sr-only sm:mt-2 sm:block ${i === n ? 'font-semibold' : 'text-suave'}`}>{t(`fase.${f}`)}</span>
-          </li>
-        ))}
-      </ol>
-    </nav>
+  return n < 0 ? null : (
+    <span className="flex gap-1" aria-hidden="true">
+      {LINEA.map((f, i) => <i key={f} className={`h-1.5 flex-1 rounded-full ${claro ? (i === n ? 'bg-white' : i < n ? 'bg-acento' : 'bg-white/25') : i < n || fase === 'CERRADO' ? 'bg-acento' : i === n ? 'bg-verde' : 'bg-linea'}`} />)}
+    </span>
   );
 };
 

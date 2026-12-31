@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from
 import { ZodResponse } from 'nestjs-zod';
 import {
   CambiarCuotasDto, CambiarNecesariasDto, CambiarHerenciaDto, CambiarParticipanteDto, CambiarProcesoDto, CrearHerenciaDto, CrearParticipanteDto, CrearProcesoDto,
-  DetalleProcesoDto, EventoDto, ResumenProcesoDto,
+  DetalleProcesoDto, EventoDto, ProcesoEnListaDto, ResumenProcesoDto,
 } from '../comun/dto.ts';
 import { type Acceso, AccesoActual, UsuarioActual, VisibleEnBorrador } from '../comun/permisos.ts';
 import type { Usuario } from '../generado/client.ts';
@@ -14,7 +14,7 @@ import { ProcesosService } from './procesos.service.ts';
 export class ProcesosController {
   constructor(private readonly procesos: ProcesosService, private readonly participantes: ParticipantesService) {}
 
-  @Get() @ZodResponse({ type: [ResumenProcesoDto] })
+  @Get() @ZodResponse({ type: [ProcesoEnListaDto] })
   mios(@UsuarioActual() u: Usuario) {
     return this.procesos.mios(u);
   }

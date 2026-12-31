@@ -1,16 +1,18 @@
-import { type DetalleProceso, escribirFraccion, euros, type Fase, FASES_ABIERTAS, type Inventario } from '@coherencia/comun';
+import { type DetalleProceso, escribirFraccion, type Fase, FASES_ABIERTAS, type Inventario } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
 import { FinalDe, Parar } from '../acuerdo/Final.tsx';
 import { Resumen } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi } from '../api.ts';
-import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
+import { Cargando, Enlace, Fallo, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { PASO_DE } from '../marco.tsx';
-import { type Clave, fecha, momento, t } from '../textos/index.ts';
+import { type Clave, dia, fecha, hora, t } from '../textos/index.ts';
+import { Persona, RetratoDe } from '../personas/Persona.tsx';
 import { SinAcceso } from '../cuenta/SinAcceso.tsx';
 import { Conservacion } from './conservacion.tsx';
 import { NoExiste } from './noExiste.tsx';
+import { Rueda } from './Rueda.tsx';
 
 /** Carga el proceso de la URL y se ocupa de la espera y de los errores. */
 export const ConProceso = ({ children }: { children: (p: DetalleProceso) => ReactNode }) => {
@@ -36,20 +38,12 @@ const QueToca = ({ p, inv }: { p: DetalleProceso; inv?: Inventario }) => {
     : p.misPreferencias === 'ENVIADAS' && !coordina ? ['pref.yaEnviaste', 'pref.verMias', 'preferencias']
     : ['pref.enCurso', 'pref.verQuien', 'preferencias/seguimiento'];
   return (
-    <section className="grid content-between gap-6 rounded-2xl bg-verde p-6 text-white lg:p-8">
-      <h2 className="text-[1.6rem] text-balance lg:text-[1.9rem]">{t(texto)}</h2>
-      {enlace && <p><Enlace a={a!} estilo="claro">{t(enlace)}</Enlace></p>}
+    <section className="flex flex-wrap items-center justify-between gap-x-10 gap-y-5 rounded-2xl bg-[#f8ede6] px-6 py-6 lg:px-7">
+      <h2 className="text-[1.45rem] text-balance lg:text-[1.65rem]">{t(texto)}</h2>
+      {enlace && <p className="shrink-0"><Enlace a={a!}>{t(enlace)}</Enlace></p>}
     </section>
   );
 };
-
-const Cifra = ({ nombre, valor, nota }: { nombre: string; valor: string; nota?: string }) => (
-  <Tarjeta className="grid content-center gap-1">
-    <p className="text-suave">{nombre}</p>
-    <p className="text-[1.9rem] leading-tight font-bold tracking-tight">{valor}</p>
-    {nota && <p className="text-base text-suave">{nota}</p>}
-  </Tarjeta>
-);
 
 const Personas = ({ p }: { p: DetalleProceso }) => (
   <Tarjeta>
@@ -57,11 +51,11 @@ const Personas = ({ p }: { p: DetalleProceso }) => (
     <ul className="mt-2 divide-y divide-linea">
       {p.participantes.map((x) => (
         <li key={x.id} className="grid gap-x-6 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
-          <span>
-            <strong>{x.nombre}</strong>{x.soyYo && ` (${t('rol.tu')})`}
+          <Persona p={p} id={x.id} nombre={x.nombre}>
+            {x.soyYo && ` (${t('rol.tu')})`}
             <span className="block text-base text-suave">{[papelDe(p, x), x.estadoInvitacion !== 'ACEPTADA' && t(`invitado.${x.estadoInvitacion}`)].filter(Boolean).join(' · ')}</span>
-          </span>
-          <span className="sm:text-right">
+          </Persona>
+          <span className="max-sm:pl-14 sm:text-right">
             {p.herencias.map((h) => ({ h, c: h.cuotas.find((y) => y.participanteId === x.id) })).filter((y) => y.c).map(({ h, c }) => (
               <span key={h.id} className="block font-semibold">{escribirFraccion(c!)}{p.herencias.length > 1 && <span className="font-normal text-suave"> · {h.nombre}</span>}</span>
             ))}
@@ -78,19 +72,11 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
   const inv = useQuery({ ...consultas.inventario(p.id), enabled: p.abierto }).data;
   if (!p.abierto) return <div className="grid max-w-2xl gap-6"><Titulo>{p.nombre}</Titulo><Tarjeta><h2>{t('proceso.preparando')}</h2><p className="mt-2">{t('proceso.preparandoAyuda')}</p></Tarjeta></div>;
   return (
-    <div className="grid gap-8">
+    <div className="grid gap-6">
       <Titulo>{t('menu.resumen')}</Titulo>
-      {p.fase !== 'PAUSADO' && p.fase !== 'SIN_ACUERDO' && <LineaDeFases fase={p.fase} />}
       <SinAcceso p={p} />
-      <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
-        {PARADO.includes(p.fase) ? <FinalDe p={p} /> : <QueToca p={p} inv={inv} />}
-        {inv && (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
-            <Cifra nombre={t('proceso.paraRepartir')} valor={euros(inv.totalCent)} nota={[inv.bienes.length === 1 ? t('proceso.bienes1') : t('proceso.bienesN', { n: inv.bienes.length }), inv.sinValor > 0 && t('pat.sinValor', { n: inv.sinValor })].filter(Boolean).join(' · ')} />
-            {inv.parteCent != null && <Cifra nombre={t('proceso.tuParte')} valor={euros(inv.parteCent)} />}
-          </div>
-        )}
-      </div>
+      {PARADO.includes(p.fase) ? <FinalDe p={p} /> : <QueToca p={p} inv={inv} />}
+      {inv && inv.bienes.length > 0 && <Rueda p={p} inv={inv} />}
       <div className="grid items-start gap-5 lg:grid-cols-[1.7fr_1fr]">
         <Personas p={p} />
         <div className="grid gap-5">
@@ -112,18 +98,27 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
   );
 };
 
-const Registro = ({ id }: { id: string }) => {
-  const { data, error } = useQuery(consultas.actividad(id));
+const Registro = ({ p }: { p: DetalleProceso }) => {
+  const { data, error } = useQuery(consultas.actividad(p.id));
   if (!data) return error ? <Fallo error={error} /> : <Cargando />;
+  const dias = [...new Set(data.map((e) => dia(e.creadoEn)))];
   return (
-    <ol className="divide-y divide-linea">
-      {data.map((e) => (
-        <li key={e.id} className="py-3">
-          {t(`accion.${e.accion}`, { actor: e.actor ?? t('actividad.alguien'), sobre: e.sobre ?? t('actividad.eliminado') })}
-          <time dateTime={e.creadoEn} className="block text-base text-suave">{momento(e.creadoEn)}</time>
-        </li>
+    <div className="grid gap-8">
+      {dias.map((nombre) => (
+        <section key={nombre}>
+          <h2 className="text-[1.15rem]">{nombre}</h2>
+          <ol className="mt-3">
+            {data.filter((e) => dia(e.creadoEn) === nombre).map((e) => (
+              <li key={e.id} className="relative flex gap-4 pb-5 not-last:before:absolute not-last:before:top-0 not-last:before:left-5 not-last:before:h-full not-last:before:w-0.5 not-last:before:bg-linea">
+                <span className="relative">{e.actor ? <RetratoDe p={p} nombre={e.actor} className="size-10 text-base ring-4 ring-crudo" /> : <span aria-hidden="true" className="mx-3 mt-3.5 block size-4 rounded-full bg-linea ring-4 ring-crudo" />}</span>
+                <p className="min-w-0 flex-1 pt-1.5 wrap-anywhere">{t(`accion.${e.accion}`, { actor: e.actor ?? t('actividad.alguien'), sobre: e.sobre ?? t('actividad.eliminado') })}</p>
+                <time dateTime={e.creadoEn} className="pt-1.5 text-base text-suave">{hora(e.creadoEn)}</time>
+              </li>
+            ))}
+          </ol>
+        </section>
       ))}
-    </ol>
+    </div>
   );
 };
 export const Actividad = () => (
@@ -131,7 +126,7 @@ export const Actividad = () => (
     {(p) => (
       <div className="grid max-w-3xl gap-5">
         <Titulo>{t('actividad.titulo')}</Titulo>
-        <Registro id={p.id} />
+        <Registro p={p} />
       </div>
     )}
   </ConProceso>

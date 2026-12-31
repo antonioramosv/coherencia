@@ -17,6 +17,7 @@ export class CambiarCuotasDto extends createZodDto(c.CambiarCuotas) {}
 export class CrearParticipanteDto extends createZodDto(c.CrearParticipante) {}
 export class CambiarParticipanteDto extends createZodDto(c.CambiarParticipante) {}
 export class YoDto extends createZodDto(c.Yo) {}
+export class ProcesoEnListaDto extends createZodDto(c.ProcesoEnLista) {}
 export class ResumenProcesoDto extends createZodDto(c.ResumenProceso) {}
 export class DetalleProcesoDto extends createZodDto(c.DetalleProceso) {}
 export class EventoDto extends createZodDto(c.Evento) {}

@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { type CambiarCuotas, type CambiarHerencia, type CambiarNecesarias, type CrearHerencia, type CrearProceso, type DetalleProceso, type Evento, pideQuienDecide, problemaDeRegla, type ResumenProceso } from '@coherencia/comun';
+import { type CambiarCuotas, type CambiarHerencia, type CambiarNecesarias, type CrearHerencia, type CrearProceso, type DetalleProceso, type Evento, pideQuienDecide, problemaDeRegla, type ProcesoEnLista, type ResumenProceso } from '@coherencia/comun';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
@@ -7,6 +7,7 @@ import type { Participante, Prisma, Proceso, Rol, Usuario } from '../generado/cl
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type DatosEvento, registrar } from './eventos.ts';
 import { faltaPorResponder } from '../cierre/estado.ts';
+import { versionDeFoto } from '../cuenta/retrato.service.ts';
 import { decidePor, preguntasPara } from '../propuesta/pendiente.ts';
 import { contradicciones } from '../voluntad/revisar.ts';
 import { fotografiar } from './foto.ts';
@@ -32,9 +33,25 @@ const conFecha = <T extends { fechaFallecimiento?: string | null }>({ fechaFalle
 export class ProcesosService {
   constructor(private readonly prisma: PrismaService, private readonly fases: FasesService) {}
 
-  async mios(u: Usuario): Promise<ResumenProceso[]> {
+  async mios(u: Usuario): Promise<ProcesoEnLista[]> {
     const ps = await this.prisma.participante.findMany({ where: { usuarioId: u.id }, include: { proceso: true }, orderBy: { proceso: { creadoEn: 'desc' } } });
-    return Promise.all(ps.map(async (p) => resumen(p.proceso, p.rol, await this.toca(p.proceso, p))));
+    return Promise.all(ps.map(async (p) => {
+      const [toca, fotos] = await Promise.all([this.toca(p.proceso, p), this.fotos(p.proceso, p)]);
+      return { ...resumen(p.proceso, p.rol, toca), fotos };
+    }));
+  }
+
+  /** Las de los bienes más valiosos, una por bien y con las mismas reglas que el inventario. */
+  private async fotos(proceso: Proceso, yo: Participante): Promise<string[]> {
+    const coordina = yo.rol === 'COORDINADOR';
+    if (!coordina && proceso.fase === 'BORRADOR') return [];
+    const ve = await herenciasVisibles(this.prisma, { proceso, yo });
+    const foto = { tipo: 'FOTO' as const, ...(coordina ? {} : { paraTodos: true }) };
+    const bienes = await this.prisma.bien.findMany({
+      where: { procesoId: proceso.id, herencias: { some: { herenciaId: { in: [...ve] } } }, adjuntos: { some: foto } },
+      select: { adjuntos: { where: foto, orderBy: { creadoEn: 'asc' }, take: 1, select: { id: true } } }, orderBy: [{ valorCent: { sort: 'desc', nulls: 'last' } }, { creadoEn: 'asc' }], take: 4,
+    });
+    return bienes.map((b) => b.adjuntos[0].id);
   }
 
   private async toca(p: Proceso, yo: Participante): Promise<Toca> {
@@ -73,14 +90,14 @@ export class ProcesosService {
     const [herencias, participantes, bienes] = await Promise.all([
 
       this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, include: { cuotas: { orderBy: { creadoEn: 'asc' } }, necesarias: true }, orderBy: { creadoEn: 'asc' } }),
-      this.prisma.participante.findMany({ where: { procesoId: proceso.id }, orderBy: { creadoEn: 'asc' } }),
+      this.prisma.participante.findMany({ where: { procesoId: proceso.id }, include: { usuario: { select: { fotoClave: true } } }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.bien.count({ where: { procesoId: proceso.id } }),
     ]);
     const heredan = new Set(herencias.flatMap((h) => h.cuotas.map((c) => c.participanteId)));
     return {
       ...base,
       herencias: herencias.map((h) => ({ ...h, fechaFallecimiento: h.fechaFallecimiento?.toISOString().slice(0, 10) ?? null, necesarias: h.necesarias.map((n) => n.participanteId) })),
-      participantes: participantes.map((p) => ({ ...p, hereda: heredan.has(p.id), soyYo: p.id === yo.id, email: coordina || p.id === yo.id ? p.email : null })),
+      participantes: participantes.map((p) => ({ ...p, hereda: heredan.has(p.id), soyYo: p.id === yo.id, foto: versionDeFoto(p.usuario?.fotoClave), email: coordina || p.id === yo.id ? p.email : null })),
       pendientes: coordina && proceso.fase === 'BORRADOR' ? this.fases.pendientesDeBorrador(herencias, participantes, bienes, contradicciones(await fotografiar(this.prisma, proceso.id))) : [],
     };
   }

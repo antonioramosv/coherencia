@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiDe, aceptar, boton, conCorreo, enlaceDe, entrar, otraPersona, revisar } from './ayuda.ts';
+import { apiDe, aceptar, boton, conCorreo, enlaceDe, entrar, foto, otraPersona, revisar } from './ayuda.ts';
 
 conCorreo();
 
@@ -26,7 +26,8 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
 
   await test.step('cambia su nombre y su correo', async () => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Rosa', exact: true }).click();
+    await boton(page, 'Rosa').click();
+    await page.getByRole('link', { name: 'Tu cuenta' }).click();
     await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeFocused();
     await revisar(page);
     await page.getByLabel('Nombre').fill('Rosa Vidal');
@@ -41,6 +42,15 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await expect(page.getByRole('heading', { name: 'Correo cambiado' })).toBeVisible();
     await page.getByRole('link', { name: 'Ir a tu cuenta' }).click();
     await expect(page.getByText('rosa.vidal@ejemplo.es')).toBeVisible();
+  });
+
+  await test.step('pone su foto y la quita', async () => {
+    await page.locator('input[type=file]').setInputFiles(foto);
+    await expect(boton(page, 'Cambiar la foto')).toBeVisible();
+    await revisar(page);
+    await expect.poll(() => page.locator('header button img').evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
+    await boton(page, 'Quitarla').click();
+    await expect(boton(page, 'Añadir una foto')).toBeVisible();
   });
 
   await test.step('en un dispositivo compartido la sesión no se queda, y se cierra desde otro', async () => {

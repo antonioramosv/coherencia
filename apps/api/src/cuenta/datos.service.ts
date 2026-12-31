@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { ResultadoReparto } from '@coherencia/motor';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Usuario } from '../generado/client.ts';
+import { Almacen } from '../patrimonio/almacen.ts';
 
 /**
  * Copia de los datos de una persona (arts. 15 y 20 RGPD): solo los suyos, sin nombres ni respuestas de los demás.
@@ -9,7 +10,7 @@ import type { Usuario } from '../generado/client.ts';
  */
 @Injectable()
 export class DatosService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly almacen: Almacen) {}
 
   async de(u: Usuario) {
     const [sesiones, participaciones] = await Promise.all([
@@ -18,7 +19,7 @@ export class DatosService {
     ]);
     return {
       generadoEn: new Date().toISOString(),
-      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn, novedadesVistasEn: u.novedadesVistasEn },
+      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn, novedadesVistasEn: u.novedadesVistasEn, foto: u.fotoClave && `data:image/jpeg;base64,${(await this.almacen.leer(u.fotoClave)).toString('base64')}` },
       sesiones,
       herencias: await Promise.all(participaciones.map(async (p) => {
         const base = { nombre: p.proceso.nombre, fase: p.proceso.fase, miNombre: p.nombre, miCorreo: p.email, miPapel: p.rol };

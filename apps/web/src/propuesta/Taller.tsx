@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { consultas, urlAdjunto, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Cargando, Encabezado, Fallo, Nota, Tarjeta } from '../componentes.tsx';
+import { RetratoDe } from '../personas/Persona.tsx';
 import { Miniatura } from '../patrimonio/Miniatura.tsx';
 import { t } from '../textos/index.ts';
 import { laParte } from './comun.ts';
@@ -60,7 +61,7 @@ const Columna = ({ p, x, i, personas, mover }: P & { x: Persona; i: number; pers
       <div className="grid grid-cols-[5.5rem_1fr] items-center gap-4">
         <Anillo total={x.parteCent} grosor={26} exceso={Math.max(0, -x.importeCent)} tramos={[
           { id: 'b', valor: Math.min(x.valorBienesCent, x.parteCent), tono: tonoDe(i) }, { id: 'd', valor: Math.max(0, x.importeCent), tono: 'dinero' },
-        ]} />
+        ]}><RetratoDe p={p} id={x.participanteId} /></Anillo>
         <div>
           <h2 id={`c-${x.participanteId}`} className="wrap-anywhere">{x.nombre}</h2>
           <p className="text-base text-suave">{t('prop.suParte', { importe: euros(x.parteCent) })}</p>
