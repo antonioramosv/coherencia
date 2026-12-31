@@ -21,8 +21,6 @@ export class ImportarBienesDto extends createZodDto(c.ImportarBienes) {}
 export class CrearDeudaDto extends createZodDto(c.CrearDeuda) {}
 export class CambiarDeudaDto extends createZodDto(c.CambiarDeuda) {}
 export class CrearComentarioDto extends createZodDto(c.CrearComentario) {}
-export class AvisarDeBienDto extends createZodDto(c.AvisarDeBien) {}
-export class ResolverAvisoDto extends createZodDto(c.ResolverAviso) {}
 export class CambiarAdjuntoDto extends createZodDto(c.CambiarAdjunto) {}
 export class SubirAdjuntoDto extends createZodDto(c.SubirAdjunto) {}
 export class CambiarFaseDto extends createZodDto(c.CambiarFase) {}
@@ -32,3 +30,11 @@ export class BuscarPuntoDto extends createZodDto(c.BuscarPunto) {}
 export class InventarioDto extends createZodDto(c.Inventario) {}
 export class RespuestaCatastroDto extends createZodDto(c.RespuestaCatastro) {}
 export class AvisosCatastroDto extends createZodDto(c.AvisosCatastro) {}
+export class AlegacionDto extends createZodDto(c.Alegacion) {}
+export class CrearAlegacionDto extends createZodDto(c.CrearAlegacion) {}
+export class EscribirEnAlegacionDto extends createZodDto(c.EscribirEnAlegacion) {}
+export class ResponderAlegacionDto extends createZodDto(c.ResponderAlegacion) {}
+export class DarConformidadDto extends createZodDto(c.DarConformidad) {}
+export class PedirAcuerdoDto extends createZodDto(c.PedirAcuerdo) {}
+export class ResponderAcuerdoDto extends createZodDto(c.ResponderAcuerdo) {}
+export class SubirDocumentoDto extends createZodDto(c.SubirDocumento) {}

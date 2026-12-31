@@ -6,6 +6,7 @@ export type DatosEvento = {
   participanteId?: string;
   herenciaId?: string;
   bienId?: string;
+  alegacionId?: string;
   /** Si está, el evento solo lo ve quien puede ver alguna de estas herencias. */
   herencias?: string[];
 };

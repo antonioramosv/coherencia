@@ -101,8 +101,8 @@ describe('varias herencias', () => {
     await post(marta, 'deudas', { herenciaId: padre, concepto: 'Deuda secreta', importeCent: 100 });
     const adjunto = (await marta.agente.post(`${p.url}/bienes/${oculto}/adjuntos`).field('tipo', 'DOCUMENTO').attach('archivo', Buffer.from('%PDF-1.4'), 'x.pdf').expect(201)).body.id;
     await fase('INVENTARIO').expect(204);
-    await post(bruno, `bienes/${oculto}/comentarios`, { tipo: 'VALOR_CUESTIONADO', texto: 'El velero vale más' });
-    await post(bruno, 'avisos', { texto: 'Falta el amarre del velero' });
+    await post(bruno, 'alegaciones', { asunto: 'VALOR', bienId: oculto, texto: 'El velero vale más', paraTodos: true });
+    await post(bruno, 'alegaciones', { asunto: 'BIEN_QUE_FALTA', herenciaId: padre, texto: 'Falta el amarre del velero' });
 
     const inv = await ver(ana);
     expect(inv.bienes.map((b: { id: string }) => b.id)).toEqual([comun]);
@@ -110,17 +110,14 @@ describe('varias herencias', () => {
     expect(inv.parteCent).toBe(3_750_000);
     expect(inv.bienes[0].herencias).toHaveLength(1);
     const actividad = (await ana.agente.get(`${p.url}/actividad`).expect(200)).body;
-    expect(JSON.stringify([inv, actividad])).not.toMatch(/velero|secret/i);
+    expect(JSON.stringify([inv, actividad, (await ana.agente.get(`${p.url}/alegaciones`).expect(200)).body])).not.toMatch(/velero|secret/i);
     // Tampoco se nota que hay algo que no puede ver
-    expect(actividad.filter((x: { accion: string }) => ['BIEN_CREADO', 'DEUDA_CREADA', 'AVISO_CREADO'].includes(x.accion))).toHaveLength(1);
+    expect(actividad.filter((x: { accion: string }) => ['BIEN_CREADO', 'DEUDA_CREADA', 'ALEGACION_PRESENTADA'].includes(x.accion))).toHaveLength(1);
     await ana.agente.get(`${p.url}/adjuntos/${adjunto}`).expect(404);
     await ana.agente.post(`${p.url}/bienes/${oculto}/comentarios`).send({ tipo: 'COMENTARIO', texto: 'x' }).expect(404);
 
     expect((await ver(bruno)).bienes).toHaveLength(2);
     expect((await ver(abogada)).bienes).toHaveLength(2);
-    // «Bien que falta» solo lo leen su autor y quien coordina
-    expect(JSON.stringify(await ver(abogada))).not.toContain('amarre');
-    expect(JSON.stringify(await ver(marta))).toContain('amarre');
   });
 });
 
@@ -139,15 +136,13 @@ describe('fases', () => {
     expect((await p.detalle()).plazoFase).toBeTruthy();
   });
 
-  it('no se avanza con avisos abiertos, ni aunque se dé un motivo', async () => {
+  it('no se avanza con alegaciones pendientes, ni aunque se dé un motivo', async () => {
     const { ana, bruno, piso } = await abierto();
     for (const x of [ana, bruno]) await x.agente.post(`${p.url}/inventario/confirmacion`).expect(204);
-    const aviso = await post(ana, `bienes/${piso}/comentarios`, { tipo: 'VALOR_CUESTIONADO', texto: 'Vale menos' });
+    const aviso = await post(ana, 'alegaciones', { asunto: 'VALOR', bienId: piso, texto: 'Vale menos' });
     expect((await fase('PREFERENCIAS', { motivo: 'Da igual' }).expect(409)).body.codigo).toBe('FALTAN_DATOS');
     await marta.agente.delete(`${p.url}/bienes/${piso}`).expect(409);
-    await marta.agente.post(`${p.url}/comentarios/${aviso}/respuesta`).send({ respuesta: 'Es la tasación de mayo' }).expect(204);
-    await marta.agente.post(`${p.url}/comentarios/${aviso}/respuesta`).send({ respuesta: 'Otra' }).expect(409);
-    expect((await ver(bruno)).comentarios[0]).toMatchObject({ abierto: false, respuesta: 'Es la tasación de mayo', autor: 'Ana', esMio: false });
+    await marta.agente.post(`${p.url}/alegaciones/${aviso}/respuesta`).send({ resultado: 'RECHAZADA', texto: 'Es la tasación de mayo' }).expect(204);
     await fase('PREFERENCIAS').expect(204);
   });
 
@@ -196,7 +191,7 @@ describe('fases', () => {
     const cambio = () => marta.agente.put(`${p.url}/bienes/${piso}`).send(crearBien(p.herenciaId, { version: 0, valorCent: 1 }));
     expect((await cambio().expect(409)).body.codigo).toBe('FASE');
     await marta.agente.post(`${p.url}/bienes`).send(crearBien(p.herenciaId)).expect(409);
-    await ana.agente.post(`${p.url}/avisos`).send({ texto: 'x' }).expect(409);
+    await ana.agente.post(`${p.url}/bienes/${piso}/comentarios`).send({ tipo: 'COMENTARIO', texto: 'x' }).expect(409);
     await fase('INVENTARIO').expect(204);
     await cambio().expect(204);
     await fase('PREFERENCIAS', { motivo: 'x' }).expect(204);
@@ -207,8 +202,8 @@ describe('fases', () => {
   it('los correos no dicen qué bien ni qué importe', async () => {
     const desde = buzon.length;
     const { ana, piso } = await abierto();
-    await post(ana, `bienes/${piso}/comentarios`, { tipo: 'VALOR_CUESTIONADO', texto: 'El Piso vale 90.000 €' });
-    expect(ultimo(marta.email)?.asunto).toBe('Tienes un aviso por responder');
+    await post(ana, 'alegaciones', { asunto: 'VALOR', bienId: piso, texto: 'El Piso vale 90.000 €' });
+    expect(ultimo(marta.email)?.asunto).toBe('Hay una alegación nueva');
     expect(ultimo(ana.email)?.asunto).toBe('Ya puedes ver el inventario');
     expect(JSON.stringify(buzon.slice(desde))).not.toMatch(/piso|90\.000|Rosa/i);
   });

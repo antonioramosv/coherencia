@@ -16,6 +16,9 @@ importers:
       '@coherencia/comun':
         specifier: workspace:*
         version: link:../../packages/comun
+      '@coherencia/documento':
+        specifier: workspace:*
+        version: link:../../packages/documento
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { type CambiarFase, type Inventario, type Pendiente, sumanUno } from '@coherencia/comun';
+import { bloquea, conInteres } from '../alegaciones/reglas.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -33,21 +34,28 @@ export class FasesService {
     ];
   }
 
+  /** Alegaciones que impiden pasar de fase, de cualquiera. Toda transición hacia delante debe comprobarlo. */
+  async alegacionesPendientes(tx: Tx, procesoId: string) {
+    const [xs, personas] = await Promise.all([
+      tx.alegacion.findMany({ where: { procesoId, estado: { not: 'RETIRADA' } }, select: { id: true, bienId: true, estado: true, porAplicar: true, herencias: true } }),
+      tx.participante.findMany({ where: { procesoId }, include: { cuotas: { select: { herenciaId: true } } } }),
+    ]);
+    return xs.filter((x) => bloquea(x, conInteres(personas, x.herencias)));
+  }
+
   /** Lo que falta para pasar a preferencias. Las confirmaciones se pueden saltar con un motivo. */
   async pendientesDeInventario(tx: Tx, procesoId: string): Promise<Inventario['pendientes']> {
-    const [bienes, sinValor, avisos, participantes] = await Promise.all([
+    const [bienes, sinValor, alegaciones, participantes] = await Promise.all([
       tx.bien.count({ where: { procesoId } }),
       tx.bien.findMany({ where: { procesoId, valorCent: null }, select: { id: true } }),
-      tx.comentario.findMany({
-        where: { procesoId, resueltoEn: null, tipo: { in: ['BIEN_QUE_FALTA', 'VALOR_CUESTIONADO', 'CONDICION_CUESTIONADA'] } }, select: { bienId: true },
-      }),
+      this.alegacionesPendientes(tx, procesoId),
       tx.participante.findMany({ where: { procesoId }, include: { _count: { select: { cuotas: true } } } }),
     ]);
     const vistoPor = new Set(participantes.filter((p) => p.inventarioVistoEn).flatMap((p) => [p.id, p.representaAId]));
     return [
       ...(bienes ? [] : [{ codigo: 'SIN_BIENES' as const }]),
       ...sinValor.map((b) => ({ codigo: 'BIEN_SIN_VALOR' as const, bienId: b.id })),
-      ...avisos.map((c) => ({ codigo: 'AVISO_ABIERTO' as const, ...(c.bienId ? { bienId: c.bienId } : {}) })),
+      ...alegaciones.map((x) => ({ codigo: 'ALEGACION_PENDIENTE' as const, alegacionId: x.id, ...(x.bienId ? { bienId: x.bienId } : {}) })),
       // Quien coordina ha preparado el inventario: no tiene que confirmarse a sí mismo
       ...participantes
         .filter((p) => p._count.cuotas && p.rol !== 'COORDINADOR' && !vistoPor.has(p.id))
@@ -74,7 +82,7 @@ export class FasesService {
         await registrar(tx, id, a.yo.id, 'INVENTARIO_ABIERTO');
       } else if (fase === 'INVENTARIO' && d.a === 'PREFERENCIAS') {
         const pendientes = await this.pendientesDeInventario(tx, id);
-        if (pendientes.some((p) => p.codigo !== 'SIN_CONFIRMAR')) throw conflicto('FALTAN_DATOS', 'Quedan avisos sin responder o bienes sin valor.');
+        if (pendientes.some((p) => p.codigo !== 'SIN_CONFIRMAR')) throw conflicto('FALTAN_DATOS', 'Quedan alegaciones pendientes o bienes sin valor.');
         const sinConfirmar = pendientes.length > 0;
         if (sinConfirmar && !d.motivo) throw conflicto('SIN_CONFIRMAR', 'Hay personas que no han confirmado. Para seguir, indica el motivo.');
         await this.congelar(tx, id, sinConfirmar ? d.motivo! : null);

@@ -30,6 +30,8 @@ const EN_BORRADOR = 'enBorrador';
 export const Publico = () => SetMetadata(PUBLICO, true);
 /** Quién puede usar una ruta de un proceso. Sin esto: leer, cualquiera que participe; cambiar, solo quien coordina. */
 export const Permitir = (...roles: Rol[]) => SetMetadata(PERMITIDOS, roles);
+/** Quien participa con voz: todos menos quien observa. */
+export const ConVoz = () => Permitir('COORDINADOR', 'HEREDERO', 'REPRESENTANTE');
 /** La ruta responde también a quien participa en un borrador ajeno, y filtra ella misma el contenido. */
 export const VisibleEnBorrador = () => SetMetadata(EN_BORRADOR, true);
 

@@ -105,6 +105,7 @@ model Proceso {
   bienes         Bien[]
   comentarios    Comentario[]
   inventarios    InventarioVersion[]
+  alegaciones    Alegacion[]
   creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -152,6 +153,11 @@ model Participante {
   cuotas            Cuota[]
   invitaciones      Invitacion[]
   comentarios       Comentario[]     @relation("autor")
+  alegaciones       Alegacion[]
+  pasosAlegacion    AlegacionPaso[]
+  acuerdosPedidos   Acuerdo[]
+  acuerdos          AcuerdoParte[]   @relation("parte")
+  respondidos       AcuerdoParte[]   @relation("respondido_por")
   /// Se borra si cambia algo de lo que confirmó haber visto.
   inventarioVistoEn DateTime?        @map("inventario_visto_en") @db.Timestamptz
   creadoEn          DateTime         @default(now()) @map("creado_en") @db.Timestamptz
@@ -254,9 +260,6 @@ enum TipoAdjunto {
 enum TipoComentario {
   COMENTARIO
   RECUERDO
-  BIEN_QUE_FALTA
-  VALOR_CUESTIONADO
-  CONDICION_CUESTIONADA
 
   @@map("tipo_comentario")
 }
@@ -283,6 +286,7 @@ model Bien {
   datosExternos DatoExterno[]
   adjuntos      Adjunto[]
   comentarios   Comentario[]
+  alegaciones   Alegacion[]
   creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -324,11 +328,13 @@ model DatoExterno {
 
 model Adjunto {
   id            String      @id @default(uuid()) @db.Uuid
-  /// De un bien o de una herencia entera: siempre uno de los dos, y solo uno.
+  /// De un bien, de una herencia entera o de una alegación: siempre de uno, y solo de uno.
   bienId        String?     @map("bien_id") @db.Uuid
   bien          Bien?       @relation(fields: [bienId], references: [id], onDelete: Cascade)
   herenciaId    String?     @map("herencia_id") @db.Uuid
-  herencia      Herencia?   @relation(fields: [herenciaId], references: [id])
+  herencia      Herencia?   @relation(fields: [herenciaId], references: [id], onDelete: Restrict)
+  alegacionId   String?     @map("alegacion_id") @db.Uuid
+  alegacion     Alegacion?  @relation(fields: [alegacionId], references: [id], onDelete: Restrict)
   tipo          TipoAdjunto
   nombre        String
   mime          String
@@ -342,6 +348,7 @@ model Adjunto {
 
   @@index([bienId])
   @@index([herenciaId])
+  @@index([alegacionId])
   @@map("adjunto")
 }
 
@@ -363,17 +370,12 @@ model Comentario {
   id            String         @id @default(uuid()) @db.Uuid
   procesoId     String         @map("proceso_id") @db.Uuid
   proceso       Proceso        @relation(fields: [procesoId], references: [id])
-  /// Nulo solo si avisa de un bien que falta.
-  bienId        String?        @map("bien_id") @db.Uuid
-  bien          Bien?          @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  bienId        String         @map("bien_id") @db.Uuid
+  bien          Bien           @relation(fields: [bienId], references: [id], onDelete: Cascade)
   autorId       String         @map("autor_id") @db.Uuid
   autor         Participante   @relation("autor", fields: [autorId], references: [id])
   tipo          TipoComentario
   texto         String
-  /// Solo los avisos se resuelven.
-  resueltoEn    DateTime?      @map("resuelto_en") @db.Timestamptz
-  resueltoPorId String?        @map("resuelto_por_id") @db.Uuid
-  respuesta     String?
   creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -396,4 +398,170 @@ model InventarioVersion {
 
   @@unique([procesoId, numero])
   @@map("inventario_version")
+}
+
+enum Asunto {
+  BIEN_QUE_FALTA
+  BIEN_QUE_SOBRA
+  DATOS
+  VALOR
+  DEUDA
+  PERSONAS
+  TESTAMENTO
+  REPARTO
+  OTRO
+
+  @@map("asunto")
+}
+
+enum EstadoAlegacion {
+  ABIERTA
+  RESPONDIDA
+  EN_ACUERDO
+  RESUELTA
+  RETIRADA
+
+  @@map("estado_alegacion")
+}
+
+enum ResultadoAlegacion {
+  ACEPTADA
+  ACEPTADA_EN_PARTE
+  RECHAZADA
+  ACORDADA
+  SIN_ACUERDO
+
+  @@map("resultado_alegacion")
+}
+
+enum TipoPaso {
+  MENSAJE
+  DOCUMENTO
+  APERTURA
+  RESPUESTA
+  CONFORME
+  NO_CONFORME
+  ACUERDO_LANZADO
+  ACUERDO_ALCANZADO
+  ACUERDO_NO_ALCANZADO
+  CONSTANCIA
+  APLICADA
+  RETIRADA
+
+  @@map("tipo_paso")
+}
+
+enum EstadoAcuerdo {
+  ABIERTO
+  ALCANZADO
+  NO_ALCANZADO
+
+  @@map("estado_acuerdo")
+}
+
+enum RespuestaAcuerdo {
+  CONFORME
+  NO_CONFORME
+
+  @@map("respuesta_acuerdo")
+}
+
+/// Un asunto que alguien plantea, con toda su historia. Un disparador impide borrarla,
+/// cambiar lo que dice o volver a reservarla una vez abierta.
+model Alegacion {
+  id             String              @id @default(uuid()) @db.Uuid
+  procesoId      String              @map("proceso_id") @db.Uuid
+  proceso        Proceso             @relation(fields: [procesoId], references: [id])
+  autorId        String              @map("autor_id") @db.Uuid
+  autor          Participante        @relation(fields: [autorId], references: [id])
+  asunto         Asunto
+  /// Queda nulo si el bien se elimina después.
+  bienId         String?             @map("bien_id") @db.Uuid
+  bien           Bien?               @relation(fields: [bienId], references: [id], onDelete: SetNull)
+  /// Nombre del bien o de la herencia cuando se presentó.
+  sobre          String
+  /// Herencias afectadas cuando se presentó: deciden quién la ve al abrirse y a quién se pide acuerdo.
+  herencias      String[]            @db.Uuid
+  fase           Fase
+  texto          String
+  valorCent      BigInt?             @map("valor_cent")
+  valorAntesCent BigInt?             @map("valor_antes_cent")
+  /// false: reservada a su autor y a quien coordina.
+  abierta        Boolean             @default(false)
+  estado         EstadoAlegacion     @default(ABIERTA)
+  resultado      ResultadoAlegacion?
+  /// Aceptada o acordada, y falta hacer el cambio.
+  porAplicar     Boolean             @default(false) @map("por_aplicar")
+  pasos          AlegacionPaso[]
+  acuerdos       Acuerdo[]
+  documentos     Adjunto[]
+  creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([procesoId])
+  @@map("alegacion")
+}
+
+/// Solo admite inserciones, como el registro.
+model AlegacionPaso {
+  id            String              @id @default(uuid()) @db.Uuid
+  alegacionId   String              @map("alegacion_id") @db.Uuid
+  alegacion     Alegacion           @relation(fields: [alegacionId], references: [id])
+  autorId       String              @map("autor_id") @db.Uuid
+  autor         Participante        @relation(fields: [autorId], references: [id])
+  tipo          TipoPaso
+  resultado     ResultadoAlegacion?
+  texto         String?
+  /// Se escribió mientras la alegación era reservada, y lo sigue siendo aunque después se abra.
+  reservado     Boolean
+  /// Valor con el que queda el bien, si el paso lo cambia.
+  valorCent     BigInt?             @map("valor_cent")
+  /// Varios pasos pueden darse en el mismo instante.
+  orden         Int                 @default(autoincrement())
+  acuerdoId     String?             @map("acuerdo_id") @db.Uuid
+  creadoEn      DateTime            @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime            @default(now()) @map("actualizado_en") @db.Timestamptz
+
+  @@index([alegacionId, orden])
+  @@map("alegacion_paso")
+}
+
+/// Una propuesta concreta que deben aceptar todas las personas afectadas. Cerrada, no se puede cambiar.
+model Acuerdo {
+  id            String         @id @default(uuid()) @db.Uuid
+  alegacionId   String         @map("alegacion_id") @db.Uuid
+  alegacion     Alegacion      @relation(fields: [alegacionId], references: [id])
+  lanzadoPorId  String         @map("lanzado_por_id") @db.Uuid
+  lanzadoPor    Participante   @relation(fields: [lanzadoPorId], references: [id])
+  propuesta     String
+  estado        EstadoAcuerdo  @default(ABIERTO)
+  plazo         DateTime       @db.Timestamptz
+  cerradoEn     DateTime?      @map("cerrado_en") @db.Timestamptz
+  partes        AcuerdoParte[]
+  creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([alegacionId])
+  @@map("acuerdo")
+}
+
+/// Cada persona cuyo acuerdo se pide. Una respuesta dada no se puede cambiar ni borrar.
+model AcuerdoParte {
+  id              String            @id @default(uuid()) @db.Uuid
+  acuerdoId       String            @map("acuerdo_id") @db.Uuid
+  acuerdo         Acuerdo           @relation(fields: [acuerdoId], references: [id])
+  participanteId  String            @map("participante_id") @db.Uuid
+  participante    Participante      @relation("parte", fields: [participanteId], references: [id])
+  /// Primera vez que ella, o quien la representa, abrió la propuesta.
+  vistoEn         DateTime?         @map("visto_en") @db.Timestamptz
+  respuesta       RespuestaAcuerdo?
+  motivo          String?
+  respondidoPorId String?           @map("respondido_por_id") @db.Uuid
+  respondidoPor   Participante?     @relation("respondido_por", fields: [respondidoPorId], references: [id], onDelete: Restrict)
+  respondidoEn    DateTime?         @map("respondido_en") @db.Timestamptz
+  creadoEn        DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn   DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([acuerdoId, participanteId])
+  @@map("acuerdo_parte")
 }
