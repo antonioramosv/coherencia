@@ -114,7 +114,7 @@ describe('quién ve una alegación', () => {
     const desde = buzon.length;
     const id = await alegar(ana, { texto: 'El Piso vale 90.000 €' });
     await hacer(marta, id, 'acuerdos', { propuesta: 'Pedir otra tasación del Piso' }).expect(204);
-    for (const x of [ana, bruno, carla]) expect(ultimo(x.email)?.asunto).toBe('Se pide tu acuerdo');
+    for (const x of [ana, bruno, carla]) expect(ultimo(x.email)?.asunto).toBe('Se solicita tu acuerdo');
     expect(JSON.stringify(buzon.slice(desde).map((x) => [x.asunto, x.texto]))).not.toMatch(/piso|90\.000|tasación|Ana|Rosa/i);
   });
 });
@@ -264,7 +264,7 @@ describe('acuerdos', () => {
     await fase('INVENTARIO').expect(204);
     const id = await crear(luis, 'alegaciones', { asunto: 'DATOS', bienId, texto: 'Tiene garaje' });
     await hacer(marta, id, 'acuerdos', { propuesta: 'Añadir el garaje' }).expect(204);
-    expect(ultimo(luis.email)?.asunto).toBe('Se pide tu acuerdo');
+    expect(ultimo(luis.email)?.asunto).toBe('Se solicita tu acuerdo');
     for (const x of [ana, bruno, luis]) await votar(x, id, true).then((r) => expect(r.status).toBe(204));
     expect((await una(ana, id)).acuerdos[0].partes[2]).toMatchObject({ nombre: 'Nico', respondidoPor: 'Luis', respuesta: 'CONFORME' });
   });

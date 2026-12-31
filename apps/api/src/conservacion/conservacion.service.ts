@@ -61,8 +61,8 @@ export class ConservacionService {
     if (toca.tipo === 'NADA') return null;
     const emails = await this.direcciones(id);
     if (toca.tipo === 'AVISAR') {
-      const ok = await this.escribir(emails, `Un reparto se borrará el ${fecha(toca.borrarEl)}`,
-        `Un reparto en el que participas está cerrado y se borrará el ${fecha(toca.borrarEl)}, con sus fotos, documentos y mensajes. Después no se podrá recuperar.\n\nDescarga antes lo que quieras guardar. Quien coordina puede ampliar el plazo.\n\n${config.appUrl}/procesos/${id}`);
+      const ok = await this.escribir(emails, `Un reparto se eliminará el ${fecha(toca.borrarEl)}`,
+        `Un reparto en el que participas está cerrado y se eliminará el ${fecha(toca.borrarEl)}, con sus fotos, documentos y mensajes. Después no se podrá recuperar.\n\nDescarga antes lo que quieras guardar. Quien coordina puede ampliar el plazo.\n\n${config.appUrl}/procesos/${id}`);
       // Si no ha salido ningún correo, se vuelve a intentar mañana
       if (!ok) return null;
       await this.prisma.proceso.updateMany({ where: { id, version: p.version, avisosBorrado: p.avisosBorrado }, data: { avisosBorrado: p.avisosBorrado + 1, borrarEl: toca.borrarEl } });
@@ -75,7 +75,7 @@ export class ConservacionService {
     }, { timeout: 30_000 });
     if (!claves) return null;
     await this.borrado.quitarArchivos(claves);
-    await this.escribir(emails, 'Un reparto se ha borrado', 'Se ha borrado un reparto cerrado en el que participabas, como te avisamos. Tu cuenta sigue abierta.');
+    await this.escribir(emails, 'Un reparto se ha eliminado', 'Se ha eliminado un reparto cerrado en el que participabas, como te avisamos. Tu cuenta sigue abierta.');
     return 'BORRADO';
   }
 }

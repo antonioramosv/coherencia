@@ -75,7 +75,7 @@ test('caso B: faltan 20.000 €, y hay salida', async ({ page, browser }) => {
   const { id, paginas: [ana] } = await preparar(page, browser, { familia: 'Familia Soto', ...CASO_4_7([20_000, 20_000, 20_000]) });
   await page.goto(`/procesos/${id}/propuesta`);
   await boton(page, 'Calcular el reparto').click();
-  await expect(page.getByRole('heading', { name: 'No hay ningún reparto posible' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Todavía no hay un reparto posible' })).toBeVisible();
   await expect(page.getByText(/^Faltan 20\.000\s€$/)).toBeVisible();
   await revisar(page);
   await boton(page, 'Solicitar que revisen su aportación').click();

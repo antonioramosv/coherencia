@@ -348,7 +348,7 @@ describe('privacidad', () => {
     await nada(f.marta, [SECRETO.privado, String(euros(40_000)) + ',"supera', 'prefiereLoDe']);
     await familiaVidal([20_000, 0, 0], true);
     const sin = (await borrador()).resultado as Sin;
-    expect(sin).toMatchObject({ faltaCent: null, salidas: [], causas: ['No hay ningún reparto posible con lo que cada persona ha dicho que puede aportar.'] });
+    expect(sin).toMatchObject({ faltaCent: null, salidas: [], causas: ['Todavía no hay un reparto posible con lo que cada persona ha dicho que puede aportar.'] });
     expect(JSON.stringify(sin)).not.toMatch(/20\.000|40\.000|Ana|Bruno/);
   });
 

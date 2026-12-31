@@ -14,7 +14,7 @@ export const sinDestino = (p: Problema): { causas: Causa[]; salidas: Salida[] } 
     causas: us.map((u) => ({
       tipo: 'nadie_puede_recibirlo',
       bienesIds: ids(u),
-      mensaje: `Nadie puede recibir ${nombre(u)}: quienes heredan no lo quieren o una condición lo impide.`,
+      mensaje: `Nadie puede recibir ${nombre(u)}: quienes heredan prefieren no recibirlo o una condición lo impide.`,
     })),
     salidas: us.flatMap((u): Salida[] => [
       ...(u.noVender ? [] : [{ tipo: 'vender' as const, bienesIds: ids(u), mensaje: `Vender ${nombre(u)}.` }]),

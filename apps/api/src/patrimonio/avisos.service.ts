@@ -11,7 +11,7 @@ const TEXTOS = {
   PREFERENCIAS: ['Ya puedes indicar tus preferencias', 'El inventario está cerrado. Nadie verá tus respuestas mientras la fase esté abierta, tampoco quien coordina.'],
   RECORDATORIO: ['Preferencias pendientes', 'Todavía puedes indicar tus preferencias. Si no respondes, el reparto puede seguir sin tus preferencias. Tu parte en dinero no cambia.'],
   PREFERENCIAS_CERRADAS: ['La fase de preferencias ha terminado', 'Ya no se pueden cambiar las respuestas. Te avisaremos cuando haya una propuesta.'],
-  APORTACION: ['Hace falta revisar una respuesta', 'Con lo que cada persona ha indicado no hay ningún reparto posible. Puedes revisar cuánto podrías aportar.'],
+  APORTACION: ['Hace falta revisar una respuesta', 'Con lo que cada persona ha indicado todavía no hay un reparto posible. Puedes revisar cuánto podrías aportar.'],
   COMPARTIR: ['Una pregunta sobre el reparto', 'Se necesita tu respuesta para preparar la propuesta.'],
   PROPUESTA: ['La propuesta está disponible', 'Si no estás conforme, puedes presentar una alegación.'],
   ACEPTACION: ['Falta tu respuesta a la propuesta', 'El plazo para alegar ha terminado. Indica si la aceptas o si presentas una alegación. No responder no equivale a aceptar.'],
@@ -29,7 +29,7 @@ const TEXTOS = {
   CONSERVACION: ['Cambio en el plazo de conservación', 'Afecta a un reparto cerrado en el que participas. La nueva fecha figura en la app.'],
   PRESENTADA: ['Nueva alegación', 'Puedes consultarla en la app.'],
   NOVEDAD: ['Hay novedades en una alegación', 'Puedes verlas en la app.'],
-  ACUERDO: ['Se pide tu acuerdo', 'Se ha propuesto una solución que necesita el acuerdo de todas las personas afectadas. Consúltala antes de responder.'],
+  ACUERDO: ['Se solicita tu acuerdo', 'Se ha propuesto una solución que necesita el acuerdo de todas las personas afectadas. Consúltala antes de responder.'],
   RESUELTO: ['Resultado de una propuesta de acuerdo', 'Ya han respondido todas las personas, o ha vencido el plazo. Puedes ver el resultado en la app.'],
   MENSAJE: ['Tienes mensajes sin leer', 'Puedes responder en la app o silenciar la conversación.'],
 } as const;

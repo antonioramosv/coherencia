@@ -14,7 +14,7 @@ afterAll(() => e.app.close());
 const proceso = () => e.prisma.proceso.findUnique({ where: { id: f.id } });
 const revisar = (ahora: Date) => e.app.get(ConservacionService).revisar(ahora);
 const cambiar = async (meses: number | null) => f.marta.agente.put(`${f.url}/conservacion`).send({ version: (await proceso())!.version, meses });
-const correosDe = (email: string) => buzon.filter((m) => m.para === email && /borrar[áa]|borrado/.test(m.asunto));
+const correosDe = (email: string) => buzon.filter((m) => m.para === email && /eliminar[áa]|eliminado/.test(m.asunto));
 
 describe('plazos', () => {
   it('meses desde el cierre, y nunca menos que el tiempo de todos los avisos', () => {
@@ -55,7 +55,7 @@ describe('un reparto cerrado', () => {
     expect(await proceso()).toBeNull();
     expect(correosDe(f.marta.email)).toHaveLength(5);
     const [aviso] = correosDe(ana.email);
-    expect(aviso.asunto).toBe('Un reparto se borrará el 10 de enero de 2028');
+    expect(aviso.asunto).toBe('Un reparto se eliminará el 10 de enero de 2028');
     for (const m of correosDe(ana.email)) expect(m.asunto + m.texto).not.toMatch(/Vidal|Rosa|€/);
     await ana.agente.get(f.url).expect(404);
     await ana.agente.get('/api/yo').expect(200);

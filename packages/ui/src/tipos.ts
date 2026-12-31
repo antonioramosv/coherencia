@@ -71,7 +71,7 @@ export interface Aviso {
 export type Nivel = 'mucho' | 'gustaria' | 'igual' | 'no';
 
 export interface Preferencias {
-  /** Un bien sin marcar cuenta como «Me da igual». */
+  /** Un bien sin marcar cuenta como «Sin preferencia». */
   niveles: Record<string, Nivel>;
   motivos: Record<string, { texto: string; compartido: boolean }>;
   aportacionMaxCent: Centimos;

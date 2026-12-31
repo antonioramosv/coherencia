@@ -2,7 +2,7 @@ import { expect, type Page, test } from '@playwright/test';
 import { boton, conCorreo, entrar, revisar } from './ayuda.ts';
 
 conCorreo();
-const cuentas = (page: Page, quien: string) => page.getByRole('list', { name: 'Cuentas de cada persona' }).getByRole('listitem').filter({ hasText: quien });
+const cuentas = (page: Page, quien: string) => page.getByRole('list', { name: 'Parte de cada persona' }).getByRole('listitem').filter({ hasText: quien });
 const dar = (page: Page, bien: string, a: string) => page.getByRole('group', { name: `Destinatario de ${bien}` }).getByRole('button', { name: a }).click();
 
 test('la página de inicio, sin sesión', async ({ page }) => {

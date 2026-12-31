@@ -11,6 +11,7 @@ Los textos están en `apps/web/src/textos/es.json` y `packages/ui/src/textos/es.
 7. **Tono formal y descriptivo.** Las secciones y los títulos se nombran con sustantivos: «Participantes», «Documentos», «Estado de las respuestas». Sin expresiones coloquiales («lo que hay», «entre todos», «quién lo ve») ni preguntas como título. De tú, pero como en un documento serio.
 8. **Los estados vacíos** dicen qué falta y ofrecen el botón para añadirlo.
 9. **Los errores** dicen qué ha pasado y cómo arreglarlo.
+10. **Con tacto.** Hay una persona fallecida y una familia detrás. Primero las personas, después los bienes y el dinero. Sin lenguaje de contabilidad («cuadrar», «al céntimo»), de competición («quien sale peor») ni de rechazo («me da igual», «no lo quiero»). Tampoco condolencias ni frases emotivas: basta con ser claro y respetuoso. Los importes, los plazos y lo que no se puede deshacer se dicen igual de claro.
 
 Lo que no se quita, aunque se acorte:
 

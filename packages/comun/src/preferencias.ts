@@ -47,7 +47,7 @@ export const GuardarPreferencias = z
     /** false: solo guarda el borrador. */
     enviar: z.boolean(),
     aportacionMaxCent: z.number().int().min(0).max(MAX_CENT),
-    /** Un bien que no está aquí cuenta como «Me da igual». */
+    /** Un bien que no está aquí cuenta como «Sin preferencia». */
     bienes: z.array(Eleccion).max(1000),
   })
   .superRefine((d, ctx) => {
