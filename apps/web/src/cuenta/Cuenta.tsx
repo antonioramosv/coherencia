@@ -1,8 +1,10 @@
 import type { HerenciaDeCuenta, Yo } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { consultas, llamar } from '../api.ts';
 import { Boton, Campo, Cargando, Fallo, Selector, Tarjeta, Titulo } from '../componentes.tsx';
+import { urlMiFoto } from '../armazon/MenuPersona.tsx';
+import { Retrato } from '../personas/Persona.tsx';
 import { momento, t } from '../textos/index.ts';
 
 /** Cambio en la cuenta. Al terminar, se vuelve a pedir todo lo que pueda haber cambiado. */
@@ -22,6 +24,7 @@ const Datos = ({ yo }: { yo: Yo }) => {
   const cambiado = nombre.trim() !== (yo.nombre ?? '');
   return (
     <Bloque titulo={t('cuenta.datos')}>
+      <TuFoto yo={yo} />
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); guardar.mutate(); }}>
         <Campo etiqueta={t('cuenta.nombre')} ayuda={t('cuenta.nombreAyuda')} autoComplete="name" required maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} />
         <Fallo error={guardar.error} />
@@ -32,6 +35,34 @@ const Datos = ({ yo }: { yo: Yo }) => {
       </form>
       <Correo yo={yo} />
     </Bloque>
+  );
+};
+
+const TuFoto = ({ yo }: { yo: Yo }) => {
+  const elegir = useRef<HTMLInputElement>(null);
+  const cambiar = useCuenta((archivo: File | null) => {
+    if (!archivo) return llamar('DELETE', '/yo/foto');
+    if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
+    const datos = new FormData();
+    datos.append('archivo', archivo);
+    return llamar('POST', '/yo/foto', datos);
+  });
+  return (
+    <div className="grid gap-3 border-b border-linea pb-5">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Retrato nombre={yo.nombre ?? yo.email} url={urlMiFoto(yo)} className="size-24 text-[2rem]" />
+        <div className="min-w-0 flex-1 basis-56">
+          <p className="font-semibold">{t('cuenta.foto')}</p>
+          <p className="text-base text-suave">{t('cuenta.fotoAyuda')}</p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4">
+            <input ref={elegir} type="file" accept="image/jpeg,image/png,image/webp,image/heic" aria-label={t('cuenta.foto')} className="hidden" onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x) cambiar.mutate(x); }} />
+            <Boton estilo="secundario" disabled={cambiar.isPending} onClick={() => elegir.current?.click()}>{t(yo.foto ? 'cuenta.fotoCambiar' : 'cuenta.fotoPoner')}</Boton>
+            {yo.foto && <Boton estilo="discreto" disabled={cambiar.isPending} onClick={() => cambiar.mutate(null)}>{t('cuenta.fotoQuitar')}</Boton>}
+          </div>
+        </div>
+      </div>
+      <Fallo error={cambiar.error} />
+    </div>
   );
 };
 

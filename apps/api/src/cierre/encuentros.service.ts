@@ -31,14 +31,14 @@ export class EncuentrosService {
     await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_ACUERDO);
     const x = await tx.encuentro.findFirst({ where: { id, procesoId: a.proceso.id } });
     if (!x) throw new NotFoundException();
-    if (x.terminadoEn) throw conflicto('NO_AHORA', 'Esta puesta en común ya terminó.');
+    if (x.terminadoEn) throw conflicto('NO_AHORA', 'Esta reunión ya terminó.');
     return x;
   }
 
   async convocar(a: Acceso, { fecha, lugar }: ConvocarEncuentro) {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_ACUERDO);
-      if (await tx.encuentro.count({ where: { procesoId: a.proceso.id, terminadoEn: null } })) throw conflicto('YA_HAY_UNA', 'Ya hay una puesta en común convocada.');
+      if (await tx.encuentro.count({ where: { procesoId: a.proceso.id, terminadoEn: null } })) throw conflicto('YA_HAY_UNA', 'Ya hay una reunión convocada.');
       const { id } = await tx.encuentro.create({ data: { procesoId: a.proceso.id, fecha: new Date(fecha), lugar } });
       await registrar(tx, a.proceso.id, a.yo.id, 'ENCUENTRO_CONVOCADO');
       return { id };
@@ -68,7 +68,7 @@ export class EncuentrosService {
       if (d.cambios.length) {
         const p = await propuestaVigente(tx, a.proceso);
         if (!p) throw conflicto('SIN_PROPUESTA', 'Ahora no hay una propuesta vigente.');
-        propuestaId = await this.cambios.publicar(tx, a, p, d.cambios, `Se acordó en la puesta en común del ${dia(x.fecha)}.`);
+        propuestaId = await this.cambios.publicar(tx, a, p, d.cambios, `Se acordó en la reunión del ${dia(x.fecha)}.`);
       }
       await tx.encuentro.update({ where: { id }, data: { resumen: d.resumen, asistentes: d.asistentes, terminadoEn: new Date(), propuestaId } });
       await registrar(tx, a.proceso.id, a.yo.id, 'ENCUENTRO_TERMINADO');

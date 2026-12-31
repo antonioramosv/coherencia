@@ -23,7 +23,7 @@ test('caso A: calcular, ajustar, publicar y verlo', async ({ page, browser }) =>
     }
     await revisar(page);
     await ana.goto(`/procesos/${id}/propuesta`);
-    await expect(ana.getByText('Te avisaremos cuando haya una propuesta.')).toBeVisible();
+    await expect(ana.getByText('Recibirás un aviso cuando se publique la propuesta.')).toBeVisible();
   });
 
   await test.step('mueve bienes con el ratón y con el teclado, y las cuentas cambian', async () => {
@@ -38,7 +38,7 @@ test('caso A: calcular, ajustar, publicar y verlo', async ({ page, browser }) =>
     await boton(page, 'Mover Reloj').click();
     await boton(page, 'Para Carla').click();
     await expect(columna(page, 'Carla').locator('dl')).toContainText(/Recibe\s*80\.000/);
-    await page.getByLabel('¿Por qué lo has ajustado?').fill('Bruno prefiere que el reloj lo tenga Carla.');
+    await page.getByLabel('Motivo del ajuste').fill('Bruno prefiere que el reloj lo tenga Carla.');
     await revisar(page);
     await boton(page, 'Publicar la propuesta').click();
     await expect(page.getByText('Calcula de nuevo para preparar otra versión.')).toBeVisible();
@@ -55,12 +55,12 @@ test('caso A: calcular, ajustar, publicar y verlo', async ({ page, browser }) =>
 
   await test.step('Ana ve lo que recibe y por qué, y puede mirar la versión anterior', async () => {
     await ana.goto(`/procesos/${id}`);
-    await expect(ana.getByText('Mira la propuesta y alega si cambiarías algo')).toBeVisible();
-    await irA(ana, 'Propuesta');
+    await expect(ana.getByText('Propuesta publicada, en plazo de alegaciones')).toBeVisible();
+    await irA(ana, 'Reparto', 'Propuesta');
     await expect(ana.getByRole('heading', { name: /^Recibes Piso y aportas 40\.000/ })).toBeVisible();
     await revisar(ana);
     await boton(ana, 'Versión 1').press('Enter');
-    await expect(ana.getByText('Esta versión ya no es la vigente.')).toBeVisible();
+    await expect(ana.getByText('Versión sustituida por otra posterior.')).toBeVisible();
     await expect(ana.getByText(/Bruno prefiere que el reloj/)).toBeVisible();
     await revisar(ana);
     await bruno.setViewportSize({ width: 1280, height: 800 });
@@ -78,18 +78,18 @@ test('caso B: faltan 20.000 €, y hay salida', async ({ page, browser }) => {
   await expect(page.getByRole('heading', { name: 'No hay ningún reparto posible' })).toBeVisible();
   await expect(page.getByText(/^Faltan 20\.000\s€$/)).toBeVisible();
   await revisar(page);
-  await boton(page, 'Pedir que revisen su aportación').click();
-  await expect(page.getByText(/^Pregunta enviada/)).toBeVisible();
+  await boton(page, 'Solicitar que revisen su aportación').click();
+  await expect(page.getByText(/^Consulta enviada/)).toBeVisible();
 
   await ana.goto(`/procesos/${id}`);
   await ana.getByRole('link', { name: 'Responder' }).click();
-  await ana.getByLabel('Hasta cuánto podrías aportar').fill('40.000');
+  await ana.getByLabel('Nueva aportación máxima').fill('40.000');
   await revisar(ana);
   await boton(ana, 'Guardar').click();
-  await expect(ana.getByText(/^Has respondido/)).toBeVisible();
+  await expect(ana.getByText(/^Respuesta registrada/)).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(/^Algo ha cambiado/)).toBeVisible();
+  await expect(page.getByText(/^Los datos han cambiado/)).toBeVisible();
   await boton(page, 'Volver a calcular').click();
   await expect(columna(page, 'Ana').locator('dl')).toContainText(/Aporta\s*40\.000/);
 });

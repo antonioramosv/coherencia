@@ -3,17 +3,39 @@
 @import "@coherencia/comun/tema.css";
 @import "@coherencia/ui/estilos.css";
 
+/* El acento de la marca sobre el fondo oscuro */
+@theme { --color-acento: #d9987a; }
+:root { --alto-cabecera: 5.75rem; }
+
 @layer base {
+  /* Lo enfocado no queda debajo de la cabecera fija */
+  @media (width >= 64rem) { html { scroll-padding-top: calc(var(--alto-cabecera) + 1rem); } }
   html { color-scheme: light; }
   body { @apply bg-crudo text-tinta font-sans text-[18px] leading-normal; }
   h1, h2, h3 { @apply font-serif font-bold leading-tight tracking-tight; }
-  h1 { @apply text-[2rem] sm:text-[2.6rem]; }
+  h1 { @apply text-[1.9rem] sm:text-[2.3rem]; }
   h2 { @apply text-[1.5rem]; }
   h3 { @apply text-[1.2rem]; }
   a { @apply text-verde underline underline-offset-4; }
   :focus-visible { outline: 3px solid #0b6bcb; outline-offset: 2px; }
+  .bg-verde :focus-visible:not(.bg-crudo *, .bg-white *) { outline-color: #9ccbff; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+/* Curvas que unen el módulo abierto con la página */
+@media (width >= 64rem) {
+  .solapa { position: relative; border-radius: 1.1rem 0 0 1.1rem; }
+  .solapa::before, .solapa::after { content: ''; position: absolute; right: 0; width: 1rem; height: 1rem; pointer-events: none; }
+  .solapa::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 1rem, var(--color-crudo) 1.03rem); }
+  .solapa::after { top: 100%; background: radial-gradient(circle at 0 100%, transparent 1rem, var(--color-crudo) 1.03rem); }
+  .co-puntos-anillo { top: var(--alto-cabecera); }
+}
+/* El nombre de la pantalla ya está en las secciones del módulo: no se repite a la vista */
+.secciones ~ .pagina .co-cabecera h1 { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.secciones ~ .pagina .co-cabecera { padding-top: 0; }
+.secciones ~ .pagina .co-cabecera-intro { margin-top: 0 !important; }
+/* Cada página entra con un gesto corto. Sin transparencia, para que el texto se lea desde el principio */
+.pagina > * { animation: entrar .28s cubic-bezier(.2, .7, .2, 1); }
+@keyframes entrar { from { translate: 0 .6rem; } }
 /* La punta de la chincheta señala el sitio; el círculo lleva cuántos bienes hay */
 .leaflet-marker-icon.chincheta { display: grid; place-items: center; color: var(--color-verde); }
 .chincheta::before { content: ''; position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; border: 3px solid white; border-radius: 50% 50% 0 50%; rotate: 45deg; background: currentColor; box-shadow: 1px 1px 5px rgb(0 0 0 / 40%); }

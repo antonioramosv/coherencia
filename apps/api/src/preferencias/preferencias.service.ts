@@ -18,6 +18,9 @@ const NO_SON_TUYAS = 'Las preferencias de otras personas no se pueden ver.';
 /** Lo que cambia el reparto y no está ni en el inventario ni en las respuestas. */
 export type EntradaCompleta = { version: { id: string; foto: Foto }; entrada: Entrada; faltanDecisiones: boolean; motivosDestino: Record<string, string> };
 
+/** En el orden del inventario: la base de datos no garantiza ninguno. Lo que ya no se puede elegir se omite. */
+const enOrden = <T extends { bienId: string }>(bienes: { id: string }[], elecciones: T[] = []) => bienes.flatMap((b) => elecciones.filter((x) => x.bienId === b.id));
+
 /**
  * Único lugar que lee o escribe preferencias. Todo lo que sale de aquí es de quien pregunta,
  * salvo lo que permite `puedeLeerlas` y, con la fase cerrada, qué bienes no quiere nadie.
@@ -57,7 +60,7 @@ export class PreferenciasService {
     const bienes = this.pedibles(v.foto, persona.id);
     const ids = new Set(bienes.map((b) => b.id));
     const [envios, fotos, coordinaYHereda] = await Promise.all([
-      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id }, include: { preferencias: true }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
+      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id }, include: { preferencias: { orderBy: { bien: { creadoEn: 'asc' } } } }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
       this.prisma.adjunto.findMany({ where: { bienId: { in: [...ids] }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'asc' }, select: { id: true, bienId: true } }),
       this.prisma.participante.count({ where: { procesoId: a.proceso.id, rol: 'COORDINADOR', cuotas: { some: {} } } }),
     ]);
@@ -70,7 +73,7 @@ export class PreferenciasService {
       parteCent: Math.max(0, calcularPartes(aEntrada(v.foto))[persona.id] ?? 0),
       cupo: cupoDe(bienes.length),
       aportacionMaxCent: Number(envio?.aportacionMaxCent ?? 0),
-      elecciones: (envio?.preferencias ?? []).filter((p) => ids.has(p.bienId)).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido })),
+      elecciones: enOrden(bienes, envio?.preferencias).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido })),
       version: actual ? envio.version : null,
       enviadoEn: actual ? (envio.enviadoEn?.toISOString() ?? null) : null,
       recuperadas: !!envio && !actual,
@@ -154,14 +157,14 @@ export class PreferenciasService {
         const e = envios.find((x) => x.participanteId === p.id);
         return {
           participanteId: p.id, enviado: !!e, aportacionMaxCent: Number(e?.aportacionMaxCent ?? 0),
-          elecciones: (e?.preferencias ?? []).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, bien: nombre.get(bienId) ?? '', nivel, puntos, compartiria, motivo, motivoCompartido })),
+          elecciones: enOrden(v.foto.bienes, e?.preferencias).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, bien: nombre.get(bienId) ?? '', nivel, puntos, compartiria, motivo, motivoCompartido })),
         };
       }),
     };
   }
 
   private enviadas(tx: Tx, inventarioVersionId: string) {
-    return tx.envioPreferencias.findMany({ where: { inventarioVersionId, enviadoEn: { not: null } }, include: { preferencias: true } });
+    return tx.envioPreferencias.findMany({ where: { inventarioVersionId, enviadoEn: { not: null } }, include: { preferencias: { orderBy: { bien: { creadoEn: 'asc' } } } } });
   }
 
   /** Lo que el motor necesita de cada persona. No sale por la API. */

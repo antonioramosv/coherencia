@@ -192,7 +192,8 @@ export class CuentaService {
           avisar.push(...p.proceso.participantes.flatMap((x) => (x.rol === 'COORDINADOR' && x.usuarioId && x.email ? [x.email] : [])));
         }
       }
-      const { email } = await tx.usuario.delete({ where: { id: usuarioId } });
+      const { email, fotoClave } = await tx.usuario.delete({ where: { id: usuarioId } });
+      if (fotoClave) claves.push(fotoClave);
       await tx.enlaceAcceso.deleteMany({ where: { email } });
       return { claves, avisar };
     });

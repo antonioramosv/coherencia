@@ -56,7 +56,8 @@ describe('elegir y enviar', () => {
   });
 
   it('el servidor calcula los puntos y no acepta los de la persona', async () => {
-    await guardar(ana, { bienes: [{ ...eleccion(bienes[0], 'MUCHO'), puntos: 100 }, eleccion(bienes[1], 'GUSTARIA'), eleccion(bienes[2], 'NO')] }).expect(204);
+    await guardar(ana, { bienes: [eleccion(bienes[2], 'NO'), eleccion(bienes[1], 'GUSTARIA'), { ...eleccion(bienes[0], 'MUCHO'), puntos: 100 }] }).expect(204);
+    // Se devuelven en el orden del inventario, no en el que llegan
     expect((await mias(ana)).elecciones.map((x: { puntos: number }) => x.puntos)).toEqual([75, 25, 0]);
   });
 

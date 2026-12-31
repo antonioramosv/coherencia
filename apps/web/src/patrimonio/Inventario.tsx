@@ -5,8 +5,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { SobreEsto } from '../alegaciones/comun.tsx';
 import { consultas, urlAdjunto, useCambio } from '../api.ts';
-import { Boton, Cargando, Fallo, nombreDe, Titulo } from '../componentes.tsx';
-import { Pestanas } from '../marco.tsx';
+import { Boton, Cargando, Encabezado, Fallo, nombreDe } from '../componentes.tsx';
+import { VistasDeBienes } from './Gestion.tsx';
 import { MapaBienes } from './MapaBienes.tsx';
 import { frase } from '../voluntad/frase.ts';
 import { fecha, t } from '../textos/index.ts';
@@ -52,22 +52,19 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
   const comentar = (id: string, texto: string) => enviar(`/bienes/${id}/comentarios`, { tipo: 'COMENTARIO', texto });
   // Se puede alegar también con el inventario cerrado: lo decide la fase, no esta pantalla
   const alegaciones = (bienId?: string) => <SobreEsto p={p} bienId={bienId} />;
-  const vistas = [{ id: '', texto: t('pat.bienes') }, { id: 'mapa', texto: t('mapa.titulo') }];
   const ver = consulta.get('ver') === 'mapa' ? 'mapa' : '';
-  const pestanas = <Pestanas etiqueta={t('pat.titulo')} actual={ver} vistas={vistas} />;
   return (
     <>
       {ver === 'mapa' ? (
         <div className="grid gap-7">
-          <Titulo>{t('pat.titulo')}</Titulo>
-          {pestanas}
+          <Encabezado titulo={t('pat.titulo')}><VistasDeBienes ver={ver} /></Encabezado>
           <MapaBienes procesoId={p.id} bienes={inv.bienes} abrir={(b) => <Boton estilo="discreto" onClick={() => setEnMapa(b.id)}>{t('pat.abrir', { nombre: b.nombre })}</Boton>} />
           <Fallo error={cambio.error} />
         </div>
       ) : <>
       <PantallaInventario
         integrada
-        vistas={<div className="mt-5 flex flex-wrap items-end justify-between gap-x-6 border-b border-linea [&>nav]:border-0">{pestanas}<a href={`/api/procesos/${p.id}/inventario/pdf`} className="inline-flex min-h-12 items-center">{t('pat.pdf')}</a></div>}
+        vistas={<div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3"><VistasDeBienes ver={ver} /><a href={`/api/procesos/${p.id}/inventario/pdf`} className="inline-flex min-h-12 items-center">{t('pat.pdf')}</a></div>}
         proceso={{ nombre: p.nombre, coordina: coordina?.nombre ?? '', coordinaYHereda: !!coordina?.hereda, hasta: p.fase === 'INVENTARIO' ? (p.plazoFase ?? undefined) : undefined }}
         bienes={inv.bienes.filter((b) => b.categoria !== 'DINERO').map((b) => paraPantalla(p, inv, b, condiciones))}
         dineroCent={dinero.reduce((s, b) => s + (b.netoCent ?? 0), 0)}

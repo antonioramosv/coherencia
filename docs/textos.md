@@ -8,14 +8,15 @@ Los textos están en `apps/web/src/textos/es.json` y `packages/ui/src/textos/es.
 4. **Una ayuda se escribe solo si** afecta al dinero, dice quién verá algo, avisa de que no se puede deshacer o evita un error frecuente. Una frase, junto al campo.
 5. **Una frase, una idea.** Sin «recuerda que», «podrás», «de forma sencilla» ni frases para animar.
 6. **Un nombre por cosa.** Inventario, preferencias, propuesta, alegación, acuerdo, «tu parte», «aportas» y «recibes».
-7. **Los estados vacíos** dicen qué falta y ofrecen el botón para añadirlo.
-8. **Los errores** dicen qué ha pasado y cómo arreglarlo.
+7. **Tono formal y descriptivo.** Las secciones y los títulos se nombran con sustantivos: «Participantes», «Documentos», «Estado de las respuestas». Sin expresiones coloquiales («lo que hay», «entre todos», «quién lo ve») ni preguntas como título. De tú, pero como en un documento serio.
+8. **Los estados vacíos** dicen qué falta y ofrecen el botón para añadirlo.
+9. **Los errores** dicen qué ha pasado y cómo arreglarlo.
 
 Lo que no se quita, aunque se acorte:
 
 - quién leerá las preferencias y los motivos, y cuándo
 - si un bien o una donación cuenta dentro de la parte
 - que algo no se podrá cambiar ni borrar
-- que Coherencia no interpreta el testamento ni da asesoramiento jurídico
+- que Coherencia no interpreta el testamento, donde se anota, y que no da asesoramiento jurídico, solo en las condiciones de uso
 
 Antes de dar por buena una pantalla: tapa cada texto y mira si se sigue entendiendo. Si se entiende, sobra.

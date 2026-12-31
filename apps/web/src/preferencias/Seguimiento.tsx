@@ -5,6 +5,7 @@ import { consultas, useCambio } from '../api.ts';
 import { Boton, Cargando, Fallo, nombreDe, Nota, Tarjeta, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { useFase } from '../patrimonio/Gestion.tsx';
+import { Persona } from '../personas/Persona.tsx';
 import { fecha, t } from '../textos/index.ts';
 
 type P = { p: DetalleProceso };
@@ -24,10 +25,10 @@ const Quien = ({ p }: P) => {
       <Tarjeta className="grid gap-4">
         <ul className="divide-y divide-linea">
           {data.personas.map((x) => (
-            <li key={x.participanteId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
-              <strong>{nombreDe(p, x.participanteId)}</strong>
+            <li key={x.participanteId} className="flex flex-wrap items-center justify-between gap-x-4 py-3">
+              <Persona p={p} id={x.participanteId} nombre={nombreDe(p, x.participanteId)} />
               <span className={x.enviado ? 'font-semibold text-verde' : ''}>{t(x.enviado ? 'pref.enviado' : 'pref.pendiente')}</span>
-              {!x.enviado && !!x.recordatorios && <span className="basis-full text-base text-suave">{t(x.recordatorios === 1 ? 'pref.avisos1' : 'pref.avisosN', { n: x.recordatorios, fecha: fecha(x.ultimoRecordatorio!) })}</span>}
+              {!x.enviado && !!x.recordatorios && <span className="basis-full pl-14 text-base text-suave">{t(x.recordatorios === 1 ? 'pref.avisos1' : 'pref.avisosN', { n: x.recordatorios, fecha: fecha(x.ultimoRecordatorio!) })}</span>}
             </li>
           ))}
         </ul>
