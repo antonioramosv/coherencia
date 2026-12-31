@@ -6,6 +6,7 @@ conCorreo();
 test('de crear una herencia a que alguien acepte la invitación', async ({ page, browser }) => {
   await test.step('Marta entra solo con el teclado', async () => {
     await page.goto('/');
+    await page.getByRole('link', { name: 'Entrar' }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Entrar' })).toBeFocused();
     await revisar(page);
     await page.keyboard.press('Tab');
@@ -139,7 +140,9 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await boton(ana, 'Ana').click();
     await boton(ana, 'Salir').click();
     await expect(ana).toHaveURL(/entrar$/);
-    await ana.goto('/');
+    await ana.goto('/nueva');
     await expect(ana).toHaveURL(/entrar$/);
+    await ana.goto('/');
+    await expect(ana.getByRole('heading', { name: 'Una herencia, repartida de común acuerdo' })).toBeVisible();
   });
 });

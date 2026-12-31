@@ -105,6 +105,9 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-25 | 2026-12-31 | El menú tiene como mucho seis módulos: Resumen, Inventario, Preferencias, Reparto, Alegaciones y Mensajes. Lo demás son secciones dentro de ellos (Actividad en Resumen; Deudas, Documentos, Testamento y Cierre en Inventario; Acuerdo, Intercambios, Reunión y Simulador en Reparto). Las direcciones no cambian. Mientras no hay propuesta, el módulo Reparto se llama Simulador. | Antonio vio demasiadas pestañas para una función tan concreta. |
 | UI-26 | 2026-12-31 | Si la sección abierta ya da nombre a la pantalla, el título no se repite a la vista, pero sigue ahí para los lectores de pantalla. Todas las páginas comparten ancho máximo y márgenes. | Evita decirlo dos veces y deja la página alineada con la cabecera y el menú. |
 | UI-27 | 2026-12-31 | La «puesta en común» se llama «reunión» en la app y en los correos, y la «voluntad», «testamento». | Son las palabras habituales, y más formales. |
+| UI-28 | 2026-12-31 | Sin sesión, «/» es una página de inicio con qué hace Coherencia, y enlaces al registro (`/registro`) y a la entrada. No menciona la demo: Antonio la facilita a quien se la pide. Con sesión, «/» son sus herencias. | Lo pidió Antonio: lo primero que se vea no debe ser la herramienta, y una demo abierta gastaría recursos sin necesidad. |
+| UI-29 | 2026-12-31 | Una sola rueda explica las cinco fases con el caso A de la especificación, y al final se puede usar. Las cuentas son las del simulador, en el navegador. | Se entiende viendo el mismo ejemplo del README y de la demo, sin capturas que haya que rehacer. |
+| UI-30 | 2026-12-31 | La página de inicio se enseña sin esperar a la API. El navegador anota si la última vez había sesión, sin decir de quién, para no enseñarla a quien ya ha entrado. | En el alojamiento gratuito, el primer arranque de la API puede tardar. |
 
 ## Alegaciones y acuerdos
 

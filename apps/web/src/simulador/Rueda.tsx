@@ -4,10 +4,10 @@ import { tonoDe } from '@coherencia/ui';
 import { type PointerEvent, type ReactNode, type Ref, useId } from 'react';
 import { urlAdjunto } from '../api.ts';
 
-const [X, Y, R, GROSOR] = [320, 250, 170, 54];
-const VUELTA = 2 * Math.PI * R;
-const JUNTA = 6;
-const punto = (r: number, vueltas: number) => [X + r * Math.sin(2 * Math.PI * vueltas), Y - r * Math.cos(2 * Math.PI * vueltas)];
+export const [X, Y, R, GROSOR] = [320, 250, 170, 54];
+export const VUELTA = 2 * Math.PI * R;
+export const JUNTA = 6;
+export const punto = (r: number, vueltas: number) => [X + r * Math.sin(2 * Math.PI * vueltas), Y - r * Math.cos(2 * Math.PI * vueltas)];
 const suma = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
 
 /** Qué trozo de la vuelta es la parte de cada persona. */
@@ -32,7 +32,7 @@ export const personaEn = (svg: SVGSVGElement, personas: Cuentas['personas'], x: 
   return sectores(personas).find((s) => vueltas >= s.desde && vueltas < s.hasta)?.id ?? null;
 };
 
-const Arco = ({ r = R, desde, largo, grosor = GROSOR, clase, children }: { r?: number; desde: number; largo: number; grosor?: number; clase: string; children?: ReactNode }) => {
+export const Arco = ({ r = R, desde, largo, grosor = GROSOR, clase, children }: { r?: number; desde: number; largo: number; grosor?: number; clase: string; children?: ReactNode }) => {
   const v = 2 * Math.PI * r;
   const l = Math.max(0, largo * v);
   return (
