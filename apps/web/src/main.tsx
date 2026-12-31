@@ -5,6 +5,7 @@ import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { cliente, consultas } from './api.ts';
 import { Boton, Cargando, Fallo } from './componentes.tsx';
 import './estilos.css';
+import { PaginaAcuerdo } from './acuerdo/Acuerdo.tsx';
 import { DetalleAlegacion } from './alegaciones/Detalle.tsx';
 import { ListaAlegaciones } from './alegaciones/Lista.tsx';
 import { NuevaAlegacion } from './alegaciones/Nueva.tsx';
@@ -55,6 +56,7 @@ createRoot(document.getElementById('raiz')!).render(
                 <Route path="preferencias" element={<MisPreferencias />} />
                 <Route path="preferencias/seguimiento" element={<Seguimiento />} />
                 <Route path="propuesta" element={<PaginaPropuesta />} />
+                <Route path="acuerdo" element={<PaginaAcuerdo />} />
                 <Route path="alegaciones" element={<ListaAlegaciones />} />
                 <Route path="alegaciones/nueva" element={<NuevaAlegacion />} />
                 <Route path="alegaciones/:alegacionId" element={<DetalleAlegacion />} />

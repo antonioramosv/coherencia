@@ -4,7 +4,7 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias) y 5 (propuesta) terminados. El Hito 6 (reclamaciones, puesta en común y cierre) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta) y 6 (acuerdo y cierre) terminados. El Hito 7 (pulido y datos de demostración) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
 
 ## Comandos
 
@@ -23,7 +23,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `packages/motor`: motor de reparto, puro (Hito 1)
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
 - `packages/catastro`: consultas al Catastro. Pocas y espaciadas: bloquea la IP. Los tests usan respuestas grabadas
-- `packages/documento`: PDF final, con acuerdo o sin él, e historial de alegaciones, sin conexión a la API
+- `packages/documento`: PDF final, con acuerdo o sin él, e historial de alegaciones. No conoce la API
 - `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa las del inventario y las preferencias
 - `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
 - `apps/api/src/alegaciones`: circuito único de alegaciones y acuerdos para todas las fases (AL-1 a AL-15). Las reglas están en `reglas.ts`
@@ -33,6 +33,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
+- `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
 - `apps/web`: React y Vite. El menú y los módulos están en `src/marco.tsx`; una página con `data-ancho` ocupa todo el ancho. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
 - `docs/`: decisiones, planes, ampliación y prototipos

@@ -73,13 +73,13 @@ export const AreaTexto = ({ etiqueta, ayuda, opcional, ...p }: TextareaHTMLAttri
   );
 };
 
-export const Selector = ({ etiqueta, valor, cambiar, opciones, opcional, vacio = t('personas.elegir') }: { etiqueta: string; valor: string; cambiar: (v: string) => void; opciones: { id: string; nombre: string }[]; vacio?: string; opcional?: boolean }) => {
+export const Selector = ({ etiqueta, valor, cambiar, opciones, opcional, vacio = t('personas.elegir') }: { etiqueta: string; valor: string; cambiar: (v: string) => void; opciones: { id: string; nombre: string }[]; vacio?: string | null; opcional?: boolean }) => {
   const id = useId();
   return (
     <div>
       <label htmlFor={id} className="font-semibold">{etiqueta}</label>
       <select id={id} required={!opcional} value={valor} onChange={(e) => cambiar(e.target.value)} className={`${entrada} mt-1`}>
-        <option value="">{vacio}</option>
+        {vacio !== null && <option value="">{vacio}</option>}
         {opciones.map((o) => <option key={o.id} value={o.id}>{o.nombre}</option>)}
       </select>
     </div>

@@ -143,7 +143,7 @@ Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los d
   - Con varias herencias, qué se compensa entre ellas.
   - Solo **su propia** satisfacción y el mínimo del grupo, nunca los puntos de los demás.
 
-### Fase 4. Reclamaciones (10 días)
+### Fase 4. Alegaciones a la propuesta (10 días)
 - Tipos: valor incorrecto, error de datos, preferencia no tenida en cuenta, propuesta de intercambio, otro.
 - Cada reclamación va ligada a un bien o a la propuesta completa y exige una explicación.
 - **Intercambio directo:** un heredero propone a otro cambiar bienes. Si ambos aceptan y las cuentas cuadran, se incorpora a la siguiente versión.
@@ -154,17 +154,17 @@ Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los d
 
 ### Puesta en común (opcional, entre las alegaciones y la aceptación)
 
-Confirmada por Antonio el 31 de diciembre de 2026. Se construye en el Hito 6.
+Confirmada por Antonio el 31 de diciembre de 2026.
 
 - La familia se reúne fuera de la app, en persona o por vídeo. Es optativa y se puede repetir.
-- La app prepara lo que hay que hablar: alegaciones abiertas, bienes que nadie quiere y bienes que se podrían compartir. Nunca enseña preferencias privadas.
+- La app prepara lo que hay que hablar: alegaciones abiertas y bienes que nadie quiere. Nunca enseña preferencias privadas.
 - Durante el encuentro se prueban cambios sobre un borrador, con las cuentas a la vista.
 - Al terminar quedan un resumen escrito y una versión nueva de la propuesta.
 - Nadie acepta durante la reunión: cada persona acepta o alega después, a solas. No asistir no quita ningún derecho.
 
 ### Fase 5. Aceptación (7 días)
 - Cada heredero **acepta o alega** sobre **una versión concreta**. No existe un rechazo sin más: alegar exige un motivo y siempre recibe respuesta.
-- Cada proceso tiene una **regla de cierre**, que se elige al configurarlo y ven todos. Depende de quién reparte y de lo que dispone el testamento. La regla general es la unanimidad. La app solo ofrece reglas con base legal y explica qué puede hacer quien no esté conforme. **[Lista de reglas pendiente de la consulta legal]**
+- Cada herencia tiene una **regla de cierre**, que se elige al configurarla y ven todos. Depende de quién reparte y de lo que dispone el testamento. La regla general es la unanimidad. La app solo ofrece reglas con base legal y explica qué puede hacer quien no esté conforme. Son siete, en `packages/comun/src/reglas.ts` (CI-1 y CI-2 de `docs/decisiones.md`).
 - Con varias herencias se acepta el conjunto completo, no una herencia suelta.
 - Si se publica otra versión, las aceptaciones anteriores dejan de valer.
 - **Si se cumple la regla de cierre:** CERRADO.
@@ -315,8 +315,9 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | Entidad | Campos principales |
 |---|---|
 | **Usuario** | email, nombre, idioma |
-| **Proceso** | nombre, fase, fase_previa, plazo_fase, dinero_conjunto |
-| **Herencia** | proceso, nombre, fallecido_nombre, fecha_fallecimiento, territorio, hay_testamento |
+| **Proceso** | nombre, fase, fase_previa, plazo_fase, nota_fase, dinero_conjunto |
+| **Herencia** | proceso, nombre, fallecido_nombre, fecha_fallecimiento, territorio, hay_testamento, regla, regla_decide |
+| **ConformidadNecesaria** | herencia, participante sin cuota |
 | **Participante** | proceso, usuario (nulo hasta aceptar), rol, representa_a, es_arbitro, interes_propio, estado_invitacion |
 | **Cuota** | herencia, participante, cuota_num, cuota_den |
 | **Bien** | proceso, categoría, nombre, descripción, valor_cent, carga_cent, gravamen_cent, origen_valor, fecha_valor, destino, ref_catastral, ubicación |
@@ -339,7 +340,8 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **Acuerdo** | alegación, propuesta, lanzado_por, plazo, estado |
 | **AcuerdoParte** | acuerdo, participante, respuesta, motivo, respondido_por, visto_en |
 | **Intercambio** | propuesta, de, a, bienes_ofrecidos, bienes_pedidos, estado |
-| **Aceptacion** | propuesta, participante, decisión, motivo, fecha |
+| **Aceptacion** | propuesta, participante, respondido_por, decisión, conformes, alegación, fecha. Solo de inserción |
+| **Encuentro** | proceso, fecha, lugar, resumen, asistentes, propuesta que salió, terminado_en |
 | **Evento** | proceso, actor, acción, datos (JSON), visibilidad |
 
 - Categorías de bien: inmueble, vehículo, dinero, inversión, joya, mueble, arte, recuerdo, otro. Los bienes de categoría *dinero* suman a `L_h` y no se asignan.

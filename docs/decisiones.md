@@ -44,11 +44,11 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 38 | 2026-12-31 | El motivo para seguir sin una confirmación se guarda con la versión congelada, no en el registro. | El registro no se puede borrar y el motivo puede contener datos personales. El registro sí indica que faltaban confirmaciones. |
 | 39 | 2026-12-31 | Un bien de varias herencias se ve entero desde cualquiera de ellas, pero en el total solo cuenta la parte que corresponde. | No se puede enseñar medio piso, y así no se descubre nada de la otra herencia. |
 | 40 | 2026-12-31 | El dinero se guarda como un bien de una sola herencia, sin cargas. | La especificación lo suma al dinero de su herencia. |
-| 41 | 2026-12-31 | PAUSADO y SIN_ACUERDO llegan con el Hito 6. | Forman parte del cierre. |
+| 41 | 2026-12-31 | PAUSADO y SIN_ACUERDO llegan con el Hito 6. | Hecho: CI-9. |
 | 42 | 2026-12-31 | El territorio es una lista obligatoria. Impedir el reparto fuera del derecho común y Galicia se añade con el Hito 4. | Consulta legal, punto 16. El inventario sirve en todos los territorios. |
 | 43 | 2026-12-31 | De un bien ganancial se pide solo la parte de la persona fallecida. | Consulta legal, punto 6. Es la opción más simple: no hay que modelar el régimen matrimonial. |
 | 44 | 2026-12-31 | Se avisa de los valores con más de un año. | Consulta legal, punto 7: conviene valorar todo en fechas cercanas. |
-| 45 | 2026-12-31 | Las personas sin cuota cuyo acuerdo es necesario, como el viudo, llegan con el Hito 6. | Consulta legal, punto 8. Solo afecta a la aceptación. |
+| 45 | 2026-12-31 | Las personas sin cuota cuyo acuerdo es necesario, como el viudo, llegan con el Hito 6. | Hecho: CI-3. |
 | 46 | 2026-12-31 | Cada herencia tiene también sus documentos, con la misma visibilidad que los de un bien. Un documento nuevo empieza reservado a quien coordina, y se puede cambiar después. | Petición de Antonio. Compartir un testamento debe ser una decisión, no un descuido. |
 | 47 | 2026-12-31 | Cualquier bien, menos el dinero, se puede situar en el mapa. Un objeto puede tomar la posición del inmueble donde está. Las chinchetas cercanas se agrupan. | Petición de Antonio, para herencias con muchos bienes. |
 
@@ -141,7 +141,7 @@ Lo pidió Antonio el 2026-12-31, tanto individuales como en grupo. Eligió MS-1 
 
 ## Documento final en PDF
 
-Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
+Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 
 | N.º | Fecha | Decisión | Motivo |
 |---|---|---|---|
@@ -204,7 +204,7 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 |---|---|---|---|
 | PR-1 | 2026-12-31 | Lo que nadie quiere se propone para la venta sin que nadie lo decida. Quien coordina puede donarlo o asignarlo, con motivo, y deshacerlo. Si una condición impide venderlo, hay que decidir antes de calcular. | Pedido por Antonio. |
 | PR-2 | 2026-12-31 | Hay un solo borrador por proceso. Al publicar recibe número y la base de datos impide cambiarlo. Se puede publicar otra versión sin límite, y las anteriores se siguen viendo. | Trazabilidad, y con unanimidad se itera hasta el acuerdo. |
-| PR-3 | 2026-12-31 | Publicar no cambia de fase: se sigue en Propuesta. | Las reclamaciones son del Hito 6. |
+| PR-3 | 2026-12-31 | Sustituida por CI-4: publicar abre el plazo para alegar. | Hasta el Hito 6 no había más fases. |
 | PR-4 | 2026-12-31 | Solo se publica un reparto calculado con los datos actuales y que respeta límites y condiciones. Si se ajustó a mano, con un motivo que leen todas las personas. | Evita publicar algo que ya no vale. |
 | PR-5 | 2026-12-31 | Quien coordina y hereda no recibe encaje, límites, explicaciones ajenas ni quién podría compartir. Tampoco puede mover bienes. | Al probar cambios descubriría los límites de los demás, y tiene interés en el resultado. |
 | PR-6 | 2026-12-31 | Si no hay reparto, quien coordina sin heredar ve cuánto falta. Si hereda, solo sabe que no lo hay y qué se podría vender. | La cantidad que falta sale de los límites ajenos. |
@@ -216,3 +216,22 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | PR-12 | 2026-12-31 | Al reabrir el inventario se borra el borrador. Lo publicado se conserva y deja de ser vigente. | El borrador se calculó con otros datos. |
 | PR-13 | 2026-12-31 | El resultado del motor se guarda como JSON, en lugar de las tablas Asignacion y Saldo. | Es inmutable y se lee siempre entero. |
 | PR-14 | 2026-12-31 | El cálculo se corta a los 10 segundos y se avisa si no se ha podido demostrar que sea el mejor. | Ocupa el servidor mientras trabaja. |
+
+## Acuerdo y cierre (Hito 6)
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| CI-1 | 2026-12-31 | La regla de cierre se elige por herencia, en Borrador o Inventario, y la ven todas las personas. Solo se ofrecen las que valen para su territorio y su testamento. | Punto 22 de las respuestas legales y decisión 28. Cambiarla con una propuesta delante decidiría el resultado. |
+| CI-2 | 2026-12-31 | Con cualquier regla que no sea el acuerdo de todos, para cerrar hace falta que hayan respondido todas las personas o que haya vencido el plazo, y que quien decide confirme el resultado por escrito. Nunca se cierra con alegaciones pendientes. | Nadie puede quedarse sin ser escuchado. El silencio nunca cuenta como un sí. |
+| CI-3 | 2026-12-31 | Se puede marcar a quien no tiene cuota pero debe estar de acuerdo, como el viudo. Ve su herencia, confirma el inventario, alega y responde, pero no da preferencias. | Punto 8. No recibe bienes en el cálculo, así que sus preferencias no cambiarían nada. |
+| CI-4 | 2026-12-31 | Cada versión publicada abre 10 días para alegar y anula las respuestas anteriores. Quien coordina puede pedir la aceptación antes; mientras se acepta también se puede alegar. | Esperar diez días cuando nadie va a alegar no protege a nadie. |
+| CI-5 | 2026-12-31 | Mientras se responde, cada persona ve cuántas han aceptado, no quiénes. Quien coordina sí lo ve. Al cerrar lo ven todas. | Evita la presión. Con dos personas se puede deducir. |
+| CI-6 | 2026-12-31 | Se puede cambiar de respuesta hasta el cierre, y todas quedan guardadas. Aceptar pide una confirmación con tres avisos: no es una firma, no es aceptar la herencia y conviene mirar las deudas. | Aceptar no debe hacerse sin saber qué supone. |
+| CI-7 | 2026-12-31 | Alegar desde la respuesta crea una alegación del circuito común y permite señalar en qué sí se está de acuerdo. Quien coordina ve esos puntos solo como totales en el documento sin acuerdo. | El documento sin acuerdo necesita conformidades expresas (PDF-4). |
+| CI-8 | 2026-12-31 | Un intercambio solo lo conocen las dos personas hasta que ambas aceptan. Un «no» no se registra en la actividad. Quien coordina incorpora todos los acordados a la vez, sin elegir, y caducan con cada versión. | Rechazar un cambio no debe señalar a nadie, y quien coordina puede ser parte interesada. |
+| CI-9 | 2026-12-31 | Se puede pausar o terminar sin acuerdo desde Inventario en adelante, con un motivo que leen todas las personas, y retomarlo donde estaba. Cerrado es definitivo. | Terminar sin acuerdo no debe hacer perder lo hecho. |
+| CI-10 | 2026-12-31 | En intercambios y en la puesta en común se puede superar lo que alguien dijo que aportaría o dar un bien que no quería, sin avisar a los demás. Solo esa persona lo lee en su explicación. Las condiciones del testamento no se pueden saltar. | Impedirlo o avisar descubriría límites y preferencias. Cada persona decide después si acepta. |
+| CI-11 | 2026-12-31 | El PDF final se genera al cerrar, y si algo no cuadra no se cierra. Solo lo descarga quien ve todas las herencias del proceso. | Lleva los bienes de todas ellas. |
+| CI-12 | 2026-12-31 | La puesta en común la convoca quien coordina, aunque herede: allí solo hay bienes y dinero. No propone como tema los bienes que se podrían compartir. | Mover bienes ahí no enseña límites, a diferencia del taller (PR-5). Que alguien aceptaría compartir es una preferencia privada. |
+| CI-13 | 2026-12-31 | El resumen de la puesta en común no se puede cambiar y lo leen todas las personas, también quien no asistió. | Pedido por Antonio: queda por escrito y no asistir no quita derechos. |
+| CI-14 | 2026-12-31 | Los expedientes todavía no se borran a los 12 meses. | Es una decisión pendiente en la especificación. |

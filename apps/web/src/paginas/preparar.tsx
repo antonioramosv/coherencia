@@ -1,6 +1,7 @@
 import { type DetalleProceso, escribirFraccion, type Herencia, leerFraccion, type Participante, sumarFracciones, sumanUno } from '@coherencia/comun';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
+import { Casillas } from '../acuerdo/comun.tsx';
 import { useCambio } from '../api.ts';
 import { Boton, Campo, Enlace, Fallo, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { PASO_DE } from '../marco.tsx';
@@ -149,6 +150,19 @@ const Personas = ({ p }: P) => {
   );
 };
 
+/** Quien no hereda una cuota pero tiene que estar de acuerdo, como el viudo con su usufructo. */
+const Necesarias = ({ p, h }: P & { h: Herencia }) => {
+  const cambio = useCambio(p.id);
+  const personas = p.participantes.filter((x) => x.rol === 'HEREDERO' && !h.cuotas.some((c) => c.participanteId === x.id));
+  if (!h.cuotas.length || !personas.length) return null;
+  return (
+    <div className="mt-5 border-t border-linea pt-5">
+      <Casillas titulo={t('cuotas.necesarias')} ayuda={t('cuotas.necesariasAyuda')} opciones={personas} marcadas={h.necesarias} cambiar={(participantes) => { if (!cambio.isPending) cambio.mutate({ metodo: 'PUT', ruta: `/herencias/${h.id}/necesarias`, cuerpo: { version: h.version, participantes } }); }} />
+      <Fallo error={cambio.error} />
+    </div>
+  );
+};
+
 const CuotasDe = ({ p, h, avisar }: ConAviso & { h: Herencia }) => {
   const personas = p.participantes.filter((x) => x.rol === 'HEREDERO' || x.rol === 'COORDINADOR');
   const inicial = () => Object.fromEntries(personas.map((x) => { const c = h.cuotas.find((y) => y.participanteId === x.id); return [x.id, c ? escribirFraccion(c) : '']; }));
@@ -183,6 +197,7 @@ const CuotasDe = ({ p, h, avisar }: ConAviso & { h: Herencia }) => {
         <Fallo error={cambio.error} />
         <p><Boton type="submit" estilo="secundario" disabled={cambio.isPending || hayError}>{t('cuotas.guardar')}</Boton></p>
       </form>
+      <Necesarias p={p} h={h} />
     </Tarjeta>
   );
 };

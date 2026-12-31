@@ -268,7 +268,7 @@ export const documentoAcuerdo = async (datos: DatosAcuerdo): Promise<Uint8Array>
     todos
       ? 'Este documento reúne lo que hay, cómo se ha acordado repartirlo y quién lo ha aceptado. Sirve de base para que un notario o un abogado lo formalice.'
       : 'Este documento reúne lo que hay, cómo se propone repartirlo y la respuesta de cada persona. No todas están conformes. Sirve de base para quien deba decidir y formalizarlo.',
-    [...datosComunes(d), ['Propuesta', `Versión ${d.propuesta.version}${d.propuesta.ajustadaManualmente ? ', ajustada a mano por quien coordina' : ''}`], ['Documento', `Generado el ${fecha(d.generadoEl)}`]],
+    [...datosComunes(d), ['Propuesta', `Versión ${d.propuesta.version}${d.propuesta.ajustadaManualmente ? ', con cambios sobre el cálculo' : ''}`], ['Documento', `Generado el ${fecha(d.generadoEl)}`]],
   );
   participantes(l, d);
   cuentas(l, d);

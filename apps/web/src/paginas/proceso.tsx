@@ -1,10 +1,11 @@
-import { type DetalleProceso, escribirFraccion, euros, type Inventario } from '@coherencia/comun';
+import { type DetalleProceso, escribirFraccion, euros, type Fase, FASES_ABIERTAS, type Inventario } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useParams } from 'react-router';
+import { FinalDe, Parar } from '../acuerdo/Final.tsx';
 import { Resumen } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi } from '../api.ts';
-import { Cargando, Enlace, Fallo, LineaDeFases, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
+import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { PASO_DE } from '../marco.tsx';
 import { type Clave, fecha, momento, t } from '../textos/index.ts';
 import { SinAcceso } from '../cuenta/SinAcceso.tsx';
@@ -27,6 +28,8 @@ const QueToca = ({ p, inv }: { p: DetalleProceso; inv?: Inventario }) => {
     p.fase === 'BORRADOR' ? ['proceso.prepara', 'lista.tocaPreparar', `preparar/${paso}`]
     : p.fase === 'INVENTARIO' ? (coordina ? ['proceso.tocaCerrar', 'proceso.gestionar', 'patrimonio'] : inv?.debeConfirmar && !inv.confirmado ? ['proceso.tocaRevisar', 'proceso.verInventario', 'patrimonio'] : [inv?.confirmado ? 'proceso.revisado' : 'proceso.mirar', 'proceso.verInventario', 'patrimonio'])
     : p.tePreguntan ? ['proceso.tePreguntan', 'proceso.responder', 'propuesta']
+    : p.fase === 'RECLAMACIONES' ? coordina ? ['proceso.seAlega', 'proceso.verAcuerdo', 'acuerdo'] : ['proceso.mirarPropuesta', 'proceso.verPropuesta', 'propuesta?ver=publicada']
+    : p.fase === 'ACEPTACION' ? [p.faltaTuRespuesta ? 'proceso.teTocaResponder' : 'proceso.esperandoRespuestas', p.faltaTuRespuesta ? 'proceso.responder' : 'proceso.verAcuerdo', 'acuerdo']
     : p.fase !== 'PREFERENCIAS' ? (p.hayPropuesta ? ['proceso.propuestaLista', 'proceso.verPropuesta', coordina ? 'propuesta?ver=publicada' : 'propuesta'] : coordina ? ['proceso.tocaProponer', 'proceso.proponer', 'propuesta'] : ['prop.preparandose'])
     : p.misPreferencias === 'PENDIENTES' ? ['pref.teToca', 'pref.elegir', 'preferencias']
     : p.misPreferencias === 'ENVIADAS' && !coordina ? ['pref.yaEnviaste', 'pref.verMias', 'preferencias']
@@ -68,6 +71,7 @@ const Personas = ({ p }: { p: DetalleProceso }) => (
   </Tarjeta>
 );
 
+const PARADO: readonly Fase[] = ['PAUSADO', 'SIN_ACUERDO', 'CERRADO'];
 export const Proceso = () => <ConProceso>{(p) => <Portada p={p} />}</ConProceso>;
 const Portada = ({ p }: { p: DetalleProceso }) => {
   const inv = useQuery({ ...consultas.inventario(p.id), enabled: p.abierto }).data;
@@ -75,10 +79,10 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
   return (
     <div className="grid gap-8">
       <Titulo>{t('menu.resumen')}</Titulo>
-      <LineaDeFases fase={p.fase} />
+      {p.fase !== 'PAUSADO' && p.fase !== 'SIN_ACUERDO' && <LineaDeFases fase={p.fase} />}
       <SinAcceso p={p} />
       <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
-        <QueToca p={p} inv={inv} />
+        {PARADO.includes(p.fase) ? <FinalDe p={p} /> : <QueToca p={p} inv={inv} />}
         {inv && (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
             <Cifra nombre={t('proceso.paraRepartir')} valor={euros(inv.totalCent)} nota={[inv.bienes.length === 1 ? t('proceso.bienes1') : t('proceso.bienesN', { n: inv.bienes.length }), inv.sinValor > 0 && t('pat.sinValor', { n: inv.sinValor })].filter(Boolean).join(' · ')} />
@@ -95,8 +99,11 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
               <h3>{h.nombre}</h3>
               <p className="text-suave">{[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento)].filter(Boolean).join(' · ')}</p>
               <p className="text-suave">{t(`territorio.${h.territorio}`)}</p>
+              <p className="mt-2"><span className="text-suave">{t('regla.seCierra')}</span> <strong>{t(`regla.${h.regla}`)}</strong>{h.reglaDecide && `, ${h.reglaDecide}`}</p>
+              {h.necesarias.length > 0 && <p>{t('regla.necesarias', { nombres: new Intl.ListFormat('es').format(h.necesarias.map((x) => nombreDe(p, x))) })}</p>}
             </Tarjeta>
           ))}
+          {p.miRol === 'COORDINADOR' && FASES_ABIERTAS.some((f) => f === p.fase) && <Parar p={p} />}
         </div>
       </div>
     </div>

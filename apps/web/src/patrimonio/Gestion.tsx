@@ -1,4 +1,4 @@
-import { type DetalleProceso, type Deuda, euros, type Inventario, leerEuros } from '@coherencia/comun';
+import { type CambiarFase, type DetalleProceso, type Deuda, euros, FASES_ABIERTAS, type Inventario, leerEuros } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
@@ -126,7 +126,7 @@ const Importar = ({ p, cerrar }: { p: DetalleProceso; cerrar: () => void }) => {
 export const useFase = (procesoId: string, alTerminar?: () => void) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (cuerpo: { a: 'INVENTARIO' | 'PREFERENCIAS' | 'PROPUESTA'; plazoDias?: number; motivo?: string }) => llamar('POST', `/procesos/${procesoId}/fase`, cuerpo),
+    mutationFn: (cuerpo: { a: CambiarFase['a']; plazoDias?: number; motivo?: string }) => llamar('POST', `/procesos/${procesoId}/fase`, cuerpo),
     onSuccess: alTerminar,
     onSettled: () => qc.invalidateQueries({ queryKey: ['procesos'] }),
   });
@@ -226,7 +226,7 @@ export const Gestion = ({ p }: { p: DetalleProceso }) => {
   const [consulta] = useSearchParams();
   if (!inv) return error ? <Fallo error={error} /> : <Cargando />;
   const puede = editable(p);
-  const conCierre = p.fase === 'INVENTARIO' || p.fase === 'PREFERENCIAS' || p.fase === 'PROPUESTA';
+  const conCierre = FASES_ABIERTAS.some((f) => f === p.fase);
   const vistas = [
     { id: '', texto: t('pat.bienes') }, { id: 'mapa', texto: t('mapa.titulo') }, { id: 'deudas', texto: t('deudas.titulo') },
     ...(conCierre ? [{ id: 'cierre', texto: <>{t('pat.cierre')}{p.fase === 'INVENTARIO' && inv.pendientes.length > 0 && <span className="min-w-7 rounded-full bg-verde-claro px-2 text-center text-base">{inv.pendientes.length}</span>}</> }] : []),

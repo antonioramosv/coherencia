@@ -8,5 +8,5 @@ export { Logotipo, Simbolo } from './componentes/marca.js';
 export { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen } from './componentes/basicos.js';
 export { FichaBien, PantallaInventario, type PropsFichaBien, type PropsInventario } from './pantallas/Inventario.js';
 export { PantallaPreferencias, type PropsPreferencias } from './pantallas/Preferencias.js';
-export { PantallaPropuesta, type PropsPropuesta } from './pantallas/Propuesta.js';
+export { fraseResumen, PantallaPropuesta, type PropsPropuesta } from './pantallas/Propuesta.js';
 export { PantallaDecision, type PropsDecision } from './pantallas/Decision.js';

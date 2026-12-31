@@ -1,4 +1,4 @@
-import type { DetalleProceso } from '@coherencia/comun';
+import type { DetalleProceso, Fase } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
@@ -21,6 +21,7 @@ const TRAZOS = {
   alegaciones: 'M4 5h16v11h-9l-4 4v-4H4zM8 9.5h8M8 12.5h5',
   mensajes: 'M3.5 6h17v12.5h-17zM4 7l8 6.5L20 7',
   actividad: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3.5 2',
+  acuerdo: 'M3 12.5 7 16.5 15 8M11 15.5l1.5 1L21 8',
   revision: 'M4 12.5 9.5 18 20 6.5',
 };
 export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => (
@@ -58,6 +59,7 @@ type Modulo = { a: string; icono: keyof typeof TRAZOS; texto: string; avisos?: n
 /** A qué paso de la preparación lleva cada cosa que falta. */
 export const PASO_DE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes', CONDICIONES_CONTRADICTORIAS: 'voluntad' } as const;
 
+const CON_ACUERDO: readonly Fase[] = ['RECLAMACIONES', 'ACEPTACION', 'PAUSADO', 'SIN_ACUERDO', 'CERRADO'];
 const useModulos = (p: DetalleProceso): Modulo[] => {
   const alegaciones = useQuery({ ...consultas.alegaciones(p.id), enabled: p.abierto && p.fase !== 'BORRADOR' }).data;
   const enUso = useEnUso();
@@ -79,6 +81,7 @@ const useModulos = (p: DetalleProceso): Modulo[] => {
     ...(conPreferencias ? [{ a: p.misPreferencias ? 'preferencias' : 'preferencias/seguimiento', icono: 'preferencias' as const, texto: t('fase.PREFERENCIAS'), falta: p.misPreferencias === 'PENDIENTES' }] : []),
     ...(conPreferencias && p.misPreferencias ? [{ a: 'preferencias/seguimiento', icono: 'personas' as const, texto: t('pref.quien') }] : []),
     ...(p.fase === 'PROPUESTA' || p.hayPropuesta ? [{ a: 'propuesta', icono: 'propuesta' as const, texto: t('fase.PROPUESTA'), falta: p.tePreguntan }] : []),
+    ...(p.hayPropuesta && CON_ACUERDO.includes(p.fase) ? [{ a: 'acuerdo', icono: 'acuerdo' as const, texto: t('acu.titulo'), falta: p.faltaTuRespuesta }] : []),
     { a: 'alegaciones', icono: 'alegaciones', texto: t('ale.titulo'), avisos: alegaciones?.filter(meToca).length },
     { a: 'mensajes', icono: 'mensajes', texto: t('men.titulo'), avisos: sinLeer?.total, avisosSon: t('men.sinLeer') },
     { a: 'actividad', icono: 'actividad', texto: t('actividad.titulo') },

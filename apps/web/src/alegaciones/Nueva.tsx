@@ -9,7 +9,7 @@ import { t } from '../textos/index.ts';
 import { puedeAlegar } from './comun.tsx';
 
 /** Quién la leerá mientras esté reservada, antes de escribir nada. */
-const reservadaA = (p: DetalleProceso) => {
+export const reservadaA = (p: DetalleProceso) => {
   const yo = p.participantes.find((x) => x.soyYo);
   const conRepresentante = !!yo?.representaAId || p.participantes.some((x) => x.representaAId === yo?.id);
   if (yo?.rol === 'COORDINADOR') return t('ale.reservadaCoordina');

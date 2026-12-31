@@ -1,5 +1,5 @@
 import type { BienEnPropuesta, DetalleProceso, MiPropuesta, PropuestaPublicada } from '@coherencia/comun';
-import { euros, leerEuros } from '@coherencia/comun';
+import { euros, FASES_DE_PROPUESTA, leerEuros } from '@coherencia/comun';
 import { type Categoria, PantallaPropuesta } from '@coherencia/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -104,7 +104,7 @@ const Vista = ({ p }: P) => {
   const { data: d, error } = useQuery(consultas.propuesta(p.id, version));
   useEffect(() => { document.title = `${t('fase.PROPUESTA')} · ${t('app.nombre')}`; }, []);
   if (!d) return error ? <Fallo error={error} /> : <Cargando />;
-  const coordina = p.miRol === 'COORDINADOR' && p.fase === 'PROPUESTA';
+  const coordina = p.miRol === 'COORDINADOR' && FASES_DE_PROPUESTA.some((f) => f === p.fase);
   const ver = coordina && q.get('ver') !== 'publicada' ? '' : 'publicada';
   return (
     <div className="grid gap-8">
