@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes } from '@nestjs/swagger';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import {
   AlegacionDto, CrearAlegacionDto, DarConformidadDto, EscribirEnAlegacionDto, PedirAcuerdoDto, ResponderAcuerdoDto, ResponderAlegacionDto, SubirDocumentoDto,
 } from '../comun/dto.ts';

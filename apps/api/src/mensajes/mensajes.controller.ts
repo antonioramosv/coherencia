@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query, StreamableFile } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { AjustarConversacionDto, ConversacionAbiertaDto, ConversacionDto, EscribirMensajeDto, MarcarLeidoDto, SinLeerDto, VerMensajesDto } from '../comun/dto.ts';
 import { LimitarPdf } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';

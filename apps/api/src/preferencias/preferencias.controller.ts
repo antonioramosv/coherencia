@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { GuardarPreferenciasDto, MisPreferenciasDto, PreferenciasRecibidasDto, RecordarDto, SeguimientoPreferenciasDto, SinInteresDto } from '../comun/dto.ts';
 import { type Acceso, AccesoActual, ConVoz } from '../comun/permisos.ts';
 import { PreferenciasService } from './preferencias.service.ts';

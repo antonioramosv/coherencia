@@ -1,5 +1,5 @@
 import { Controller, Get } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { SimuladorDto } from '../comun/dto.ts';
 import { type Acceso, AccesoActual } from '../comun/permisos.ts';
 import { SimuladorService } from './simulador.service.ts';

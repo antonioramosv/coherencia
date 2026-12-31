@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { AnotacionAdminDto, AutorizadosDto, AutorizarCorreosDto, CambiarCuentaDto, ConTokenDto, CrearEnlaceDemoDto, CuentaAdminDto, EnlaceDemoDto, InvitacionesAdminDto } from '../comun/dto.ts';
 import { Limitar } from '../comun/limite.ts';
 import { type Peticion, UsuarioActual } from '../comun/permisos.ts';
