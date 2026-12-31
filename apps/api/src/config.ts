@@ -14,9 +14,9 @@ export const comprobarConfiguracion = () => {
 };
 
 export const config = {
-  /** Publicada solo como demo: cada visita usa una copia de los datos de demostración. Sin registro, correos ni archivos. */
-  get esDemo() {
-    return process.env.MODO_DEMO === '1';
+  /** «Ver demo»: cada visita usa una copia de los datos de demostración, junto a las cuentas normales. */
+  get conDemo() {
+    return process.env.DEMO !== '0';
   },
   get databaseUrl() {
     const url = process.env.DATABASE_URL;
@@ -41,12 +41,22 @@ export const config = {
   get smtpUrl() {
     return process.env.SMTP_URL ?? 'smtp://localhost:1025';
   },
+  /** Aparte de la dirección, para no tener que codificar sus signos. */
+  get smtpAcceso() {
+    const [user, pass] = [process.env.SMTP_USUARIO, process.env.SMTP_CLAVE];
+    return user && pass ? { user, pass } : undefined;
+  },
   get correoDe() {
     return process.env.CORREO_DE ?? 'Coherencia <hola@coherencia.local>';
   },
   /** Carpeta privada de fotos y documentos. */
   get carpetaArchivos() {
     return process.env.ARCHIVOS_DIR ?? 'archivos';
+  },
+  /** Almacén compatible con S3, con los nombres que pone Neon. Si está, los archivos van ahí y no a la carpeta. */
+  get s3() {
+    const { AWS_ENDPOINT_URL_S3: url, AWS_ACCESS_KEY_ID: accessKeyId, AWS_SECRET_ACCESS_KEY: secretAccessKey, AWS_REGION: region = 'us-east-1' } = process.env;
+    return url && accessKeyId && secretAccessKey ? { url: `${url.replace(/\/$/, '')}/${process.env.S3_CUBO ?? 'archivos'}`, accessKeyId, secretAccessKey, region } : undefined;
   },
   /** Mapa base. Por defecto, el del Instituto Geográfico Nacional. */
   get mapaUrl() {

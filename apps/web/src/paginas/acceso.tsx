@@ -3,7 +3,6 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { consultas, type ErrorApi, llamar } from '../api.ts';
 import { Boton, Campo, Cargando, Enlace, Fallo, Titulo } from '../componentes.tsx';
-import { PortadaDemo } from '../demo/Demo.tsx';
 import { t } from '../textos/index.ts';
 
 export const Portada = ({ children }: { children: ReactNode }) => <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">{children}</div>;
@@ -17,12 +16,9 @@ export const useSecreto = () => {
 
 export const Entrar = () => {
   const yo = useQuery(consultas.yo);
-  const demo = useQuery(consultas.demo);
   const [email, setEmail] = useState('');
   const pedir = useMutation({ mutationFn: () => llamar('POST', '/acceso/enlace', { email }) });
   if (yo.data) return <Navigate to="/" replace />;
-  if (demo.isPending) return <Cargando />;
-  if (demo.data?.activa) return <PortadaDemo />;
   if (pedir.isSuccess)
     return (
       <Portada>

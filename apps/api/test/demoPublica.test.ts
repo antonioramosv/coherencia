@@ -1,17 +1,14 @@
 import request from 'supertest';
 import type { DetalleProceso, EstadoDemo, MiPropuesta, ProcesoEnLista } from '@coherencia/comun';
-import { afterAll, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, it } from 'vitest';
 import { DemoService } from '../src/demo/demo.service.ts';
 import { copiar } from '../src/demo/plantilla.ts';
-
-// Antes de cargar la app: el almacén se elige al arrancar
-vi.hoisted(() => { process.env.MODO_DEMO = '1'; });
-const { arrancar } = await import('./ayuda.ts');
+import { arrancar, buzon } from './ayuda.ts';
 
 let e: Awaited<ReturnType<typeof arrancar>>;
 beforeAll(async () => { e = await arrancar(); });
 beforeEach(() => e.prisma.limite.deleteMany());
-afterAll(async () => { await e.app.close(); delete process.env.MODO_DEMO; });
+afterAll(async () => { await e.app.close(); });
 
 const visita = async (personaje = 'Marta') => {
   const agente = request.agent(e.app.getHttpServer());
@@ -66,10 +63,23 @@ it('las fotos salen, y no admite archivos ni nada que necesite un correo', async
   expect((foto.body as Buffer).subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
   const subir = await v.agente.post(`/api/procesos/${p.id}/bienes/${con.id}/adjuntos`).field('tipo', 'FOTO').attach('archivo', Buffer.from('x'), 'x.jpg').expect(403);
   expect(subir.body.codigo).toBe('EN_DEMO');
-  await e.http().post('/api/acceso/enlace').send({ email: 'alguien@ejemplo.es' }).expect(403);
   await v.agente.post('/api/yo/correo').send({ email: 'alguien@ejemplo.es' }).expect(403);
   await v.agente.post('/api/yo/eliminar').send({}).expect(403);
-  expect(await e.prisma.enlaceAcceso.count({ where: { email: 'alguien@ejemplo.es' } })).toBe(0);
+});
+
+it('una invitación desde la demo no manda correos, y las cuentas normales siguen igual', async () => {
+  const v = await visita();
+  const p = await deFase(v, 'Preparación');
+  const { id } = (await v.agente.post(`/api/procesos/${p.id}/participantes`).send({ nombre: 'Diego', email: 'victima@ejemplo.es', rol: 'HEREDERO' }).expect(201)).body as { id: string };
+  const antes = buzon.length;
+  await v.agente.post(`/api/procesos/${p.id}/participantes/${id}/invitacion`).send({}).expect((r) => expect(r.status).toBeLessThan(300));
+  expect(buzon.length).toBe(antes);
+  // El correo de una cuenta normal sale aunque se pida a la vez
+  const real = await e.entrar('real');
+  await real.agente.post('/api/yo/correo').send({ email: `nuevo.${real.email}` }).expect(202);
+  expect(buzon.length).toBeGreaterThan(antes + 1);
+  expect((await real.agente.get('/api/demo').expect(200)).body).toMatchObject({ activa: true, personaje: null });
+  expect((await real.agente.get('/api/procesos').expect(200)).body).toEqual([]);
 });
 
 it('al caducar se borra entera y las demás siguen', async () => {

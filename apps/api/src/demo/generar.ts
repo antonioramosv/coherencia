@@ -22,7 +22,6 @@ const url = new URL(config.databaseUrl);
 url.pathname = `/${nombre}`;
 process.env.DATABASE_URL = url.href;
 process.env.ARCHIVOS_DIR = mkdtempSync(join(tmpdir(), 'coherencia-'));
-delete process.env.MODO_DEMO;
 try {
   execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { env: process.env, stdio: 'pipe' });
   // Después de fijar la base: los módulos la leen al cargarse

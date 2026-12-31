@@ -34,7 +34,9 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `apps/api/src/conservacion`: cuánto se guarda un reparto cerrado, avisos y borrado (CI-14, PU-1 a PU-5). La tarea diaria nunca borra sin los cuatro avisos entregados
-- `apps/api/src/demo`: datos de `pnpm seed`. Los usa también `e2e/teclado.spec.ts`, que recorre las tareas de quien hereda solo con teclado
+- `apps/api/src/demo`: «Ver demo», con una copia de los datos por visita (DE-1 a DE-5), y los datos de `pnpm seed`. Tras cambiar el esquema o `familia.ts`, `pnpm demo:plantilla`. Una ruta que mande correo o invite lleva `@SinDemo()`. `Usuario.demoId` distingue a los personajes de las cuentas normales
+- `apps/api/src/vercel.ts` y `api/index.js`: la API como función de Vercel. Lo que siga tras responder va en `waitUntil`
+- `apps/api/src/demo/familia.ts`: los datos de `pnpm seed`. Los usa también `e2e/teclado.spec.ts`, que recorre las tareas de quien hereda solo con teclado
 - `apps/api/src/cifrado`: cifrado de la base de datos y los archivos (SE-1 a SE-7). Un campo nuevo se clasifica en `campos.ts`; importes, booleanos y JSON se convierten con `valores.ts`. No se puede buscar, sumar ni ordenar en SQL por un campo cifrado
 - `apps/api/src/comun/limite.ts` y `topes.ts`: límites de peticiones y de tamaño (SE-8). Una ruta costosa lleva su propio `@Limitar`
 - `vercel.json`: cabeceras de seguridad. Un origen nuevo se añade ahí, y el recorrido las usa

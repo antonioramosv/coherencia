@@ -22,7 +22,7 @@ import { PrismaService } from './comun/prisma.service.ts';
 import { MensajesController } from './mensajes/mensajes.controller.ts';
 import { MensajesService } from './mensajes/mensajes.service.ts';
 import { AdjuntosService } from './patrimonio/adjuntos.service.ts';
-import { Almacen, AlmacenDeDemo, AlmacenEnDisco } from './patrimonio/almacen.ts';
+import { Almacen, AlmacenS3, AlmacenEnDisco } from './patrimonio/almacen.ts';
 import { AvisosService } from './patrimonio/avisos.service.ts';
 import { BienesService } from './patrimonio/bienes.service.ts';
 import { CatastroService } from './patrimonio/catastro.service.ts';
@@ -63,7 +63,7 @@ import { VoluntadService } from './voluntad/voluntad.service.ts';
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService, SimuladorService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
     CuentaService, BorradoService, DatosService, RetratoService, RelevoService, CampanaService, ConservacionService, DemoService,
-    { provide: Almacen, useClass: config.esDemo ? AlmacenDeDemo : AlmacenEnDisco },
+    { provide: Almacen, useClass: config.s3 ? AlmacenS3 : AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa y por último cuántas veces
     { provide: APP_GUARD, useClass: SesionGuard },

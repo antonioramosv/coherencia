@@ -1,17 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { webDemo } from '../playwright.config.ts';
-import { boton, irA, revisar } from './ayuda.ts';
+import { boton, conCorreo, entrar, irA, revisar } from './ayuda.ts';
 
-test.use({ baseURL: webDemo });
+conCorreo();
 
 test('la demo: entrar sin registro, ver la herencia como otra persona y restablecerla', async ({ page, browser }) => {
   const fallos: string[] = [];
   page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('401')) fallos.push(m.text()); });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('El reparto de una herencia, del inventario al acuerdo');
-  await expect(page.getByLabel('Tu correo')).toHaveCount(0);
-  await revisar(page);
-  await boton(page, 'Ver demo').click();
+  await page.goto('/demo');
   await expect(page.getByRole('heading', { name: 'Mis herencias' })).toBeVisible();
   await revisar(page);
 
@@ -27,21 +22,29 @@ test('la demo: entrar sin registro, ver la herencia como otra persona y restable
   await revisar(page);
 
   // Otra visita no puede abrirla
-  const otra = await (await browser.newContext({ baseURL: webDemo })).newPage();
-  await otra.goto('/');
-  await boton(otra, 'Ver demo').click();
+  const otra = await (await browser.newContext()).newPage();
+  await otra.goto('/demo');
   await expect(otra.getByRole('heading', { name: 'Mis herencias' })).toBeVisible();
   await otra.goto(url);
   await expect(otra.getByText('Esta página no existe').or(otra.getByText('no tienes acceso')).first()).toBeVisible();
 
   await boton(page, 'Restablecer').click();
-  await expect(page).toHaveURL(`${webDemo}/`);
+  await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.getByRole('link', { name: 'Familia Vidal · Alegaciones' })).toBeVisible();
   await page.goto(url);
   await expect(page.getByText('Esta página no existe').or(page.getByText('no tienes acceso')).first()).toBeVisible();
 
   await page.goto('/privacidad');
-  await expect(page.getByText('Esta versión es una demo.')).toBeVisible();
+  await expect(page.getByText('En la demo no pedimos nombre ni correo')).toBeVisible();
   await revisar(page);
+
+  // Con una cuenta normal abierta, no la cierra sin preguntar
+  await page.context().clearCookies();
+  await entrar(page, 'demo-real@ejemplo.es');
+  await page.goto('/demo');
+  await expect(page.getByText('Para ver la demo hay que cerrar la sesión de demo-real@ejemplo.es.')).toBeVisible();
+  await revisar(page);
+  await boton(page, 'Cerrar sesión y ver la demo').click();
+  await expect(page.getByLabel('Personaje')).toHaveValue('Marta');
   expect(fallos.filter((f) => !f.includes('404'))).toEqual([]);
 });

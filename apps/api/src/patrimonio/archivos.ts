@@ -19,7 +19,8 @@ const FORMATOS = ['jpeg', 'png', 'webp', 'heif', 'tiff', 'gif'];
 
 /** Preparar cada archivo cuesta memoria y procesador. */
 export const LimitarSubidas = () => Limitar('subidas', 200, 60);
-export const MAX_BYTES = 15 * 1024 * 1024;
+/** Vercel no admite peticiones de más de 4,5 MB. La web reduce antes las fotos grandes. */
+export const MAX_BYTES = 4 * 1024 * 1024;
 
 /** Vuelve a dibujar la foto: endereza, reduce y elimina todos los metadatos, incluida la ubicación. */
 export const prepararFoto = async (datos: Uint8Array): Promise<Buffer> => {

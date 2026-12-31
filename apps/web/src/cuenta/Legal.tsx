@@ -1,7 +1,5 @@
 import { Link } from 'react-router';
-import { useQuery } from '@tanstack/react-query';
-import { consultas } from '../api.ts';
-import { Cargando, Titulo } from '../componentes.tsx';
+import { Titulo } from '../componentes.tsx';
 import { type Clave, t } from '../textos/index.ts';
 
 /** Se indican al compilar, para que no queden en un repositorio público. */
@@ -20,25 +18,10 @@ const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]]
   </article>
 );
 
-/** La demo no pide datos: su política es otra. */
-const PrivacidadDemo = () => (
+export const Privacidad = () => (
   <Documento titulo="legal.privacidad" partes={[
     ['legal.quien', ['legal.quienTexto']],
-    ['legal.que', ['legal.demoQue1', 'legal.demoQue2', 'legal.demoQue3']],
-    ['legal.para', ['legal.demoPara1']],
-    ['legal.quienVe', ['legal.demoQuienVe1', 'legal.demoQuienVe2', 'legal.quienVe4']],
-    ['legal.derechos', ['legal.demoDerechos1', 'legal.derechos2']],
-    ['legal.cookies', ['legal.demoCookies1']],
-  ]} />
-);
-export const Privacidad = () => {
-  const demo = useQuery(consultas.demo);
-  return demo.isPending ? <Cargando /> : demo.data?.activa ? <PrivacidadDemo /> : <PrivacidadCompleta />;
-};
-const PrivacidadCompleta = () => (
-  <Documento titulo="legal.privacidad" partes={[
-    ['legal.quien', ['legal.quienTexto']],
-    ['legal.que', ['legal.que1', 'legal.que2', 'legal.que3', 'legal.que4']],
+    ['legal.que', ['legal.que1', 'legal.que2', 'legal.que3', 'legal.que4', 'legal.que5']],
     ['legal.para', ['legal.para1', 'legal.para2', 'legal.para3']],
     ['legal.quienVe', ['legal.quienVe1', 'legal.quienVe2', 'legal.quienVe3', 'legal.quienVe4']],
     ['legal.como', ['legal.como1', 'legal.como2']],

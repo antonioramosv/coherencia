@@ -1,12 +1,7 @@
 import { type EstadoDemo, PERSONAJES, type Personaje } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useId } from 'react';
-import { useMatch, useNavigate } from 'react-router';
-import casa from '../../../../packages/ui/demo/fotos/casa.jpg';
-import joyas from '../../../../packages/ui/demo/fotos/joyas.jpg';
-import piano from '../../../../packages/ui/demo/fotos/piano.jpg';
-import piso from '../../../../packages/ui/demo/fotos/piso.jpg';
-import reloj from '../../../../packages/ui/demo/fotos/reloj.jpg';
+import { useEffect, useId, useRef } from 'react';
+import { Navigate, useMatch, useNavigate } from 'react-router';
 import { consultas, llamar } from '../api.ts';
 import { Boton, Fallo, Titulo } from '../componentes.tsx';
 import { hora, t } from '../textos/index.ts';
@@ -21,39 +16,46 @@ const useEntrar = () => {
   return useMutation({
     mutationFn: (d: { personaje: Personaje; nueva?: boolean }) => llamar('POST', '/demo', d),
     onSuccess: async () => {
+      if (!actual) {
+        await qc.resetQueries();
+        return ir('/', { replace: true });
+      }
       const suyos = await llamar<{ id: string }[]>('GET', '/procesos');
-      ir(actual && suyos.some((p) => p.id === actual) ? `/procesos/${actual}` : '/', { replace: true });
+      ir(suyos.some((p) => p.id === actual) ? `/procesos/${actual}` : '/', { replace: true });
       await qc.resetQueries();
     },
   });
 };
 
-/** La portada de la demo, en lugar de pedir un correo. */
-export const PortadaDemo = () => {
+/** Abre una copia nueva y lleva a la lista. Es un enlace: se puede compartir. */
+export const PaginaDemo = () => {
+  const yo = useQuery(consultas.yo);
+  const demo = useQuery(consultas.demo);
   const entrar = useEntrar();
+  const pedida = useRef(false);
+  const abrir = () => entrar.mutate({ personaje: 'Marta' });
+  const sinSesion = !!demo.data?.activa && yo.data === null;
+  useEffect(() => {
+    if (!sinSesion || pedida.current) return;
+    pedida.current = true;
+    abrir();
+  });
+  if (demo.data?.personaje) return <Navigate to="/" replace />;
   return (
-    <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16">
-      <div className="grid gap-7">
-        <div className="grid gap-4">
-          <Titulo>{t('demo.titulo')}</Titulo>
-          <p className="max-w-prose text-[1.2rem] text-suave">{t('demo.resumen')}</p>
-        </div>
-        <div className="grid gap-3">
-          <p><Boton onClick={() => entrar.mutate({ personaje: 'Marta' })} disabled={entrar.isPending}>{t(entrar.isPending ? 'demo.preparando' : 'demo.ver')}</Boton></p>
-          <Fallo error={entrar.error} />
-          <p className="text-suave">{t('demo.condiciones')}</p>
-        </div>
-      </div>
-      <div aria-hidden="true" className="grid h-64 grid-cols-6 grid-rows-2 gap-1.5 overflow-hidden rounded-3xl sm:h-96 lg:h-[30rem]">
-        {[[casa, 'col-span-4'], [piano, 'col-span-2'], [joyas, 'col-span-2'], [reloj, 'col-span-1'], [piso, 'col-span-3']].map(([src, ancho]) => <img key={src} src={src} alt="" className={`size-full object-cover ${ancho}`} />)}
-      </div>
+    <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">
+      <Titulo>{t('demo.titulo')}</Titulo>
+      {demo.data?.activa === false ? <p>{t('demo.cerrada')}</p>
+        : demo.error || yo.error || entrar.error ? <><Fallo error={demo.error ?? yo.error ?? entrar.error} /><p><Boton onClick={() => { void demo.refetch(); void yo.refetch(); if (sinSesion) abrir(); }}>{t('demo.reintentar')}</Boton></p></>
+        : yo.data && !entrar.isPending ? <><p>{t('demo.conCuenta', { correo: yo.data.email })}</p><p><Boton onClick={abrir}>{t('demo.continuar')}</Boton></p></>
+        : <p role="status">{t('demo.preparando')}</p>}
     </div>
   );
 };
 
 /** Encima de la cabecera: recuerda que es una demo y permite ver la herencia como otra persona. */
 export const BarraDemo = () => {
-  const demo = useQuery(consultas.demo).data;
+  const yo = useQuery(consultas.yo).data;
+  const demo = useQuery({ ...consultas.demo, enabled: !!yo }).data;
   return demo?.personaje ? <Barra demo={demo} yo={demo.personaje} /> : null;
 };
 const Barra = ({ demo, yo }: { demo: EstadoDemo; yo: Personaje }) => {

@@ -2,6 +2,7 @@ import { type CanActivate, type ExecutionContext, ForbiddenException, HttpExcept
 import { Reflector } from '@nestjs/core';
 import { type EstadoDemo, PERSONAJES, type Personaje } from '@coherencia/comun';
 import { nombreDispositivo } from '../acceso/dispositivo.ts';
+import { marcarDemo } from '../comun/contexto.ts';
 import { LimiteService, redDe } from '../comun/limite.ts';
 import type { Peticion } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
@@ -28,13 +29,13 @@ export class DemoService {
   }
 
   async estado(u?: Usuario): Promise<EstadoDemo> {
-    const demo = config.esDemo ? await this.vigente(u) : null;
-    return { activa: config.esDemo, personaje: (demo && PERSONAJES.find((p) => correoEnDemo(p, demo.id) === u!.email)) || null, caducaEn: demo?.caducaEn.toISOString() ?? null };
+    const demo = config.conDemo ? await this.vigente(u) : null;
+    return { activa: config.conDemo, personaje: (demo && PERSONAJES.find((p) => correoEnDemo(p, demo.id) === u!.email)) || null, caducaEn: demo?.caducaEn.toISOString() ?? null };
   }
 
   /** Quien ya está en una demo cambia de personaje dentro de ella. Devuelve el secreto de la sesión. */
   async entrar(req: Peticion, personaje: Personaje, nueva: boolean): Promise<string> {
-    if (!config.esDemo) throw new NotFoundException();
+    if (!config.conDemo) throw new NotFoundException();
     const actual = await this.vigente(req.usuario);
     const demo = actual && !nueva ? actual : await this.crear(req.ip ?? '');
     if (actual && nueva) await this.borrar(actual.id);
@@ -86,13 +87,14 @@ export class DemoService {
   }
 }
 
-/** Lo que no se puede hacer en la demo: subir archivos y todo lo que necesita un correo de verdad. */
+/** Lo que no puede hacer un personaje de la demo: subir archivos y todo lo que necesita un correo de verdad. */
 @Injectable()
 export class DemoGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
 
   canActivate(c: ExecutionContext) {
-    if (!config.esDemo) return true;
+    if (!c.switchToHttp().getRequest<Peticion>().usuario?.demoId) return true;
+    marcarDemo();
     const no = (message: string) => { throw new ForbiddenException({ statusCode: 403, codigo: 'EN_DEMO', message }); };
     if (c.switchToHttp().getRequest<Peticion>().is('multipart/form-data')) no('En la demo no se pueden subir archivos.');
     if (this.reflector.getAllAndOverride<boolean>(SIN_DEMO, [c.getHandler(), c.getClass()])) no('No está disponible en la demo.');

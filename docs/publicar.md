@@ -13,7 +13,7 @@ Revisado el 31 de diciembre de 2026 con fuentes públicas. No sustituye a un pro
 
 1. **`CLAVE_MAESTRA`.** Crearla con `openssl rand -base64 32` y ponerla solo como variable secreta del servidor. Guardar una copia en un gestor de contraseñas, nunca junto a las copias de la base de datos ni en el repositorio. **Si se pierde, los datos no se recuperan.**
 2. **`CRON_SECRET`.** Se crea igual. Es otra clave distinta.
-3. **`DATABASE_URL`** con `sslmode=verify-full`, como [recomienda Neon](https://neon.com/docs/connect/connect-securely). La API lo exige. `prisma migrate` no verifica el certificado aunque se le pida (comprobado en local con la versión 7.10.1), así que las migraciones se lanzan desde una red de confianza.
+3. **`DATABASE_URL`** con `sslmode=verify-full`, como [recomienda Neon](https://neon.com/docs/connect/connect-securely). La API lo exige. `prisma migrate` no verifica el certificado aunque se le pida (comprobado en local con la versión 7.10.1), así que se lanzan desde el servidor de compilación de Vercel, no desde una red cualquiera.
 4. **`PROXIES=1`** detrás de Vercel. Con 0, todas las visitas parecen la misma y comparten límite; con más de los que hay, cualquiera podría saltárselo.
 5. **Verificación en dos pasos** en GitHub, Vercel, Neon, Brevo y el correo de quien administra. Quien entre en Vercel puede leer la clave.
 6. **Web y API en el mismo dominio**, con `/api` redirigido a la API.
@@ -22,17 +22,24 @@ Para cambiar la clave maestra: la nueva en `CLAVE_MAESTRA`, la antigua en `CLAVE
 
 **Qué no cubre el cifrado:** a quien controle el servidor en marcha, que tiene la clave; a quien entre en el correo de una persona, que puede entrar en su cuenta; y las fechas, los estados y las cuotas, que se guardan sin cifrar.
 
-## Para enseñarla como demo, con datos ficticios
+## Cómo se publica
 
-- Indicar el responsable y un correo de contacto: `VITE_RESPONSABLE` y `VITE_CONTACTO` (art. 13 del RGPD).
-- Que la demo sin registro no permita subir datos reales, y que se vacíe sola.
-- Decidir si se admiten registros. Si se admiten, ya hay datos reales y aplica todo lo siguiente.
+El proyecto `coherencia` de Vercel publica la rama por defecto. `vercel.json` lo define todo: `pnpm build:vercel` compila, aplica las migraciones y crea el almacén de archivos; la web se sirve como archivos y la API, como una función en Fráncfort. La tarea diaria se lanza a las 4:00 UTC.
+
+| Variable | Valor |
+|---|---|
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `AWS_*` | Las pone Neon al conectar la base de datos. La API cambia `sslmode=require` por `verify-full` |
+| `APP_URL` | La dirección pública, con `https://` |
+| `CLAVE_MAESTRA`, `CRON_SECRET` | Secretas y distintas |
+| `PROXIES` | `1` |
+| `SMTP_URL`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_DE` | `smtp://smtp-relay.brevo.com:587`, los datos de Brevo y un remitente verificado |
+| `VITE_RESPONSABLE`, `VITE_CONTACTO` | Quién responde de los datos y cómo escribirle (art. 13 del RGPD) |
+| `DEMO` | `0` quita «Ver demo» |
 
 ## Para que la use una familia de verdad
 
 - **Alojamiento.** El contrato de tratamiento de datos de [Vercel](https://vercel.com/legal/dpa.md) solo menciona los planes Pro y Enterprise. Sin ese contrato (art. 28) no se pueden alojar datos reales en Hobby. En Neon y Brevo hay que confirmar que el suyo cubre el plan gratuito.
 - **Transferencias a Estados Unidos.** El marco UE-EE. UU. [seguía en vigor en noviembre de 2026](https://captaincompliance.com/education/eu-us-data-privacy-framework-litigation-status-2026/), con un recurso pendiente. Al elegir proveedor, comprobar que está adherido y completar la política de privacidad.
-- **Plazo de conservación.** Ya está hecho, pero hay que programar una llamada diaria a `GET /api/tareas/diarias` con `Authorization: Bearer $CRON_SECRET`. Sin ella no se avisa ni se borra nada.
 - **Papeles.** Registro de actividades (art. 30), análisis de riesgos y qué hacer ante una brecha: avisar a la AEPD en 72 horas (art. 33).
 - **Copias de seguridad.** Cifradas, y con un plazo tras el que también desaparece lo eliminado.
 - **Revisión profesional** de los textos legales.
