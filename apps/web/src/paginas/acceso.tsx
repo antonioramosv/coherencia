@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router';
+import { Link, Navigate, useNavigate } from 'react-router';
 import { consultas, type ErrorApi, llamar } from '../api.ts';
 import { Boton, Campo, Cargando, Enlace, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
-import { CONTACTO, pedirAcceso } from '../contacto.ts';
+import { RUTA_INVITACION } from '../contacto/Contacto.tsx';
 import { t } from '../textos/index.ts';
 
 export const Portada = ({ children }: { children: ReactNode }) => <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">{children}</div>;
@@ -27,14 +27,11 @@ const PedirEnlace = ({ registro = false }: { registro?: boolean }) => {
       <Portada>
         <Titulo>{t('entrar.enviadoTitulo')}</Titulo>
         <p>{t('entrar.enviado', { email })}</p>
-        {CONTACTO && (
-          <Tarjeta className="grid gap-3">
-            <h2>{t('registro.sinEnlace')}</h2>
-            <p>{t('registro.solicita')}</p>
-            <p><a href={pedirAcceso(email)} className="inline-flex min-h-12 items-center rounded-lg border-2 border-verde px-5 py-2 font-semibold no-underline">{t('registro.solicitar')}</a></p>
-            <p className="text-base text-suave wrap-anywhere">{CONTACTO}</p>
-          </Tarjeta>
-        )}
+        <Tarjeta className="grid gap-3">
+          <h2>{t('registro.sinEnlace')}</h2>
+          <p>{t('registro.solicita')}</p>
+          <p><Link to={RUTA_INVITACION} state={{ email }} className="inline-flex min-h-12 items-center rounded-lg border-2 border-verde px-5 py-2 font-semibold no-underline">{t('registro.solicitar')}</Link></p>
+        </Tarjeta>
         <p><Boton estilo="discreto" onClick={() => pedir.reset()}>{t('entrar.otro')}</Boton></p>
       </Portada>
     );

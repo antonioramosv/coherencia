@@ -14,6 +14,8 @@ export interface Mensaje {
   boton?: string;
   /** A quién llega la respuesta. */
   responderA?: string;
+  /** Sale también desde una demo. Solo si quien visita no elige a quién llega. */
+  desdeDemo?: boolean;
 }
 
 /** Los correos solo avisan y enlazan: nunca llevan importes, bienes, nombres de fallecidos ni preferencias. */
@@ -24,7 +26,7 @@ export abstract class Correo {
   /** Espera a la entrega y dice si ha salido. */
   async entregado(m: Mensaje): Promise<boolean> {
     // En la demo se puede escribir el correo de cualquiera: no sale ninguno
-    if (enDemo()) return true;
+    if (enDemo() && !m.desdeDemo) return true;
     // El error puede incluir la dirección: se registra solo su tipo
     return this.entregar(m).then(() => true, (e: { code?: string }) => { this.log.error(`No se pudo entregar un correo (${e?.code ?? 'desconocido'})`); return false; });
   }

@@ -72,7 +72,7 @@ export const config = {
   get administradores() {
     return (process.env.ADMINISTRADORES ?? '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
   },
-  /** A quién se pide acceso. */
+  /** A quién llega el formulario de contacto. Nunca se enseña: ni en la web, ni en una respuesta, ni en un correo a otra persona. */
   get contacto() {
     return process.env.CONTACTO || undefined;
   },

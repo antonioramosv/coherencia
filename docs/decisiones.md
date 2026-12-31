@@ -105,6 +105,9 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-25 | 2026-12-31 | El menú tiene como mucho seis módulos: Resumen, Inventario, Preferencias, Reparto, Alegaciones y Mensajes. Lo demás son secciones dentro de ellos (Actividad en Resumen; Deudas, Documentos, Testamento y Cierre en Inventario; Acuerdo, Intercambios, Reunión y Simulador en Reparto). Las direcciones no cambian. Mientras no hay propuesta, el módulo Reparto se llama Simulador. | Antonio vio demasiadas pestañas para una función tan concreta. |
 | UI-26 | 2026-12-31 | Si la sección abierta ya da nombre a la pantalla, el título no se repite a la vista, pero sigue ahí para los lectores de pantalla. Todas las páginas comparten ancho máximo y márgenes. | Evita decirlo dos veces y deja la página alineada con la cabecera y el menú. |
 | UI-27 | 2026-12-31 | La «puesta en común» se llama «reunión» en la app y en los correos, y la «voluntad», «testamento». | Son las palabras habituales, y más formales. |
+| UI-28 | 2026-12-31 | Sin sesión, «/» es una página de inicio con qué hace Coherencia, y enlaces al registro (`/registro`) y a la entrada. No menciona la demo: Antonio la facilita a quien se la pide. Con sesión, «/» son sus herencias. | Lo pidió Antonio: lo primero que se vea no debe ser la herramienta, y una demo abierta gastaría recursos sin necesidad. |
+| UI-29 | 2026-12-31 | Una sola rueda explica las cinco fases con el caso A de la especificación, y al final se puede usar. Las cuentas son las del simulador, en el navegador. | Se entiende viendo el mismo ejemplo del README y de la demo, sin capturas que haya que rehacer. |
+| UI-30 | 2026-12-31 | La página de inicio se enseña sin esperar a la API. El navegador anota si la última vez había sesión, sin decir de quién, para no enseñarla a quien ya ha entrado. | En el alojamiento gratuito, el primer arranque de la API puede tardar. |
 
 ## Alegaciones y acuerdos
 
@@ -177,7 +180,7 @@ Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 | CU-9 | 2026-12-31 | Eliminar la cuenta se confirma desde el correo. | No se puede deshacer. |
 | CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
 | CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
-| CU-12 | 2026-12-31 | El responsable y el contacto se indican al compilar la web (`VITE_RESPONSABLE` y `VITE_CONTACTO`). | El repositorio es público. |
+| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Se le escribe desde el formulario de contacto (AD-10). | El repositorio es público. |
 | CU-13 | 2026-12-31 | Cada persona puede poner una foto suya, voluntaria. La ven solo quienes comparten una herencia con ella. Se guarda recortada a 480 px, sin los metadatos del archivo, entra en la descarga de datos y se borra con la cuenta. Sin foto, sus iniciales. | En un reparto entre familiares, reconocer una cara es más rápido que leer un nombre. |
 
 ## Motor: cambios por la ley
@@ -299,6 +302,7 @@ Lo pidió Antonio el 2026-12-31: registro solo por invitación, por ahora, y un 
 | AD-7 | 2026-12-31 | Se puede suspender y reactivar una cuenta, cerrar sus sesiones, impedir que cree herencias y eliminarla. Eliminarla sigue las reglas de CU: si coordina una herencia compartida, antes tiene que pasarla. A la persona se le avisa por correo si se suspende, se reactiva o se elimina. | Nadie debe perder un reparto por una decisión de la administración. |
 | AD-8 | 2026-12-31 | Cada apertura del panel y cada cambio quedan en `registro_admin`, que la base de datos no deja modificar. Solo guarda identificadores: si la cuenta se elimina, deja de saberse de quién era. | Constancia sin conservar datos de quien se ha ido. |
 | AD-9 | 2026-12-31 | A la demostración solo se entra con un enlace creado en el panel. Vale 30 días, sirve varias veces y se puede anular. Se guarda cifrado, para poder copiarlo otra vez. | Pedido por Antonio: la da él a quien se lo pide, para evitar un uso innecesario. |
+| AD-10 | 2026-12-31 | Para escribir al responsable hay un formulario en `/contacto`. Su correo (`CONTACTO`) solo está en el servidor: no aparece en la web, en las respuestas de la API ni en los correos a otras personas. El mensaje no se guarda. Como máximo, 5 por red y hora, y 50 al día entre todos. | Lo pidió Antonio, para dificultar ataques. El límite reserva los correos del plan gratuito para poder entrar. |
 
 ## Demo y publicación
 

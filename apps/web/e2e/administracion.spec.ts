@@ -18,6 +18,14 @@ test('registro solo por invitación y administración', async ({ page, browser }
     await boton(nadie, 'Recibir enlace').click();
     await expect(nadie.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
     await revisar(nadie);
+    await nadie.getByRole('link', { name: 'Solicitar una invitación' }).click();
+    await expect(nadie.getByLabel('Motivo')).toHaveValue('INVITACION');
+    await expect(nadie.getByLabel('Tu correo')).toHaveValue('nadie@ejemplo.es');
+    await nadie.getByLabel('Tu nombre').fill('Nadia');
+    await revisar(nadie);
+    await boton(nadie, 'Enviar').click();
+    await expect(nadie.getByText('La respuesta llegará a nadie@ejemplo.es.')).toBeVisible();
+    await revisar(nadie);
   });
 
   await test.step('quien administra confirma desde su correo antes de ver nada', async () => {
@@ -62,7 +70,7 @@ test('registro solo por invitación y administración', async ({ page, browser }
     await vista(page, 'Cuentas');
     await expect(page.getByRole('heading', { name: 'Cuentas (1)' })).toBeVisible();
     await vista(page, 'Demostración');
-    await expect(page.getByText(/^1 uso/)).toBeVisible();
+    await expect(page.getByText(/· 1 uso/)).toBeVisible();
     await boton(page, 'Anular: Jurado del concurso').click();
     await expect(page.getByText('No hay enlaces.')).toBeVisible();
     const tarde = await persona();

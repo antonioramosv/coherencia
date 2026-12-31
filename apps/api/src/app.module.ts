@@ -39,6 +39,7 @@ import { CambiosService } from './propuesta/cambios.service.ts';
 import { PropuestaController } from './propuesta/propuesta.controller.ts';
 import { PropuestaService } from './propuesta/propuesta.service.ts';
 import { BorradoService } from './cuenta/borrado.service.ts';
+import { ContactoController } from './contacto/contacto.controller.ts';
 import { CuentaController } from './cuenta/cuenta.controller.ts';
 import { CuentaService } from './cuenta/cuenta.service.ts';
 import { DatosService } from './cuenta/datos.service.ts';
@@ -60,7 +61,7 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController, DemoController, AdministracionController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController, DemoController, AdministracionController, ContactoController],
   providers: [
     Cifrado, PrismaService, LimiteService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService, SimuladorService,

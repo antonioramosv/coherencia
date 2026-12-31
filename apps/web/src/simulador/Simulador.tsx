@@ -20,7 +20,7 @@ const lista = (xs: string[]) => new Intl.ListFormat('es').format(xs);
 /** Solo en memoria: sobrevive al cambiar de pantalla, y se borra al recargar o al salir. */
 const guardadas = new Map<string, Estado>();
 
-const Opcion = ({ activa, tono, children, ...resto }: { activa: boolean; tono: Tono; children: string; disabled?: boolean; onClick: () => void }) => (
+export const Opcion = ({ activa, tono, children, ...resto }: { activa: boolean; tono: Tono; children: string; disabled?: boolean; onClick: () => void }) => (
   <button type="button" aria-pressed={activa} {...resto}
     className={`inline-flex min-h-10 cursor-pointer scroll-mt-80 items-center gap-1.5 rounded-lg border-2 px-2 text-base disabled:cursor-not-allowed disabled:text-suave disabled:line-through ${activa ? 'border-verde bg-verde-claro font-semibold' : 'border-linea bg-white enabled:hover:border-verde'}`}>
     <span aria-hidden="true" className={`co-punto co-fondo-${tono}`} />{children}

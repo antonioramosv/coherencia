@@ -16,14 +16,13 @@ const MAX_POR_CORREO = 3;
 /** Todo lo que se puede intentar sin haber entrado, por red. */
 export const LimitarAcceso = () => Limitar('acceso', 20, MINUTOS_ENLACE, 'Demasiados intentos. Prueba dentro de unos minutos.');
 
-const pedir = (que: string) => (config.contacto ? `\n\n${que}, responde a este mensaje o escribe a ${config.contacto}.` : '');
 const sinAcceso = (para: string): Mensaje => ({
-  para, asunto: 'Tu acceso a Coherencia', responderA: config.contacto,
-  texto: `Hola:\n\nSe ha pedido entrar en Coherencia con este correo, que todavía no tiene acceso: por ahora el registro es solo por invitación.${pedir('Para solicitar una invitación y conseguir acceso anticipado')}\n\nSi no has sido tú, puedes ignorar este mensaje.`,
+  para, asunto: 'Tu acceso a Coherencia', boton: 'Solicitar una invitación',
+  texto: `Hola:\n\nSe ha pedido entrar en Coherencia con este correo, que todavía no tiene acceso: por ahora el registro es solo por invitación. Puedes solicitar una y conseguir acceso anticipado:\n\n${config.appUrl}/contacto?motivo=invitacion\n\nSi no has sido tú, puedes ignorar este mensaje.`,
 });
 const suspendida = (para: string): Mensaje => ({
-  para, asunto: 'Tu cuenta está suspendida', responderA: config.contacto,
-  texto: `Hola:\n\nTu cuenta de Coherencia está suspendida y no puedes entrar. Tus datos y tus herencias se conservan.${pedir('Si crees que es un error')}`,
+  para, asunto: 'Tu cuenta está suspendida', boton: 'Escribir',
+  texto: `Hola:\n\nTu cuenta de Coherencia está suspendida y no puedes entrar. Tus datos y tus herencias se conservan. Si crees que es un error, escribe desde aquí:\n\n${config.appUrl}/contacto`,
 });
 
 @Injectable()

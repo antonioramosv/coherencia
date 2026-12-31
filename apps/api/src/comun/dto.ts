@@ -93,5 +93,6 @@ export class TerminarEncuentroDto extends createZodDto(c.TerminarEncuentro) {}
 export class RetomarDto extends createZodDto(c.Retomar) {}
 export class CerrarDto extends createZodDto(c.Cerrar) {}
 export class CambiarConservacionDto extends createZodDto(c.CambiarConservacion) {}
+export class ContactarDto extends createZodDto(c.Contactar) {}
 export class EntrarEnDemoDto extends createZodDto(c.EntrarEnDemo) {}
 export class EstadoDemoDto extends createZodDto(c.EstadoDemo) {}

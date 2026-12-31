@@ -13,7 +13,7 @@ const MINUTOS_ENLACE = 15;
 const MINUTOS_ABIERTO = 60;
 const DIAS_DEMO = 30;
 const anotar = (tx: Tx, u: Usuario, accion: AccionAdmin, sobreId?: string) => tx.registroAdmin.create({ data: { actorId: u.id, accion, sobreId } });
-const escribir = () => (config.contacto ? ` Si crees que es un error, escribe a ${config.contacto}.` : '');
+const escribir = () => ` Si crees que es un error, escribe desde aquí:\n\n${config.appUrl}/contacto`;
 
 /** Cuentas, permisos e invitaciones. No lee nada del contenido de las herencias. Todo cambio queda en RegistroAdmin. */
 @Injectable()
@@ -83,7 +83,7 @@ export class AdministracionService {
     });
     if (!correo) return;
     this.correo.enviar(suspendida
-      ? { para: correo, asunto: 'Tu cuenta está suspendida', texto: `Hola:\n\nTu cuenta de Coherencia está suspendida y no puedes entrar. Tus datos y tus herencias se conservan.${escribir()}`, responderA: config.contacto }
+      ? { para: correo, asunto: 'Tu cuenta está suspendida', boton: 'Escribir', texto: `Hola:\n\nTu cuenta de Coherencia está suspendida y no puedes entrar. Tus datos y tus herencias se conservan.${escribir()}` }
       : { para: correo, asunto: 'Tu cuenta vuelve a estar activa', boton: 'Entrar', texto: `Hola:\n\nYa puedes volver a entrar en Coherencia:\n\n${config.appUrl}/entrar` });
   }
 
@@ -101,7 +101,7 @@ export class AdministracionService {
       await anotar(tx, yo, 'CUENTA_ELIMINADA', id);
       return id;
     });
-    this.correo.enviar({ para: email, asunto: 'Tu cuenta se ha eliminado', texto: `Hola:\n\nTu cuenta de Coherencia se ha eliminado desde la administración.${escribir()}`, responderA: config.contacto });
+    this.correo.enviar({ para: email, asunto: 'Tu cuenta se ha eliminado', boton: 'Escribir', texto: `Hola:\n\nTu cuenta de Coherencia se ha eliminado desde la administración.${escribir()}` });
   }
 
   // --- Invitaciones
@@ -123,7 +123,7 @@ export class AdministracionService {
 
   private invitar(para: string) {
     this.correo.enviar({
-      para, asunto: 'Tienes acceso a Coherencia', boton: 'Crear mi cuenta', responderA: config.contacto,
+      para, asunto: 'Tienes acceso a Coherencia', boton: 'Crear mi cuenta',
       texto: `Hola:\n\nYa puedes crear tu cuenta en Coherencia, una aplicación para repartir una herencia por fases. Usa este mismo correo:\n\n${config.appUrl}/registro\n\nSi no lo esperabas, puedes ignorar este mensaje. Cómo usamos tu correo: ${config.appUrl}/privacidad`,
     });
   }

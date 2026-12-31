@@ -34,6 +34,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
 - `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
 - `apps/api/src/administracion` y `apps/web/src/administracion`: panel de administración (AD-1 a AD-9). `AdminGuard` protege todo `/api/admin`, y cada cambio se anota en `RegistroAdmin`. Quién puede registrarse está en `apps/api/src/acceso/registro.ts`
+- `apps/api/src/contacto` y `apps/web/src/contacto`: formulario para escribir al responsable (AD-10). Su correo nunca sale en la web ni en un correo a otra persona
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `apps/api/src/conservacion`: cuánto se guarda un reparto cerrado, avisos y borrado (CI-14, PU-1 a PU-5). La tarea diaria nunca borra sin los cuatro avisos entregados
 - `apps/api/src/demo`: la demo, a la que solo se entra con enlace, con una copia de los datos por visita (DE-1 a DE-5), y los datos de `pnpm seed`. Tras cambiar el esquema o `familia.ts`, `pnpm demo:plantilla`. Una ruta que mande correo o invite lleva `@SinDemo()`. `Usuario.demoId` distingue a los personajes de las cuentas normales
@@ -48,6 +49,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
 - `apps/web`: React y Vite. El menú y los módulos están en `src/marco.tsx`, y las piezas de la cabecera (recorrido, buscador, cambio de herencia, menú personal), en `src/armazon`. Donde salga una persona, `src/personas/Persona.tsx` pone su foto o sus iniciales; un módulo con varias pantallas las lleva en `secciones`, y `Vistas` alterna dos vistas de la misma pantalla. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
+- `apps/web/src/inicio`: página de inicio, lo que ve quien llega sin sesión (UI-28 a UI-30). Su ejemplo está en `ejemplo.ts` y no usa la API
 - `docs/`: decisiones, planes, ampliación y prototipos
 
 ## Reglas que no se pueden romper

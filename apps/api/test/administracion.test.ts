@@ -40,8 +40,7 @@ describe('registro solo por invitación', () => {
     await pedir('nadie.reg@ejemplo.es');
     const suyos = buzon.filter((m) => m.para === 'nadie.reg@ejemplo.es');
     expect(suyos).toHaveLength(1);
-    expect(suyos[0]).toMatchObject({ responderA: 'contacto@ejemplo.es' });
-    expect(suyos[0].texto).toContain('contacto@ejemplo.es');
+    expect(suyos[0].texto).toContain('/contacto?motivo=invitacion');
     expect(suyos[0].texto).not.toContain('#');
     // Autorizado después, entra sin esperar
     await nueva('nadie.reg@ejemplo.es');

@@ -13,6 +13,7 @@ import { EnSeccion } from './componentes.tsx';
 import { Campana } from './campana/Campana.tsx';
 import { BarraDemo } from './demo/Demo.tsx';
 import { PieLegal } from './cuenta/Legal.tsx';
+import { Accesos, Apartados, useEnInicio } from './inicio/cabecera.tsx';
 import { t, usarIdioma } from './textos/index.ts';
 
 const TRAZOS = {
@@ -42,6 +43,7 @@ export const Marco = () => {
   const procesoId = useMatch('/procesos/:procesoId/*')?.params.procesoId;
   const p = useQuery({ ...consultas.proceso(procesoId ?? ''), enabled: !!yo && !!procesoId }).data;
   const dentro = procesoId ? p : undefined;
+  const enInicio = useEnInicio();
   if (yo) usarIdioma(yo.idioma);
   return (
     <div className="flex min-h-dvh flex-col bg-verde">
@@ -50,8 +52,9 @@ export const Marco = () => {
       <header className="relative z-40 bg-verde text-white lg:sticky lg:top-0 lg:h-(--alto-cabecera)">
         <div className="flex h-full items-center gap-x-1 px-4 py-1.5 sm:gap-x-2 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_auto] lg:gap-x-6 lg:py-0 lg:pr-10 lg:pl-9">
           <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-8" /><span className="max-[24rem]:sr-only">{t('app.nombre')}</span></Link>
-          <div className="hidden min-w-0 lg:block">{dentro && <Recorrido p={dentro} />}</div>
+          <div className="hidden min-w-0 lg:block">{dentro && <Recorrido p={dentro} />}{enInicio && <Apartados />}</div>
           {yo && <div className="flex items-center gap-x-1 sm:gap-x-2">{dentro && <Buscar p={dentro} />}<Campana /><MenuPersona yo={yo} /></div>}
+          {enInicio && <Accesos />}
         </div>
       </header>
       <Outlet />
@@ -60,9 +63,9 @@ export const Marco = () => {
 };
 
 /** Páginas que no son de un proceso. */
-export const Pagina = () => (
+export const Pagina = ({ children }: { children?: ReactNode }) => (
   <div className="flex flex-1 flex-col bg-crudo lg:rounded-t-[2rem]">
-    <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-12 lg:pt-14 lg:pb-20"><div className="pagina"><Outlet /></div></main>
+    <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-5 pt-8 pb-12 lg:pt-14 lg:pb-20"><div className="pagina">{children ?? <Outlet />}</div></main>
     <PieLegal />
   </div>
 );
