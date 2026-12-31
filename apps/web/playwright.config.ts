@@ -10,7 +10,7 @@ const DATABASE_URL = base.replace(/\/[^/?]+(\?|$)/, '/coherencia_e2e$1');
 /** Dónde guarda sus datos la API de las pruebas. */
 export const DATOS = { DATABASE_URL, ARCHIVOS_DIR: join(tmpdir(), 'coherencia-e2e') };
 
-/** Antes hay que ejecutar `pnpm build`: la API se prueba compilada. */
+/** Antes hay que ejecutar `pnpm build`: la API y la web se prueban compiladas. */
 export default defineConfig({
   testDir: 'e2e',
   workers: 1,
@@ -22,6 +22,6 @@ export default defineConfig({
       url: `http://localhost:${PUERTOS.api}/api/docs`,
       env: { ...DATOS, BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), PROXIES: '1', SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
     },
-    { command: 'pnpm vite', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
+    { command: 'pnpm vite preview', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
   ],
 });

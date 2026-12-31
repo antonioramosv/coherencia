@@ -7,6 +7,20 @@ Revisado el 31 de diciembre de 2026 con fuentes públicas. No sustituye a un pro
 - Ver, corregir y descargar los datos, y eliminar la cuenta.
 - Política de privacidad y condiciones, enlazadas en todas las páginas y en la invitación.
 - Una sola cookie, de sesión, que no necesita aviso.
+- Datos y archivos cifrados, límites de peticiones y cabeceras de seguridad (SE-1 a SE-14 en `docs/decisiones.md`).
+
+## Seguridad al publicar
+
+1. **`CLAVE_MAESTRA`.** Crearla con `openssl rand -base64 32` y ponerla solo como variable secreta del servidor. Guardar una copia en un gestor de contraseñas, nunca junto a las copias de la base de datos ni en el repositorio. **Si se pierde, los datos no se recuperan.**
+2. **`CRON_SECRET`.** Se crea igual. Es otra clave distinta.
+3. **`DATABASE_URL`** con `sslmode=verify-full`, como [recomienda Neon](https://neon.com/docs/connect/connect-securely). La API lo exige. `prisma migrate` no verifica el certificado aunque se le pida (comprobado en local con la versión 7.10.1), así que las migraciones se lanzan desde una red de confianza.
+4. **`PROXIES=1`** detrás de Vercel. Con 0, todas las visitas parecen la misma y comparten límite; con más de los que hay, cualquiera podría saltárselo.
+5. **Verificación en dos pasos** en GitHub, Vercel, Neon, Brevo y el correo de quien administra. Quien entre en Vercel puede leer la clave.
+6. **Web y API en el mismo dominio**, con `/api` redirigido a la API.
+
+Para cambiar la clave maestra: la nueva en `CLAVE_MAESTRA`, la antigua en `CLAVE_MAESTRA_ANTERIOR`, arrancar una vez y quitar la antigua. Si se sospecha que alguien tiene la clave y también una copia de los datos, cambiarla no protege esa copia.
+
+**Qué no cubre el cifrado:** a quien controle el servidor en marcha, que tiene la clave; a quien entre en el correo de una persona, que puede entrar en su cuenta; y las fechas, los estados y las cuotas, que se guardan sin cifrar.
 
 ## Para enseñarla como demo, con datos ficticios
 

@@ -6,7 +6,7 @@ import { fechaDeBorrado } from '../conservacion/plazos.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
-import type { ConformidadNecesaria, Cuota, Fase, Herencia, Participante, Prisma } from '../generado/client.ts';
+import type { ConformidadNecesaria, Cuota, Fase, Herencia, Participante } from '../generado/client.ts';
 import { sePuedeSeguirSin } from '../preferencias/reglas.ts';
 import { contradicciones } from '../voluntad/revisar.ts';
 import { registrar } from './eventos.ts';
@@ -57,7 +57,7 @@ export class FasesService {
       tx.bien.findMany({ where: { procesoId, valorCent: null }, select: { id: true } }),
       this.alegacionesPendientes(tx, procesoId),
       tx.participante.findMany({ where: { procesoId }, include: { _count: { select: { cuotas: true, necesariaEn: true } } } }),
-      tx.bien.findMany({ where: { procesoId, gravamenCent: 0, condiciones: { some: { condicion: { tipo: 'USUFRUCTO' } } } }, select: { id: true } }),
+      tx.bien.findMany({ where: { procesoId, condiciones: { some: { condicion: { tipo: 'USUFRUCTO' } } } }, select: { id: true, gravamenCent: true } }),
     ]);
     const vistoPor = new Set(participantes.filter((p) => p.inventarioVistoEn).flatMap((p) => [p.id, p.representaAId]));
     const cuenta = (p: (typeof participantes)[number]) => p._count.cuotas + p._count.necesariaEn > 0;
@@ -66,7 +66,7 @@ export class FasesService {
       ...sinValor.map((b) => ({ codigo: 'BIEN_SIN_VALOR' as const, bienId: b.id })),
       ...alegaciones.map((x) => ({ codigo: 'ALEGACION_PENDIENTE' as const, alegacionId: x.id, ...(x.bienId ? { bienId: x.bienId } : {}) })),
       ...contradicciones(foto).map((mensaje) => ({ codigo: 'CONDICIONES_CONTRADICTORIAS' as const, mensaje })),
-      ...usufructos.map((b) => ({ codigo: 'USUFRUCTO_SIN_VALOR' as const, bienId: b.id })),
+      ...usufructos.filter((b) => !Number(b.gravamenCent)).map((b) => ({ codigo: 'USUFRUCTO_SIN_VALOR' as const, bienId: b.id })),
       // El inventario sirve en cualquier sitio; el reparto, solo donde se conocen las reglas
       ...foto.herencias.filter((h) => h.territorio !== 'COMUN' && h.territorio !== 'GALICIA').map((h) => ({ codigo: 'TERRITORIO_SIN_REPARTO' as const, herenciaId: h.id })),
       // Nadie puede decidir por alguien contra quien tiene intereses propios
@@ -198,7 +198,7 @@ export class FasesService {
 
   /** Copia completa del inventario: lo que se decida después se apoya en ella, no en los datos vivos. */
   private async congelar(tx: Tx, procesoId: string, motivoSinConfirmar: string | null) {
-    const contenido = (await fotografiar(tx, procesoId)) satisfies Prisma.InputJsonValue;
+    const contenido = JSON.stringify(await fotografiar(tx, procesoId));
     const ultima = await tx.inventarioVersion.aggregate({ where: { procesoId }, _max: { numero: true } });
     await tx.inventarioVersion.create({ data: { procesoId, numero: (ultima._max.numero ?? 0) + 1, contenido, motivoSinConfirmar } });
   }

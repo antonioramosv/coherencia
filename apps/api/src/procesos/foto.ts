@@ -32,6 +32,8 @@ export const fotografiar = async (tx: Tx, procesoId: string) => {
   };
 };
 export type Foto = Awaited<ReturnType<typeof fotografiar>>;
+/** El inventario congelado de una versión. */
+export const leerFoto = (v: { contenido: string }) => JSON.parse(v.contenido) as Foto;
 
 export interface Respuesta {
   aportacionMaxCent: number;

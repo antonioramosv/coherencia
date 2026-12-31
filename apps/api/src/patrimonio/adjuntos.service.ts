@@ -5,7 +5,7 @@ import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { Almacen } from './almacen.ts';
-import { limpiarNombre, prepararDocumento, prepararFoto } from './archivos.ts';
+import { comprobarEspacio, limpiarNombre, prepararDocumento, prepararFoto } from './archivos.ts';
 import { BienesService } from './bienes.service.ts';
 import { herenciasVisibles } from './visibilidad.ts';
 
@@ -44,6 +44,7 @@ export class AdjuntosService {
         await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
         const { archivos, evento } = await this.comprobar(tx, a, lugar);
         if (archivos >= MAX_ARCHIVOS) throw conflicto('DEMASIADOS_ARCHIVOS', `Aquí caben hasta ${MAX_ARCHIVOS} archivos.`);
+        await comprobarEspacio(tx, a.proceso.id, datos.length);
         const { id } = await tx.adjunto.create({ data: { ...lugar, tipo: s.tipo, nombre: limpiarNombre(s.nombre), mime, bytes: datos.length, clave, paraTodos: s.paraTodos } });
         await registrar(tx, a.proceso.id, a.yo.id, s.tipo === 'FOTO' ? 'FOTO_ANADIDA' : 'DOCUMENTO_ANADIDO', evento, !s.paraTodos);
         return { id };

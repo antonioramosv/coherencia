@@ -21,9 +21,10 @@ const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]]
 export const Privacidad = () => (
   <Documento titulo="legal.privacidad" partes={[
     ['legal.quien', ['legal.quienTexto']],
-    ['legal.que', ['legal.que1', 'legal.que2', 'legal.que3']],
+    ['legal.que', ['legal.que1', 'legal.que2', 'legal.que3', 'legal.que4']],
     ['legal.para', ['legal.para1', 'legal.para2', 'legal.para3']],
     ['legal.quienVe', ['legal.quienVe1', 'legal.quienVe2', 'legal.quienVe3', 'legal.quienVe4']],
+    ['legal.como', ['legal.como1', 'legal.como2']],
     ['legal.cuanto', ['legal.cuanto1', 'legal.cuanto2', 'legal.cuanto3']],
     ['legal.derechos', ['legal.derechos1', 'legal.derechos2']],
     ['legal.cookies', ['legal.cookies1']],

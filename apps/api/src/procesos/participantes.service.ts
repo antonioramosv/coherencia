@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { type CambiarParticipante, type CrearParticipante, FASES_ABIERTAS } from '@coherencia/comun';
 import { Correo } from '../comun/correo.ts';
+import { enCorreo } from '../comun/plantilla.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
+import { comprobarTope } from '../comun/topes.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import { dentroDe, huella, nuevoSecreto } from '../comun/secretos.ts';
@@ -32,6 +34,10 @@ export class ParticipantesService {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', ...(d.rol === 'REPRESENTANTE' ? ['INVENTARIO' as const] : []));
       if (d.representaAId && !(await tx.participante.count({ where: { id: d.representaAId, procesoId: a.proceso.id, rol: 'HEREDERO' } })))
         throw new BadRequestException('Solo se puede representar a un heredero de este proceso');
+      // Quien representa lee y decide sus preferencias: nadie puede ponerle un representante a quien entra por su cuenta
+      if (d.representaAId && (await tx.participante.count({ where: { id: d.representaAId, OR: [{ usuarioId: { not: null } }, { email: { not: null } }] } })))
+        throw conflicto('ENTRA_POR_SU_CUENTA', 'Esa persona tiene su propio acceso y decide por sí misma. Si necesita un representante, quita antes su correo.');
+      await comprobarTope('participantes', tx.participante.count({ where: { procesoId: a.proceso.id } }));
       const { id } = await tx.participante.create({ data: { ...d, procesoId: a.proceso.id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'PARTICIPANTE_CREADO', { participanteId: id });
       return { id };
@@ -46,6 +52,7 @@ export class ParticipantesService {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', ...(soloCorreo ? CON_INVITACION : []));
       const cambiaCorreo = email !== undefined && (email ?? null) !== p.email;
       if (cambiaCorreo && p.usuarioId) throw conflicto('YA_ACEPTADA', 'Ya ha entrado con su correo, así que no se puede cambiar.');
+      if (cambiaCorreo && email && (await tx.participante.count({ where: { representaAId: id } }))) throw conflicto('TIENE_REPRESENTANTE', 'La representa otra persona, que es quien entra en su nombre.');
       if (d.esArbitro && p.rol !== 'OBSERVADOR') throw new BadRequestException('Solo un observador puede ser árbitro');
       if (d.interesPropio && p.rol !== 'REPRESENTANTE') throw new BadRequestException('Solo se indica de quien representa a alguien');
       const { count } = await tx.participante.updateMany({
@@ -91,7 +98,7 @@ export class ParticipantesService {
     this.correo.enviar({
       para: email,
       asunto: 'Te han invitado a Coherencia', boton: 'Abrir la invitación',
-      texto: `Hola:\n\n${a.yo.nombre} te invita a participar en un reparto familiar con Coherencia.\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.\n\n${a.yo.nombre} nos ha dado tu nombre y tu correo. Cómo los usamos: ${config.appUrl}/privacidad`,
+      texto: `Hola:\n\n${enCorreo(a.yo.nombre)} te invita a participar en un reparto familiar con Coherencia.\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.\n\n${enCorreo(a.yo.nombre)} nos ha dado tu nombre y tu correo. Cómo los usamos: ${config.appUrl}/privacidad`,
     });
   }
 

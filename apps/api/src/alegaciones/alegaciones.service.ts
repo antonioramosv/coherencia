@@ -2,17 +2,18 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import {
   type AccionAlegacion, type Alegacion as Salida, asuntosEn, type CrearAlegacion, type DarConformidad, FASES_CON_ALEGACIONES, type PedirAcuerdo, type ResponderAcuerdo, type ResponderAlegacion,
 } from '@coherencia/comun';
+import { cent, texto } from '../cifrado/valores.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import type { Prisma } from '../generado/client.ts';
 import { Almacen } from '../patrimonio/almacen.ts';
-import { limpiarNombre, prepararDocumento } from '../patrimonio/archivos.ts';
+import { comprobarEspacio, limpiarNombre, prepararDocumento } from '../patrimonio/archivos.ts';
 import { BienesService } from '../patrimonio/bienes.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { acciones, bloquea, COMPLETA, CON_HERENCIAS, type Completa, conInteres, esSuya, leAfecta, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
+import { acciones, bloquea, COMPLETA, CON_HERENCIAS, type Completa, conInteres, esSuya, leAfecta, leeLoSuyo, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
 
 const MAX_DOCUMENTOS = 20;
 type Accion = Parameters<typeof registrar>[3];
@@ -22,7 +23,6 @@ interface Contexto {
   yo: Persona;
   personas: Persona[];
 }
-const cent = (v: bigint | null) => (v === null ? null : Number(v));
 const iso = (d: Date | null) => d?.toISOString() ?? null;
 
 /**
@@ -49,7 +49,7 @@ export class AlegacionesService {
   private salida(x: Completa, yo: Persona, personas: Persona[], fase: Completa['fase']): Salida {
     const coordina = yo.rol === 'COORDINADOR';
     const mia = esSuya(x, yo, personas);
-    const pasos = x.pasos.filter((p) => mia || !p.reservado || leeReservado(yo, p.creadoEn));
+    const pasos = x.pasos.filter((p) => !p.reservado || leeLoSuyo(x, yo, personas, p.creadoEn) || leeReservado(yo, p.creadoEn));
     const interes = conInteres(personas, x.herencias);
     return {
       id: x.id, asunto: x.asunto, bienId: x.bienId, sobre: x.sobre, fase: x.fase, texto: x.texto, valorCent: cent(x.valorCent), valorAntesCent: cent(x.valorAntesCent),
@@ -85,7 +85,7 @@ export class AlegacionesService {
       await this.fases.exigir(tx, a.proceso.id, ...FASES_CON_ALEGACIONES);
       const { fase } = await tx.proceso.findUniqueOrThrow({ where: { id: a.proceso.id }, select: { fase: true } });
       if (!asuntosEn(fase).includes(d.asunto)) throw conflicto('FASE', 'Todavía no hay una propuesta de reparto sobre la que alegar.');
-      let sobre: string, herencias: string[], valorAntesCent: bigint | null = null;
+      let sobre: string, herencias: string[], valorAntesCent: string | null = null;
       if (d.bienId) {
         const b = await this.bienes.buscar(tx, a, d.bienId);
         [sobre, herencias] = [b.nombre, b.herencias.map((h) => h.herenciaId)];
@@ -96,7 +96,7 @@ export class AlegacionesService {
         [sobre, herencias] = [h.nombre, [h.id]];
       }
       const { id } = await tx.alegacion.create({
-        data: { procesoId: a.proceso.id, autorId: a.yo.id, asunto: d.asunto, bienId: d.bienId ?? null, sobre, herencias, fase, texto: d.texto, valorCent: d.valorCent ?? null, valorAntesCent, abierta: d.paraTodos },
+        data: { procesoId: a.proceso.id, autorId: a.yo.id, asunto: d.asunto, bienId: d.bienId ?? null, sobre, herencias, fase, texto: d.texto, valorCent: texto(d.valorCent), valorAntesCent, abierta: d.paraTodos },
       });
       await this.anotar(tx, a, { id, bienId: d.bienId ?? null, herencias, abierta: d.paraTodos }, 'ALEGACION_PRESENTADA');
       return { id };
@@ -284,6 +284,7 @@ export class AlegacionesService {
     try {
       return await this.hacer(a, id, 'ADJUNTAR', async ({ tx, x }) => {
         if (x.documentos.length >= MAX_DOCUMENTOS) throw conflicto('DEMASIADOS_ARCHIVOS', `Aquí caben hasta ${MAX_DOCUMENTOS} archivos.`);
+        await comprobarEspacio(tx, a.proceso.id, datos.length);
         const d = await tx.adjunto.create({ data: { alegacionId: id, tipo: 'DOCUMENTO', nombre, mime, bytes: datos.length, clave } });
         // Los documentos forman parte de la alegación: se abren con ella, y su paso también
         await tx.alegacionPaso.create({ data: { alegacionId: x.id, autorId: a.yo.id, tipo: 'DOCUMENTO', texto: nombre, reservado: false } });

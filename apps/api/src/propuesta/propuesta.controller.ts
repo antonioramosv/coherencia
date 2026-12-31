@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ZodResponse } from 'nestjs-zod';
 import { CalcularDto, DecidirSinInteresDto, MiPropuestaDto, MoverBienDto, PreguntarCompartirDto, PublicarDto, ResponderCompartirDto, RevisarAportacionDto, TallerDto, VerPropuestaDto } from '../comun/dto.ts';
+import { Limitar } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';
 import { PropuestaService } from './propuesta.service.ts';
 
@@ -25,11 +26,11 @@ export class PropuestaController {
   taller(@AccesoActual() a: Acceso) {
     return this.propuesta.taller(a);
   }
-  @Post('calcular') @HttpCode(204)
+  @Limitar('calcular', 30, 60) @Post('calcular') @HttpCode(204)
   calcular(@AccesoActual() a: Acceso, @Body() d: CalcularDto) {
     return this.propuesta.calcular(a, d.preferirConjunto);
   }
-  @Put('mover') @HttpCode(204)
+  @Limitar('pruebas', 300, 60) @Put('mover') @HttpCode(204)
   mover(@AccesoActual() a: Acceso, @Body() d: MoverBienDto) {
     return this.propuesta.mover(a, d);
   }

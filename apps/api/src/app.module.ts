@@ -13,8 +13,10 @@ import { CierreService } from './cierre/cierre.service.ts';
 import { DocumentoService } from './cierre/documento.service.ts';
 import { EncuentrosService } from './cierre/encuentros.service.ts';
 import { IntercambiosService } from './cierre/intercambios.service.ts';
+import { Cifrado } from './cifrado/cifrado.ts';
 import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
+import { LimiteGuard, LimiteService } from './comun/limite.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
 import { PrismaService } from './comun/prisma.service.ts';
 import { MensajesController } from './mensajes/mensajes.controller.ts';
@@ -54,15 +56,16 @@ import { VoluntadService } from './voluntad/voluntad.service.ts';
 @Module({
   controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController],
   providers: [
-    PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
+    Cifrado, PrismaService, LimiteService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService, SimuladorService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
     CuentaService, BorradoService, DatosService, RetratoService, RelevoService, CampanaService, ConservacionService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
-    // El orden importa: primero quién es, después si participa
+    // El orden importa: primero quién es, después si participa y por último cuántas veces
     { provide: APP_GUARD, useClass: SesionGuard },
     { provide: APP_GUARD, useClass: ProcesoGuard },
+    { provide: APP_GUARD, useClass: LimiteGuard },
     { provide: APP_PIPE, useClass: ZodValidationPipe },
     // Las respuestas pasan por su esquema: un campo no declarado nunca sale
     { provide: APP_INTERCEPTOR, useClass: ZodSerializerInterceptor },

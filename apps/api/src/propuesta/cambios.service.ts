@@ -7,7 +7,7 @@ import type { Acceso } from '../comun/permisos.ts';
 import type { Tx } from '../comun/prisma.service.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import type { Foto } from '../procesos/foto.ts';
+import { leerFoto } from '../procesos/foto.ts';
 import { json, leerGuardada, siguienteNumero } from './guardada.ts';
 import * as vista from './vista.ts';
 
@@ -23,7 +23,7 @@ export class CambiosService {
   constructor(private readonly fases: FasesService) {}
 
   guardada(tx: Tx, p: Vigente) {
-    return leerGuardada(tx, p, p.inventarioVersion.contenido as unknown as Foto);
+    return leerGuardada(tx, p, leerFoto(p.inventarioVersion));
   }
 
   private evaluar(g: vista.Guardada, cambios: Cambio[]) {

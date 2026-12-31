@@ -7,7 +7,7 @@ import { PrismaService } from '../comun/prisma.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import type { Foto } from '../procesos/foto.ts';
+import { leerFoto } from '../procesos/foto.ts';
 import { CambiosService } from '../propuesta/cambios.service.ts';
 import { decidePor } from '../propuesta/pendiente.ts';
 import * as vista from '../propuesta/vista.ts';
@@ -70,7 +70,7 @@ export class CierreService {
       const suyas = c.herencias.filter((h) => h.personas.includes(persona ?? ''));
       if (!persona || !suyas.length) throw new ForbiddenException('En esta propuesta no hace falta tu acuerdo');
       if (!c.propuesta || c.propuesta.numero !== d.numero) throw cambioSimultaneo();
-      const bienes = (c.propuesta.inventarioVersion.contenido as unknown as Foto).bienes.filter((b) => b.herencias.some((x) => suyas.some((h) => h.id === x.herenciaId)));
+      const bienes = leerFoto(c.propuesta.inventarioVersion).bienes.filter((b) => b.herencias.some((x) => suyas.some((h) => h.id === x.herenciaId)));
       const conformes = d.decision === 'ACEPTA' ? [] : [...new Set(d.conformes)];
       if (conformes.some((x) => x.startsWith('DESTINO:') && !bienes.some((b) => x === `DESTINO:${b.id}`))) throw new BadRequestException('Hay un bien que no está en la propuesta');
       const alegacionId = d.decision === 'ALEGA' ? await this.alegaciones.crearSobreReparto(tx, a, suyas, d.motivo!, d.paraTodos) : null;

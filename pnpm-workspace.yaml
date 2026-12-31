@@ -6,3 +6,7 @@ onlyBuiltDependencies:
   - prisma
   - esbuild
   - "@swc/core"
+# Correcciones de seguridad de lo que arrastra la herramienta de Prisma. Se quitan cuando ella las incluya
+overrides:
+  effect@<3.22.1: ^3.22.1
+  mysql2@<3.25.0: ^3.25.0

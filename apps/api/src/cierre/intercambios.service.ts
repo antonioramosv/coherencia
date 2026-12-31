@@ -7,6 +7,7 @@ import type { Prisma } from '../generado/client.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
+import { leerFoto } from '../procesos/foto.ts';
 import { type Cambio, CambiosService } from '../propuesta/cambios.service.ts';
 import { decidePor } from '../propuesta/pendiente.ts';
 import { propuestaVigente, type Vigente } from './estado.ts';
@@ -39,7 +40,7 @@ export class IntercambiosService {
     const yo = a.yo.rol === 'OBSERVADOR' ? null : decidePor(a.yo);
     const xs = await this.prisma.intercambio.findMany({ where: { propuestaId: p.id, estado: { in: ['PENDIENTE', 'ACEPTADO', 'DESCARTADO'] } }, include: CON_NOMBRES, orderBy: { creadoEn: 'asc' } });
     const parte = (x: Guardado) => x.deId === yo || x.conId === yo;
-    const nombre = new Map((p.inventarioVersion.contenido as unknown as { bienes: { id: string; nombre: string }[] }).bienes.map((b) => [b.id, b.nombre]));
+    const nombre = new Map(leerFoto(p.inventarioVersion).bienes.map((b) => [b.id, b.nombre]));
     const bienes = (ids: string[]) => ids.map((id) => ({ id, nombre: nombre.get(id)! }));
     return Promise.all(xs.filter((x) => parte(x) || (a.coordina && x.estado === 'ACEPTADO')).map(async (x) => ({
       id: x.id, de: x.de, con: x.con, da: bienes(x.da), recibe: bienes(x.recibe), estado: x.estado as Salida['estado'],
