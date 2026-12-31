@@ -1,7 +1,7 @@
 import { formatearEuros } from './dinero.js';
 import type { Resolver } from './lineal.js';
 import { faltaMinima } from './optimizar.js';
-import { lista, preparar, suma, type Problema, type Unidad } from './preparar.js';
+import { cabe, lista, preparar, type Problema, type Unidad } from './preparar.js';
 import type { Causa, Salida } from './tipos.js';
 
 const nombre = (u: Unidad) => lista(u.bienes.map((b) => `«${b.nombre}»`));
@@ -25,7 +25,7 @@ export const sinDestino = (p: Problema): { causas: Causa[]; salidas: Salida[] } 
 
 /** Por qué no caben los bienes en los límites de aportación, y qué se puede hacer. */
 export const diagnosticarLimites = (p: Problema, resolver: Resolver): { causas: Causa[]; salidas: Salida[] } => {
-  const cabeSolo = (u: Unidad) => u.permitida.some((ok, i) => ok && u.valor + suma(p.fijoValor[i]) <= p.limite[i]);
+  const cabeSolo = (u: Unidad) => u.permitida.some((ok, i) => ok && cabe(p, i, u.valorPorHerencia));
   const grandes = p.unidades.filter((u) => !cabeSolo(u));
   const causas: Causa[] = grandes.length
     ? grandes.map((u) => ({
@@ -63,11 +63,9 @@ export const diagnosticarLimites = (p: Problema, resolver: Resolver): { causas: 
     if (typeof f === 'object')
       salidas.push({ tipo: 'vender', bienesIds: ids(u), mensaje: `Vender ${nombre(u)} y repartir el dinero.` });
   });
-  for (const u of grandes)
-    salidas.push({ tipo: 'copropiedad', bienesIds: ids(u), mensaje: `Dejar ${nombre(u)} en copropiedad, con los porcentajes que acordéis.` });
 
-  if (p.entrada.obligatorias?.some((o) => !o.aparte)) {
-    const libre = preparar({ ...p.entrada, obligatorias: p.entrada.obligatorias.filter((o) => o.aparte) });
+  if (p.entrada.obligatorias?.some((o) => o.aparte === false)) {
+    const libre = preparar({ ...p.entrada, obligatorias: p.entrada.obligatorias.filter((o) => o.aparte !== false) }, true);
     if (typeof faltaMinima(libre, resolver, { quienes: [] }) === 'object')
       salidas.push({ tipo: 'revisar_condiciones', mensaje: 'Sin las asignaciones obligatorias sí habría un reparto posible. Conviene revisarlas.' });
   }

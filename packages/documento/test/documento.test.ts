@@ -1,7 +1,8 @@
 import type { Alegacion } from '@coherencia/comun';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { casoA, casoC, sinAcuerdo } from '../demo/datos.ts';
+import type { Entrada } from '@coherencia/motor';
+import { casoA, casoC, repartir, sinAcuerdo } from '../demo/datos.ts';
 import { DocumentoInvalido, documentoAcuerdo, documentoHistorial, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
 
 const leer = async (pdf: Uint8Array) => {
@@ -86,6 +87,42 @@ describe('con acuerdo', () => {
     const { texto } = await leer(await documentoAcuerdo({ ...a, bienes, asignaciones }));
     expect(texto).toContain('Además de su parte: Cuadro, 12.000 €');
     expect(texto).toContain('Testamento: cláusula tercera');
+  });
+
+  describe('con las cuentas del motor', () => {
+    /** El caso A con un cambio, calculado por el motor y pasado al documento. */
+    const con = async (cambio: Partial<NonNullable<DatosAcuerdo['bienes']>[number]>, motor: (e: Entrada) => void, asignacion: object = {}) => {
+      const bienes = a.bienes.map((b) => (b.id === 'finca' ? { ...b, ...cambio } : b));
+      const e: Entrada = {
+        herencias: [{ id: 'h', nombre: 'h', dineroCent: 9_000_000, deudasCent: 0, cuotas: a.herencias[0].cuotas }],
+        personas: a.personas.map((p) => ({ id: p.id, nombre: p.nombre, puntos: {}, aportacionMaxCent: 20_000_000 })),
+        bienes: bienes.filter((b) => b.categoria !== 'DINERO').map((b) => ({ id: b.id, nombre: b.nombre, valorCent: b.valorCent, cargaCent: b.cargaCent, gravamenCent: b.gravamenCent, herencias: b.herencias, destino: 'repartir' as const })),
+      };
+      motor(e);
+      const r = await repartir(e);
+      return { ...a, bienes, ...r, asignaciones: r.asignaciones.map((x) => (x.bienId === 'finca' ? { ...x, ...asignacion } : x)) };
+    };
+    const legar = (pagaCarga: boolean) => (e: Entrada) => (e.obligatorias = [{ bienId: 'finca', personaId: 'bruno', motivo: 'x', aparte: true, pagaCarga }]);
+
+    it('la hipoteca de un legado la paga la herencia, o quien lo recibe si lo dice el testamento', async () => {
+      const herencia = await con({ cargaCent: 3_000_000 }, legar(false));
+      expect((await leer(await documentoAcuerdo(herencia))).texto).toContain('Además de su parte: Finca, 60.000 €. Su deuda, de 30.000 €, la paga la herencia.');
+      const bruno = await con({ cargaCent: 3_000_000 }, legar(true), { pagaCarga: true });
+      expect((await leer(await documentoAcuerdo(bruno))).texto).toContain('Además de su parte: Finca, 30.000 €. Su deuda, de 30.000 €, la paga quien lo recibe.');
+      await falla(documentoAcuerdo({ ...herencia, asignaciones: bruno.asignaciones }), /no suman el dinero disponible/);
+    });
+
+    it('un bien compartido a tercios, con un valor que no se divide exacto', async () => {
+      const d = await con({ valorCent: 6_000_001, gravamenCent: 1_000_000, destino: 'COPROPIEDAD' }, (e) => {
+        const finca = e.bienes.find((b) => b.id === 'finca')!;
+        finca.destino = 'copropiedad';
+        finca.copropiedad = ['ana', 'bruno', 'carla'].map((personaId) => ({ personaId, num: 1, den: 3 }));
+      });
+      const { texto } = await leer(await documentoAcuerdo(d));
+      expect(texto).toContain('Ana Soto Rey (1/3)');
+      expect(texto).toContain('Finca (1/3)');
+      await falla(documentoAcuerdo({ ...d, asignaciones: d.asignaciones.map((x) => (x.bienId === 'finca' ? { ...x, parte: { num: 33, den: 100 } } : x)) }), /no está asignado por completo/);
+    });
   });
 
   it('un inventario largo pasa de página sin cortar el pie', async () => {

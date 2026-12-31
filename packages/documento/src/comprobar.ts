@@ -9,7 +9,11 @@ const exigir = (ok: boolean, mensaje: string): void => {
   if (!ok) throw new DocumentoInvalido(mensaje);
 };
 export const suma = (xs: number[]): number => xs.reduce((a, b) => a + b, 0);
-export const neto = (b: BienDoc): number => b.valorCent - b.cargaCent;
+export const neto = (b: BienDoc): number => b.valorCent - b.cargaCent - b.gravamenCent;
+/** Un bien entero para una sola persona. */
+export const entero = (a: { parte: { num: number; den: number } }): boolean => a.parte.num === a.parte.den;
+/** Legados cuya deuda paga la herencia (art. 867 CC). */
+export const legadosConDeuda = (d: Acuerdo): BienDoc[] => d.bienes.filter((b) => b.cargaCent && d.asignaciones.some((a) => a.bienId === b.id && a.aparte && !a.pagaCarga));
 const unicos = (xs: string[]): boolean => new Set(xs).size === xs.length;
 
 /** Personas cuyo acuerdo hace falta en una herencia. */
@@ -29,18 +33,19 @@ const comprobarBase = (d: Base): void => {
   }
   for (const b of d.bienes) {
     exigir(b.herencias.every((x) => herencias.has(x.herenciaId)) && unicos(b.herencias.map((x) => x.herenciaId)) && sumanUno(b.herencias), `Las partes de «${b.nombre}» no son correctas`);
-    exigir(b.categoria !== 'DINERO' || (b.herencias.length === 1 && b.cargaCent === 0 && b.destino === 'REPARTIR'), `«${b.nombre}» es dinero y debe pertenecer a una sola herencia, sin cargas`);
+    exigir(b.categoria !== 'DINERO' || (b.herencias.length === 1 && b.cargaCent === 0 && b.gravamenCent === 0 && b.destino === 'REPARTIR'), `«${b.nombre}» es dinero y debe pertenecer a una sola herencia, sin cargas`);
   }
 };
 
 /** Dinero de la herencia, con las ventas previstas y sin las deudas. Solo exacto si no hay ventas compartidas. */
-const dineroExacto = (d: Base, h: HerenciaDoc): number | null => {
+const dineroExacto = (d: Acuerdo, h: HerenciaDoc): number | null => {
   const suyos = d.bienes.filter((b) => (b.categoria === 'DINERO' || b.destino === 'VENDER') && b.herencias.some((x) => x.herenciaId === h.id));
-  return suyos.some((b) => b.herencias.length > 1) ? null : suma(suyos.map(neto)) - suma(h.deudas.map((x) => x.importeCent));
+  const legados = legadosConDeuda(d).filter((b) => b.herencias.some((x) => x.herenciaId === h.id));
+  return [...suyos, ...legados].some((b) => b.herencias.length > 1) ? null : suma(suyos.map(neto)) - suma(legados.map((b) => b.cargaCent)) - suma(h.deudas.map((x) => x.importeCent));
 };
 /** `L`: dinero de todas las herencias. */
-export const dineroTotal = (d: Base): number =>
-  suma(d.bienes.filter((b) => b.categoria === 'DINERO' || b.destino === 'VENDER').map(neto)) - suma(d.herencias.flatMap((h) => h.deudas.map((x) => x.importeCent)));
+export const dineroTotal = (d: Acuerdo): number =>
+  suma(d.bienes.filter((b) => b.categoria === 'DINERO' || b.destino === 'VENDER').map(neto)) - suma(legadosConDeuda(d).map((b) => b.cargaCent)) - suma(d.herencias.flatMap((h) => h.deudas.map((x) => x.importeCent)));
 
 export const comprobarAcuerdo = (d: Acuerdo): void => {
   comprobarBase(d);
@@ -49,9 +54,10 @@ export const comprobarAcuerdo = (d: Acuerdo): void => {
   exigir(d.asignaciones.every((a) => persona.has(a.personaId) && asignables.some((b) => b.id === a.bienId)), 'Hay una asignación de un bien o una persona que no corresponde');
   for (const b of asignables) {
     const suyas = d.asignaciones.filter((a) => a.bienId === b.id);
-    exigir(suma(suyas.map((a) => a.porcentaje)) === 100 && unicos(suyas.map((a) => a.personaId)), `«${b.nombre}» no está asignado por completo`);
+    exigir(sumanUno(suyas.map((a) => a.parte)) && unicos(suyas.map((a) => a.personaId)), `«${b.nombre}» no está asignado por completo`);
     exigir(b.destino === 'COPROPIEDAD' || suyas.length === 1, `«${b.nombre}» figura a nombre de varias personas sin ser copropiedad`);
-    exigir(suyas.every((a) => !a.aparte || a.porcentaje === 100), `«${b.nombre}» no puede ir aparte solo en parte`);
+    exigir(suyas.every((a) => !a.aparte || entero(a)), `«${b.nombre}» no puede ir aparte solo en parte`);
+    exigir(suyas.every((a) => a.aparte || !a.pagaCarga), `Quien recibe «${b.nombre}» solo puede tener a su cargo la deuda si va aparte`);
   }
 
   // Cada persona con cuota tiene un saldo en cada una de sus herencias, y ninguno más
@@ -68,13 +74,13 @@ export const comprobarAcuerdo = (d: Acuerdo): void => {
   exigir(suma(todos.map((x) => x.valorBienesCent)) === suma(aCuenta.map(neto)), 'El valor de los bienes repartidos no coincide con el inventario');
   for (const s of d.saldos) {
     const suyas = d.asignaciones.filter((a) => a.personaId === s.personaId && !a.aparte);
-    const [num, holgura] = suyas.reduce(([n, m], a) => {
-      const b = d.bienes.find((x) => x.id === a.bienId)!;
-      return [n + BigInt(neto(b)) * BigInt(a.porcentaje), m + (a.porcentaje < 100 ? b.herencias.length : 0)] as const;
-    }, [0n, 0] as readonly [bigint, number]);
-    const diferencia = BigInt(suma(s.porHerencia.map((x) => x.valorBienesCent))) * 100n - num;
+    const bienDe = (a: (typeof suyas)[number]) => d.bienes.find((x) => x.id === a.bienId)!;
+    const den = suyas.reduce((t, a) => t * BigInt(a.parte.den), 1n);
+    const num = suyas.reduce((t, a) => t + (BigInt(neto(bienDe(a))) * BigInt(a.parte.num) * den) / BigInt(a.parte.den), 0n);
+    const holgura = suma(suyas.map((a) => (entero(a) ? 0 : bienDe(a).herencias.length)));
+    const diferencia = BigInt(suma(s.porHerencia.map((x) => x.valorBienesCent))) * den - num;
     // Una copropiedad se redondea al céntimo en cada herencia
-    exigir((diferencia < 0n ? -diferencia : diferencia) <= BigInt(holgura) * 100n, `El valor de los bienes de ${persona.get(s.personaId)!.nombre} no coincide con los asignados`);
+    exigir((diferencia < 0n ? -diferencia : diferencia) <= BigInt(holgura) * den, `El valor de los bienes de ${persona.get(s.personaId)!.nombre} no coincide con los asignados`);
   }
   for (const h of d.herencias) {
     const saldos = d.saldos.flatMap((s) => s.porHerencia.filter((x) => x.herenciaId === h.id).map((x) => ({ ...x, personaId: s.personaId })));
@@ -115,7 +121,7 @@ export const comprobarSinAcuerdo = (d: SinAcuerdo): void => {
     exigir(!('bienId' in p) || d.bienes.some((b) => b.id === p.bienId), 'Un punto menciona un bien que no está en el inventario');
     exigir(p.conformes.every((c) => personas.has(c.personaId)), 'Un punto menciona a quien no participa');
     if (p.tipo !== 'DESTINO') continue;
-    exigir(!p.para || (p.para.every((x) => personas.has(x.personaId)) && unicos(p.para.map((x) => x.personaId)) && suma(p.para.map((x) => x.porcentaje)) === 100), 'Un destino acordado no reparte el bien por completo');
+    exigir(!p.para || (p.para.every((x) => personas.has(x.personaId)) && unicos(p.para.map((x) => x.personaId)) && sumanUno(p.para.map((x) => x.parte))), 'Un destino acordado no reparte el bien por completo');
     exigir(!!p.para || faltanEn(d, p) > 0, 'Un destino acordado no dice para quién es');
   }
 };

@@ -67,6 +67,8 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-7 | 2026-12-31 | Identidad: un anillo que se cierra como símbolo y para explicar el reparto, y fotos grandes de los bienes. Fondo blanco, berenjena y letra Figtree. | Elección de Antonio, que pide además un tono serio: colores apagados, formas contenidas y sin adornos. Sustituye al fondo crudo, el verde y la serifa de la sección 7. |
 | UI-8 | 2026-12-31 | En el anillo, la vuelta completa es la parte de cada persona. Lo que aporta va por fuera, en el color del dinero. | Así se ve que todas las partes se completan, y aportar no parece una pérdida. |
 | UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). Al conectarla, debe explicar AL-1. |
+| UI-10 | 2026-12-31 | «Aceptaría compartirlo» solo aparece en lo que se quiere, sin marcar, y se desmarca al dejar de quererlo. Lo que supone está junto a la casilla. | Compartir es voluntario (MC-1). El motor no admite compartir algo que no se quiere. |
+| UI-11 | 2026-12-31 | Un bien compartido se muestra con su fracción, el valor del bien entero y las demás personas. | La fracción evita redondeos, y el valor entero no se confunde con lo que descuenta de su parte. |
 
 ## Alegaciones y acuerdos
 
@@ -103,3 +105,31 @@ Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
 | PDF-5 | 2026-12-31 | El documento sin acuerdo no sirve como prueba de haber negociado antes de un juicio. | Ese documento es distinto: lo firman todos y no lleva propuestas (punto 18). Está por hacer. |
 | PDF-6 | 2026-12-31 | La foto y el plano del Catastro se enlazan a la Sede. Las fotos son de la familia. | Su licencia no permite copiarlos (punto 21). |
 | PDF-7 | 2026-12-31 | Los avisos finales salen de los datos: valores antiguos, representantes, deudas, excesos por herencia o ventas previstas. | Ayudan a quien lo formaliza sin interpretar el testamento ni calcular impuestos. |
+| PDF-8 | 2026-12-31 | Las partes de un bien compartido son fracciones, y la hipoteca de un legado cuenta como deuda de la herencia salvo `pagaCarga`. | Sigue al motor 0.2.0 (ML-2 y MC-6). Con las cuentas antiguas, el documento rechazaría esos repartos. |
+
+## Motor: cambios por la ley
+
+Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legales del 30 de diciembre de 2026, dadas por Claude con fuentes públicas y pendientes de un profesional. Los casos A, B y C no cambian.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| ML-1 | 2026-12-30 | Un bien asignado por condición va además de la cuota si no se indica nada, y el resultado avisa de que falta confirmarlo. Lo que asigna quien coordina debe indicar `aparte: false`. | Art. 1037 CC. Antes se descontaba de la parte. |
+| ML-2 | 2026-12-30 | La hipoteca de un legado aparte la paga la herencia, salvo `pagaCarga`. Un usufructo o una servidumbre (`gravamenCent`) sí van con el bien. | Art. 867 CC. Antes la hipoteca salía con el legado. |
+| ML-3 | 2026-12-30 | Una donación indica su valor de hoy, los donantes y si hubo dispensa, siempre de forma expresa. Con dos donantes cuenta la mitad en cada herencia. Con dispensa no se descuenta, y se avisa de que cuenta para las legítimas. | Arts. 1035, 1036, 1045 y 1046 CC. |
+| ML-4 | 2026-12-30 | Si la donación supera la parte, el motor se sigue deteniendo (decisión 9) y explica las dos salidas: conservar el exceso o compensarlo. | Hay criterios opuestos. |
+| ML-5 | 2026-12-30 | Solo se compensa entre personas que heredan en las mismas herencias. Lo demás se paga aparte y cuenta para la aportación máxima. | Resolución BOE-A-2021-17944. Antes, el dinero de una herencia podía pagar a quien no heredaba en ella. |
+| ML-6 | 2026-12-30 | `dineroConjunto` solo une herencias con los mismos herederos. | El mismo motivo. |
+| ML-7 | 2026-12-30 | Primero se busca un reparto que cuadre en cada herencia, aunque el conjunto satisfaga más. Si el conjunto mejora a la persona menos satisfecha, se avisa a quien coordina y se puede elegir con `preferirConjunto`. | Compensar puede tener impuestos (consulta V1149-26). Decidir cuánto vale evitarlos es de la familia. |
+| ML-8 | 2026-12-30 | Con tres o más herencias, dos personas solo compensan entre sí si heredan exactamente en las mismas. | Es la opción prudente. Puede descartar algún reparto válido, nunca aceptar uno dudoso. |
+| ML-9 | 2026-12-30 | Se avisa si existe otro reparto con menos aportaciones. | Un exceso que se podía evitar puede tributar (art. 7.2.B de la Ley del ITP). |
+
+## Motor: compartir un bien
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| MC-1 | 2026-12-30 | Compartir un bien es voluntario, y el motor lo ofrece como opción aparte: nunca cambia el reparto por su cuenta. | Antonio lo pidió con dudas y aprobó que fuera voluntario. Dentro del cálculo saldría demasiado a menudo, porque medio bien para cada persona casi siempre sube el mínimo. |
+| MC-2 | 2026-12-30 | Lo comparten todas las personas que aceptaron, a partes iguales. | Dejar fuera a una exigiría explicar por qué. Otras fracciones se pueden acordar a mano. |
+| MC-3 | 2026-12-30 | Solo se ofrece si mejora a la persona menos satisfecha, y de un bien en un bien. | Compartir lo menos posible: suele traer conflictos por uso, gastos y venta. |
+| MC-4 | 2026-12-30 | Si no se ofrece, no se explica. | Decir que alguien quería compartir y otra persona no revelaría preferencias. |
+| MC-5 | 2026-12-30 | Dejar un bien en copropiedad ya no aparece entre las salidas cuando no hay solución. | No debe servir para cuadrar cuentas. |
+| MC-6 | 2026-12-30 | Las partes son fracciones, no porcentajes enteros. | Entre tres hermanos, 1/3 no es 33 %. |

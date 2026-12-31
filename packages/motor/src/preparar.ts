@@ -14,8 +14,17 @@ export interface Unidad {
   noVender: boolean;
 }
 
-export interface Problema {
-  /** Unidades internas por cada punto: 1, o 100 si hay copropiedades. */
+/**
+ * Hasta dónde se compensa. Los bloques son herencias con los mismos herederos. Las clases son personas
+ * que heredan en los mismos bloques: solo entre ellas se compensa de un bloque a otro.
+ */
+export interface Alcance {
+  bloques: number[][];
+  clases: number[][];
+}
+
+export interface Problema extends Alcance {
+  /** Unidades internas por cada punto: 1, o el denominador común de las copropiedades. */
   escala: number;
   entrada: Entrada;
   personas: Persona[];
@@ -26,6 +35,8 @@ export interface Problema {
   /** parte[persona][herencia] */
   parte: Centimos[][];
   parteTotal: Centimos[];
+  /** enVida[persona][herencia]: donaciones descontadas de su parte. */
+  enVida: Centimos[][];
   /** Valor máximo en bienes que puede recibir cada persona: su parte más lo que aportaría. */
   limite: Centimos[];
   /** Copropiedades ya decididas: valor por persona y herencia, y puntos × escala. */
@@ -53,49 +64,66 @@ export const lista = (xs: string[]): string =>
 /** Tope de la satisfacción relativa dentro del solucionador, para no perder precisión. */
 const MAX_RELATIVA = 2e7;
 
-export const preparar = (entrada: Entrada): Problema => {
+const agrupar = (claves: string[]): number[][] =>
+  [...new Set(claves)].map((c) => claves.flatMap((x, i) => (x === c ? [i] : [])));
+
+/** Bloques de herencias en las que heredan las mismas personas. */
+const bloquesComunes = (herencias: Herencia[]): number[][] =>
+  agrupar(herencias.map((h) => JSON.stringify(h.cuotas.map((c) => c.personaId).sort(porId))));
+
+/** Sin `conjunto`, cada persona cuadra en cada herencia con su propio dinero. */
+const alcanceDe = (personas: Persona[], herencias: Herencia[], conjunto: boolean): Alcance => {
+  if (!conjunto) return { bloques: herencias.map((_, k) => [k]), clases: personas.map((_, i) => [i]) };
+  const bloques = bloquesComunes(herencias);
+  const esHeredero = (i: number, b: number[]) => herencias[b[0]].cuotas.some((c) => c.personaId === personas[i].id);
+  return { bloques, clases: agrupar(personas.map((_, i) => bloques.map((b) => Number(esHeredero(i, b))).join(''))) };
+};
+
+export const preparar = (entrada: Entrada, conjunto = false): Problema => {
   const personas = [...entrada.personas].sort((a, b) => porId(a.id, b.id));
   const herencias = [...entrada.herencias].sort((a, b) => porId(a.id, b.id));
   const bienes = [...entrada.bienes].sort((a, b) => porId(a.id, b.id));
   const iPersona = new Map(personas.map((p, i) => [p.id, i]));
   const causas: Causa[] = [];
-  // Solo la copropiedad necesita centésimas de punto
-  const escala = bienes.some((b) => b.destino === 'copropiedad') ? 100 : 1;
+  // Solo la copropiedad necesita fracciones de punto
+  const escala = Number(bienes.flatMap((b) => b.copropiedad ?? []).reduce((d, c) => mcm(d, BigInt(c.den)), 1n));
   const contradiccion = (bs: Bien[], mensaje: string) =>
     causas.push({ tipo: 'condiciones_contradictorias', bienesIds: bs.map((b) => b.id), mensaje });
 
-  const neto = (b: Bien) => b.valorCent - (b.cargaCent ?? 0);
-  const netoPorHerencia = (b: Bien): Centimos[] => {
+  const neto = (b: Bien) => b.valorCent - (b.cargaCent ?? 0) - (b.gravamenCent ?? 0);
+  const porHerencia = (b: Bien, importe: Centimos): Centimos[] => {
     const fs = [...b.herencias].sort((x, y) => porId(x.herenciaId, y.herenciaId));
-    const partes = repartirImporte(neto(b), fs);
+    const partes = repartirImporte(importe, fs);
     return herencias.map((h) => partes[fs.findIndex((f) => f.herenciaId === h.id)] ?? 0);
   };
+  const netoPorHerencia = (b: Bien) => porHerencia(b, neto(b));
   const cuota = (h: Herencia, p: Persona) => h.cuotas.find((c) => c.personaId === p.id);
   /** Un bien solo puede ir a quien hereda en todas las herencias a las que pertenece. */
   const hereda = (b: Bien, p: Persona) =>
     b.herencias.every((x) => cuota(herencias.find((h) => h.id === x.herenciaId)!, p));
 
   // Condiciones de origen
-  const obligatoriaDe = new Map<string, { personaId: string; aparte: boolean }>();
+  const obligatoriaDe = new Map<string, { personaId: string; aparte: boolean; pagaCarga: boolean }>();
   for (const b of bienes) {
     const os = (entrada.obligatorias ?? []).filter((o) => o.bienId === b.id);
     if (!os.length) continue;
     const o = os[0];
     const quien = personas[iPersona.get(o.personaId)!];
-    if (os.some((x) => x.personaId !== o.personaId || !!x.aparte !== !!o.aparte))
+    const aparte = o.aparte !== false;
+    if (os.some((x) => x.personaId !== o.personaId || (x.aparte !== false) !== aparte || !!x.pagaCarga !== !!o.pagaCarga))
       contradiccion([b], `Hay condiciones distintas sobre quién recibe «${b.nombre}».`);
     if (b.destino !== 'repartir')
       contradiccion([b], `«${b.nombre}» está asignado por una condición, pero su destino no es repartirlo.`);
     if (entrada.exclusiones?.some((x) => x.bienId === b.id && x.personaId === o.personaId))
       contradiccion([b], `Una condición asigna «${b.nombre}» a ${quien.nombre} y otra lo impide.`);
-    if (!o.aparte && !hereda(b, quien))
+    if (!aparte && !hereda(b, quien))
       contradiccion([b], `«${b.nombre}» está asignado a ${quien.nombre}, que no hereda en esa herencia.`);
-    obligatoriaDe.set(b.id, { personaId: o.personaId, aparte: !!o.aparte });
+    obligatoriaDe.set(b.id, { personaId: o.personaId, aparte, pagaCarga: !!o.pagaCarga });
   }
   for (const b of bienes) {
     if (b.noVender && b.destino === 'vender')
       contradiccion([b], `Una condición impide vender «${b.nombre}», pero está marcado para vender.`);
-    for (const c of b.copropiedad ?? []) {
+    for (const c of [...(b.copropiedad ?? [])].sort((x, y) => porId(x.personaId, y.personaId))) {
       const p = personas[iPersona.get(c.personaId)!];
       if (!hereda(b, p) || entrada.exclusiones?.some((x) => x.bienId === b.id && x.personaId === p.id))
         contradiccion([b], `${p.nombre} no puede tener una parte de «${b.nombre}».`);
@@ -142,17 +170,33 @@ export const preparar = (entrada: Entrada): Problema => {
   // Dinero y partes
   const vendidos = bienes.filter((b) => b.destino === 'vender');
   const copropiedades = bienes.filter((b) => b.destino === 'copropiedad');
+  // La deuda de un legado la paga la herencia, salvo que el testamento diga otra cosa
+  const deudasLegados = bienes.filter((b) => {
+    const o = obligatoriaDe.get(b.id);
+    return o?.aparte && !o.pagaCarga && b.cargaCent;
+  });
   const dinero = herencias.map(
-    (h, k) => h.dineroCent - h.deudasCent + suma(vendidos.map((b) => netoPorHerencia(b)[k])),
+    (h, k) =>
+      h.dineroCent - h.deudasCent + suma(vendidos.map((b) => netoPorHerencia(b)[k])) - suma(deudasLegados.map((b) => porHerencia(b, b.cargaCent!)[k])),
   );
+  // enVida[persona][herencia]: donaciones que se descuentan, con la mitad en cada una si donaron dos personas
+  const enVida: Centimos[][] = personas.map(() => herencias.map(() => 0));
+  for (const d of entrada.donaciones ?? []) {
+    if (d.dispensa) continue;
+    const donantes = [...d.donantes].sort((a, b) => porId(a ?? '\uffff', b ?? '\uffff'));
+    repartirImporte(d.valorHoyCent, donantes.map(() => ({ num: 1, den: donantes.length }))).forEach((x, n) => {
+      const k = herencias.findIndex((h) => h.id === donantes[n]);
+      if (k >= 0) enVida[iPersona.get(d.personaId)!][k] += x;
+    });
+  }
   const parte: Centimos[][] = personas.map(() => herencias.map(() => 0));
   const base = herencias.map((h, k) => {
     const caudal = dinero[k] + suma([...unidades.map((u) => u.valorPorHerencia[k]), ...copropiedades.map((b) => netoPorHerencia(b)[k])]);
-    const total = caudal + suma((h.donacionesEnVida ?? []).map((d) => d.importeCent));
+    const total = caudal + suma(enVida.map((v) => v[k]));
     const cuotas = [...h.cuotas].sort((a, b) => porId(a.personaId, b.personaId));
     repartirImporte(total, cuotas).forEach((importe, n) => {
       const i = iPersona.get(cuotas[n].personaId)!;
-      const recibido = suma((h.donacionesEnVida ?? []).filter((d) => d.personaId === personas[i].id).map((d) => d.importeCent));
+      const recibido = enVida[i][k];
       parte[i][k] = importe - recibido;
       if (recibido > 0 && importe < recibido)
         causas.push({
@@ -160,13 +204,14 @@ export const preparar = (entrada: Entrada): Problema => {
           personaId: personas[i].id,
           herenciaId: h.id,
           excesoCent: recibido - importe,
-          mensaje: `${personas[i].nombre} recibió en vida más de lo que le corresponde en «${h.nombre}». Un profesional debe indicar cómo se resuelve.`,
+          mensaje: `${personas[i].nombre} recibió en vida más de lo que le corresponde en «${h.nombre}». La ley no aclara si conserva el exceso o si debe compensarlo. Tenéis que acordarlo con un profesional.`,
         });
     });
     return total;
   });
   const parteTotal = parte.map(suma);
   const limite = personas.map((p, i) => parteTotal[i] + p.aportacionMaxCent);
+  const alcance = alcanceDe(personas, herencias, conjunto);
 
   // Copropiedades ya decididas
   const fijoValor: Centimos[][] = personas.map(() => herencias.map(() => 0));
@@ -175,18 +220,18 @@ export const preparar = (entrada: Entrada): Problema => {
   for (const b of copropiedades) {
     const cs = [...b.copropiedad!].sort((x, y) => porId(x.personaId, y.personaId));
     netoPorHerencia(b).forEach((v, k) =>
-      repartirImporte(v, cs.map((c) => ({ num: c.porcentaje, den: 100 }))).forEach((x, n) => {
+      repartirImporte(v, cs).forEach((x, n) => {
         fijoValor[iPersona.get(cs[n].personaId)!][k] += x;
       }),
     );
     for (const c of cs) {
       const i = iPersona.get(c.personaId)!;
-      fijoPuntos[i] += (personas[i].puntos[b.id] ?? 0) * c.porcentaje;
-      fijas.push({ bienId: b.id, personaId: c.personaId, porcentaje: c.porcentaje, obligatoria: false, aparte: false });
+      fijoPuntos[i] += (personas[i].puntos[b.id] ?? 0) * c.num * (escala / c.den);
+      fijas.push({ bienId: b.id, personaId: c.personaId, parte: { num: c.num, den: c.den }, obligatoria: false, aparte: false });
     }
   }
   for (const [bienId, o] of obligatoriaDe)
-    if (o.aparte) fijas.push({ bienId, personaId: o.personaId, porcentaje: 100, obligatoria: true, aparte: true });
+    if (o.aparte) fijas.push({ bienId, personaId: o.personaId, parte: { num: 1, den: 1 }, obligatoria: true, aparte: true });
 
   // Peso: con una sola herencia es la cuota; con varias, cada cuota pesa según el tamaño de su herencia
   const denominador = herencias.flatMap((h) => h.cuotas).reduce((d, c) => mcm(d, BigInt(c.den)), 1n);
@@ -199,9 +244,9 @@ export const preparar = (entrada: Entrada): Problema => {
   });
 
   // Con valores negativos, un bien podría compensar a otro y no se puede descartar por separado
-  const hayNegativos = unidades.some((u) => u.valor < 0) || fijoValor.flat().some((v) => v < 0);
+  const hayNegativos = unidades.some((u) => u.valorPorHerencia.some((v) => v < 0)) || fijoValor.flat().some((v) => v < 0);
   const alcanzable = personas.map((_, i) =>
-    unidades.map((u) => u.permitida[i] && (hayNegativos || suma(fijoValor[i]) + u.valor <= limite[i])),
+    unidades.map((u) => u.permitida[i] && (hayNegativos || cabe({ ...alcance, personas, parte, limite, fijoValor }, i, u.valorPorHerencia))),
   );
   const puntosAlcanzables = personas.map((p, i) => {
     const propios = suma(copropiedades.filter((b) => b.copropiedad!.some((c) => c.personaId === p.id)).map((b) => escala * (p.puntos[b.id] ?? 0)));
@@ -209,7 +254,7 @@ export const preparar = (entrada: Entrada): Problema => {
   });
 
   return {
-    escala, entrada, personas, herencias, unidades, dinero, parte, parteTotal, limite, fijoValor, fijoPuntos, fijas,
+    ...alcance, enVida, escala, entrada, personas, herencias, unidades, dinero, parte, parteTotal, limite, fijoValor, fijoPuntos, fijas,
     peso, alcanzable, puntosAlcanzables, ...factores(peso, puntosAlcanzables), causas,
   };
 };
@@ -231,6 +276,27 @@ const factores = (peso: bigint[], alcanzables: number[]) => {
   };
 };
 
+/**
+ * Dinero que una clase debe poner en cada bloque para cuadrar con las demás. No se descuenta
+ * lo que le deban en otro bloque, porque esas otras personas no heredan en ambos.
+ */
+export const debeClase = (p: Pick<Problema, 'bloques' | 'parte'>, clase: number[], valor: Centimos[][]): Centimos =>
+  suma(p.bloques.map((b) => Math.max(0, suma(clase.flatMap((i) => b.map((k) => valor[i][k] - p.parte[i][k]))))));
+
+/** Si una persona podría recibir esto, además de lo que ya tiene decidido, dentro de su límite. */
+export const cabe = (
+  p: Pick<Problema, 'bloques' | 'clases' | 'personas' | 'parte' | 'limite' | 'fijoValor'>,
+  i: number,
+  extra: Centimos[],
+): boolean => {
+  const suyo = p.fijoValor[i].map((v, k) => v + extra[k]);
+  const sola = p.clases.some((c) => c.length === 1 && c[0] === i);
+  return (
+    suma(suyo) <= p.limite[i] &&
+    (!sola || debeClase(p, [i], p.parte.map((_, j) => (j === i ? suyo : []))) <= p.personas[i].aportacionMaxCent)
+  );
+};
+
 export interface Evaluacion {
   /** valor[persona][herencia] */
   valor: Centimos[][];
@@ -242,6 +308,8 @@ export interface Evaluacion {
   /** Lo mismo en la escala del solucionador. */
   aproximadas: number[];
   sumaPuntos: number;
+  /** Dinero que pone cada persona. */
+  aporta: Centimos[];
   aportaciones: Centimos;
   desequilibrio: Centimos;
   cumple: boolean;
@@ -269,6 +337,21 @@ export const evaluar = (p: Problema, destino: number[]): Evaluacion => {
   if (!saldo.every(Number.isSafeInteger) || suma(saldo) !== dinero)
     throw new Error(`Los saldos suman ${suma(saldo)} y el dinero disponible es ${dinero}`);
   const equilibrado = valorEquilibrado(p);
+  const aporta = saldo.map((d) => Math.max(0, -d));
+  let cumple = valorTotal.every((v, i) => v <= p.limite[i]) && destino.every((i, n) => p.unidades[n].permitida[i]);
+  for (const clase of p.clases) {
+    // Quien adelanta este dinero lo recupera dentro de su clase: su saldo no cambia
+    let falta = debeClase(p, clase, valor) - suma(clase.map((i) => aporta[i]));
+    for (const i of clase) {
+      const x = Math.max(0, Math.min(falta, p.personas[i].aportacionMaxCent - aporta[i]));
+      aporta[i] += x;
+      falta -= x;
+    }
+    if (falta > 0) {
+      aporta[clase[0]] += falta;
+      cumple = false;
+    }
+  }
   return {
     valor,
     valorTotal,
@@ -277,9 +360,10 @@ export const evaluar = (p: Problema, destino: number[]): Evaluacion => {
     relativas: puntos.map((s, i) => BigInt(s) * p.factorExacto[i]).filter((_, i) => p.factorExacto[i] > 0n).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)),
     aproximadas: puntos.map((s, i) => s * p.factor[i]).filter((_, i) => p.factor[i] > 0).sort((a, b) => a - b),
     sumaPuntos: suma(puntos),
-    aportaciones: suma(saldo.map((d) => Math.max(0, -d))),
+    aporta,
+    aportaciones: suma(aporta),
     desequilibrio: equilibrado ? suma(valorTotal.map((v, i) => Math.abs(v - equilibrado[i]))) : 0,
-    cumple: valorTotal.every((v, i) => v <= p.limite[i]) && destino.every((i, n) => p.unidades[n].permitida[i]),
+    cumple,
   };
 };
 
@@ -301,6 +385,7 @@ export const montarSaldos = (p: Problema, destino: number[], e: Evaluacion): Omi
     parteCent: p.parteTotal[i],
     valorBienesCent: e.valorTotal[i],
     importeCent: e.saldo[i],
+    aportaCent: e.aporta[i],
     porHerencia: p.herencias
       .map((h, k) => ({
         herenciaId: h.id,
@@ -315,7 +400,7 @@ export const montarSaldos = (p: Problema, destino: number[], e: Evaluacion): Omi
       .filter((_, k) => {
         if (k === i || !p.peso[i] || !p.peso[k]) return false;
         const lote = p.unidades.flatMap((u, n) => (destino[n] === k ? [{ u, n }] : []));
-        const podria = lote.every(({ u }) => u.permitida[i]) && suma(lote.map(({ u }) => u.valor)) + suma(p.fijoValor[i]) <= p.limite[i];
+        const podria = lote.every(({ u }) => u.permitida[i]) && cabe(p, i, p.herencias.map((_, h) => suma(lote.map(({ u }) => u.valorPorHerencia[h]))));
         const suyo = p.fijoPuntos[i] + suma(lote.map(({ u }) => u.puntos[i]));
         return podria && BigInt(suyo) * p.peso[i] > BigInt(e.puntos[i]) * p.peso[k];
       })
