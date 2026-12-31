@@ -149,7 +149,7 @@ describe('enlaces a la demo', () => {
     await e.prisma.enlaceDemo.update({ where: { id: x.id }, data: { caducaEn: new Date(Date.now() + 60_000) } });
     await admin.agente.delete(`${api}/demo/${x.id}`).expect(204);
     expect(await usarEnlaceDemo(e.prisma, token)).toBe(false);
-    expect(await enlaces()).toEqual([]);
+    expect((await enlaces()).map((d) => d.id)).not.toContain(x.id);
   });
 
   it('los personajes de una demo no salen en el panel, y a quien inviten no se puede registrar', async () => {

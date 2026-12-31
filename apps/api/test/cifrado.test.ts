@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { CIFRADOS, EN_CLARO } from '../src/cifrado/campos.ts';
 import { Cifrado } from '../src/cifrado/cifrado.ts';
 import type { Modelos } from '../src/cifrado/extension.ts';
-import { conTls } from '../src/comun/correo.ts';
+import { conTls, sinRemitente } from '../src/comun/correo.ts';
 import { config, comprobarConfiguracion } from '../src/config.ts';
 import { Almacen } from '../src/patrimonio/almacen.ts';
 import { arrancar, type Entorno } from './ayuda.ts';
@@ -141,5 +141,9 @@ describe('un servidor publicado no arranca con una configuración insegura', () 
   it('los correos solo salen por una conexión cifrada', () => {
     expect(conTls('smtp://u:p@correo.example:587?ignoreTLS=true')).toBe('smtp://u:p@correo.example:587?requireTLS=true');
     expect(conTls('smtp://localhost:1025')).toBe('smtp://localhost:1025');
+    // Ni la respuesta ni el identificador llevan el remitente configurado
+    const oculto = sinRemitente('https://app.example/');
+    expect(oculto.replyTo).toBe('Coherencia <no-responder@app.example>');
+    expect(oculto.messageId).toMatch(/^<[0-9a-f-]{36}@app\.example>$/);
   });
 });

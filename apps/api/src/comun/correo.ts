@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { waitUntil } from '@vercel/functions';
@@ -48,8 +49,14 @@ export const conTls = (smtp: string) => {
   return u.href;
 };
 
-/** Brevo cambia los enlaces por otros suyos para contar los clics, y los de acceso no deben pasar por nadie. */
-const SIN_SEGUIMIENTO = { 'X-Mailin-Track': 'false', 'X-Mailin-Track-Clicks': 'false', 'X-Mailin-Track-Opens': 'false' };
+/**
+ * Mientras el dominio no esté autenticado, Brevo pone su propio remitente, pero deja el nuestro en la respuesta
+ * y en el identificador si no se indican. Ese remitente es el correo de quien administra, que no se enseña a nadie.
+ */
+export const sinRemitente = (appUrl: string) => {
+  const { hostname } = new URL(appUrl);
+  return { replyTo: `Coherencia <no-responder@${hostname}>`, messageId: `<${randomUUID()}@${hostname}>` };
+};
 
 @Injectable()
 export class CorreoSmtp extends Correo {
@@ -58,6 +65,7 @@ export class CorreoSmtp extends Correo {
     // Los personajes de una demo no tienen buzón
     if (/@[0-9a-f]{8}\.vidal\.example$/.test(m.para)) return;
     this.transporte ??= createTransport({ url: conTls(config.smtpUrl), auth: config.smtpAcceso });
-    await this.transporte.sendMail({ headers: SIN_SEGUIMIENTO, from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
+    const oculto = sinRemitente(config.appUrl);
+    await this.transporte.sendMail({ ...oculto, from: config.correoDe, to: m.para, replyTo: m.responderA ?? oculto.replyTo, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

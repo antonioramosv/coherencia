@@ -917,7 +917,7 @@
   "legal.quienVe": "Quién los ve",
   "legal.quienVe1": "Las personas de tu herencia, según su papel. Tu nombre y tu foto, todas. Tu correo, solo tú y quien coordina. Un mensaje individual, solo quien lo escribe y quien lo recibe.",
   "legal.quienVe2": "Tus preferencias son secretas mientras se eligen. Después solo las lee quien coordina, y nunca si también hereda. Los motivos que decidas compartir los verán los demás.",
-  "legal.quienVe3": "Los proveedores: Vercel aloja la app, Neon guarda la base de datos y los archivos, y Brevo envía los correos. Los datos se guardan en Fráncfort (Alemania). Vercel y Neon son empresas estadounidenses y pueden tratar algunos datos en Estados Unidos.",
+  "legal.quienVe3": "Los proveedores: Vercel aloja la app, Neon guarda la base de datos y los archivos, y Brevo envía los correos y registra si se abren y si se pulsan sus enlaces. Los datos se guardan en Fráncfort (Alemania). Vercel y Neon son empresas estadounidenses y pueden tratar algunos datos en Estados Unidos.",
   "legal.quienVe4": "Al buscar un inmueble, el Catastro recibe su dirección o su referencia, nunca quién la busca.",
   "legal.como": "Cómo los protegemos",
   "legal.como1": "Lo que escribes y los archivos que subes se guardan cifrados. La clave está en otro sitio, así que una copia de la base de datos no permite leerlos.",
