@@ -1,0 +1,140 @@
+import type { DetalleProceso } from '@coherencia/comun';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { type ReactNode, useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
+import { meToca } from './alegaciones/comun.tsx';
+import { consultas, llamar } from './api.ts';
+import { PieLegal } from './cuenta/Legal.tsx';
+import { fecha, t, usarIdioma } from './textos/index.ts';
+
+const TRAZOS = {
+  resumen: 'M4 11.5 12 4l8 7.5M6 10v10h12V10M10 20v-6h4v6',
+  herencias: 'M5 4h11l3 3v13H5zM9 10h6M9 14h6',
+  personas: 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.6 2.4-6 6-6s6 2.4 6 6M16 4.5a3.5 3.5 0 0 1 0 6.5M17.5 14.3c2.2.7 3.5 2.8 3.5 5.7',
+  cuotas: 'M12 3a9 9 0 1 0 9 9h-9zM15 3.5A9 9 0 0 1 20.5 9H15z',
+  inventario: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
+  documentos: 'M3 6h6l2 2.5h10V19H3z',
+  voluntad: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
+  preferencias: 'M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z',
+  alegaciones: 'M4 5h16v11h-9l-4 4v-4H4zM8 9.5h8M8 12.5h5',
+  actividad: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3.5 2',
+  revision: 'M4 12.5 9.5 18 20 6.5',
+};
+export const Icono = ({ de }: { de: keyof typeof TRAZOS }) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6 shrink-0 fill-none stroke-current" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={TRAZOS[de]} /></svg>
+);
+
+/** Cabecera de toda la app. */
+export const Marco = () => {
+  const yo = useQuery(consultas.yo).data;
+  const qc = useQueryClient();
+  const salir = useMutation({ mutationFn: () => llamar('POST', '/acceso/salir'), onSuccess: () => { qc.clear(); location.assign('/entrar'); } });
+  if (yo) usarIdioma(yo.idioma);
+  return (
+    <div className="flex min-h-dvh flex-col">
+      <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-papel focus:p-3">{t('app.saltar')}</a>
+      <header className="bg-verde text-white">
+        <div className="flex flex-wrap items-center gap-x-6 px-5 py-1.5 lg:px-8">
+          <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-7" />{t('app.nombre')}</Link>
+          {yo && <Link to="/" className="hidden min-h-12 items-center text-white underline-offset-4 sm:inline-flex">{t('app.inicio')}</Link>}
+          {yo && <Link to="/cuenta" className="inline-flex min-h-12 items-center text-white underline-offset-4">{yo.nombre ?? t('cuenta.titulo')}</Link>}
+          {yo && <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer underline underline-offset-4">{t('app.salir')}</button>}
+        </div>
+      </header>
+      <Outlet />
+      <PieLegal />
+    </div>
+  );
+};
+
+/** Páginas que no son de un proceso. */
+export const Pagina = () => <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 lg:py-12"><Outlet /></main>;
+
+type Modulo = { a: string; icono: keyof typeof TRAZOS; texto: string; avisos?: number; falta?: boolean };
+/** A qué paso de la preparación lleva cada cosa que falta. */
+export const PASO_DE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes', CONDICIONES_CONTRADICTORIAS: 'voluntad' } as const;
+
+const useModulos = (p: DetalleProceso): Modulo[] => {
+  const alegaciones = useQuery({ ...consultas.alegaciones(p.id), enabled: p.abierto && p.fase !== 'BORRADOR' }).data;
+  const resumen: Modulo = { a: '', icono: 'resumen', texto: t('menu.resumen') };
+  if (!p.abierto) return [resumen];
+  if (p.fase === 'BORRADOR') {
+    const faltan = new Set<string>(p.pendientes.map((x) => PASO_DE[x.codigo]));
+    return [resumen, ...(['herencias', 'personas', 'cuotas', 'bienes', 'voluntad', 'revision'] as const).map((x) => ({
+      a: `preparar/${x}`, icono: x === 'bienes' ? 'inventario' as const : x, texto: t(`paso.${x}`), falta: faltan.has(x),
+    })), { a: 'documentos', icono: 'documentos', texto: t('docs.titulo') }, { a: 'actividad', icono: 'actividad', texto: t('actividad.titulo') }];
+  }
+  const conPreferencias = !['INVENTARIO'].includes(p.fase);
+  return [
+    resumen,
+    { a: 'patrimonio', icono: 'inventario', texto: t('paso.bienes') },
+    { a: 'documentos', icono: 'documentos', texto: t('docs.titulo') },
+    { a: 'voluntad', icono: 'voluntad', texto: t('paso.voluntad') },
+    ...(conPreferencias ? [{ a: p.misPreferencias ? 'preferencias' : 'preferencias/seguimiento', icono: 'preferencias' as const, texto: t('fase.PREFERENCIAS'), falta: p.misPreferencias === 'PENDIENTES' }] : []),
+    ...(conPreferencias && p.misPreferencias ? [{ a: 'preferencias/seguimiento', icono: 'personas' as const, texto: t('pref.quien') }] : []),
+    { a: 'alegaciones', icono: 'alegaciones', texto: t('ale.titulo'), avisos: alegaciones?.filter(meToca).length },
+    { a: 'actividad', icono: 'actividad', texto: t('actividad.titulo') },
+  ];
+};
+
+const Menu = ({ p }: { p: DetalleProceso }) => {
+  const { pathname } = useLocation();
+  const [abierto, setAbierto] = useState(false);
+  useEffect(() => setAbierto(false), [pathname]);
+  const modulos = useModulos(p);
+  return (
+    <div className="border-b border-linea bg-papel lg:w-72 lg:shrink-0 lg:border-r lg:border-b-0">
+      <div className="lg:sticky lg:top-0 lg:max-h-dvh lg:overflow-y-auto">
+      <div className="flex items-center gap-4 px-5 py-2.5 lg:block lg:px-7 lg:pt-7 lg:pb-5">
+        <div className="mr-auto min-w-0">
+          <p className="text-[1.15rem] font-bold wrap-anywhere">{p.nombre}</p>
+          <p className="text-base text-suave">{t(`fase.${p.fase}`)}{p.plazoFase && ` · ${t('fase.hasta', { fecha: fecha(p.plazoFase).replace(/ de \d{4}$/, '') })}`}</p>
+        </div>
+        <button type="button" aria-expanded={abierto} aria-controls="menu" onClick={() => setAbierto(!abierto)} className="min-h-12 cursor-pointer rounded-lg border-2 border-verde px-4 font-semibold lg:hidden">{t(abierto ? 'menu.cerrar' : 'menu.abrir')}</button>
+      </div>
+      <nav id="menu" aria-label={p.nombre} className={`${abierto ? '' : 'hidden'} px-2.5 pb-4 lg:block lg:px-4`}>
+        <ul className="grid gap-0.5">
+          {modulos.map((m) => (
+            <li key={m.a}>
+              <NavLink end={m.a === '' || m.a === 'preferencias'} to={`/procesos/${p.id}${m.a && `/${m.a}`}`} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-lg px-3 py-1.5 no-underline ${isActive || (m.a === 'patrimonio' && pathname.includes('/bienes/')) ? 'bg-verde font-semibold text-white' : 'hover:bg-verde-claro'}`}>
+                <Icono de={m.icono} />
+                {m.texto}
+                {!!m.avisos && <span className="ml-auto min-w-7 rounded-full bg-[#9a5637] px-2 text-center text-base font-bold text-white">{m.avisos}<span className="sr-only"> {t('menu.esperan')}</span></span>}
+                {m.falta && <span className="ml-auto size-2.5 rounded-full bg-barro"><span className="sr-only">{t('menu.falta')}</span></span>}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      </div>
+    </div>
+  );
+};
+
+/** Todo lo de un proceso: menú con sus módulos a la izquierda; en el móvil, plegado arriba. */
+export const MarcoProceso = () => {
+  const { procesoId = '' } = useParams();
+  const p = useQuery(consultas.proceso(procesoId)).data;
+  return (
+    <div className="flex flex-1 flex-col lg:flex-row">
+      {p && <Menu p={p} />}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <main id="contenido" className="w-full max-w-[82rem] flex-1 has-[[data-ancho]]:max-w-none px-5 py-7 lg:px-12 lg:py-10"><Outlet /></main>
+        {p?.abierto && <footer className="max-w-[82rem] px-5 pb-8 text-base text-suave lg:px-12"><p className="border-t border-linea pt-4">{t('app.aviso')}</p></footer>}
+      </div>
+    </div>
+  );
+};
+
+/** Vistas de un mismo módulo. Van en la dirección, para poder volver a ellas. */
+export const Pestanas = ({ etiqueta, actual, vistas }: { etiqueta: string; actual: string; vistas: { id: string; texto: ReactNode }[] }) => (
+  <nav aria-label={etiqueta} className="border-b border-linea">
+    <ul className="-mb-px flex flex-wrap gap-x-7">
+      {vistas.map((v) => (
+        <li key={v.id}>
+          <Link to={v.id ? `?ver=${v.id}` : '?'} replace aria-current={v.id === actual ? 'page' : undefined} className={`inline-flex min-h-12 items-center gap-2 border-b-4 no-underline ${v.id === actual ? 'border-verde font-semibold' : 'border-transparent text-suave hover:border-linea'}`}>{v.texto}</Link>
+        </li>
+      ))}
+    </ul>
+  </nav>
+);

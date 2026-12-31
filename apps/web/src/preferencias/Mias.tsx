@@ -2,7 +2,6 @@ import type { DetalleProceso, MisPreferencias as Datos, Nivel } from '@coherenci
 import { type Categoria, type Nivel as NivelUi, PantallaPreferencias, type Preferencias } from '@coherencia/ui';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import { consultas, ErrorApi, llamar, urlAdjunto } from '../api.ts';
 import { Boton, Cargando, Fallo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
@@ -79,6 +78,7 @@ const Respuesta = ({ p, d, recargar }: { p: DetalleProceso; d: Datos; recargar: 
   const otraVersion = error instanceof ErrorApi && error.codigo === 'CAMBIO_SIMULTANEO';
   return (
     <PantallaPreferencias
+      integrada
       proceso={{ nombre: p.nombre, coordina: coordina?.nombre ?? '', coordinaYHereda: !!coordina?.hereda, hasta: d.abierta ? (p.plazoFase ?? undefined) : undefined }}
       bienes={d.bienes.map((b) => ({ id: b.id, nombre: b.nombre, categoria: b.categoria.toLowerCase() as Categoria, valorCent: b.valorCent, foto: b.fotoId ? { url: urlAdjunto(p.id, b.fotoId), alt: b.nombre } : undefined }))}
       parteCent={d.parteCent}
@@ -91,7 +91,6 @@ const Respuesta = ({ p, d, recargar }: { p: DetalleProceso; d: Datos; recargar: 
       soloLectura={!d.abierta}
       nota={
         <div className="grid gap-3">
-          <p><Link to={`/procesos/${p.id}`} className="inline-flex min-h-12 items-center">{p.nombre}</Link></p>
           {d.enNombreDe && <p className="co-nota">{t('pref.enNombre', { nombre: d.enNombreDe })}</p>}
           {d.recuperadas && !enviado && <p className="co-nota">{t('pref.recuperadas')}</p>}
           {d.abierta && !d.bienes.length && <p>{t('pref.sinBienes')}</p>}
@@ -115,7 +114,7 @@ const Cargada = ({ p }: { p: DetalleProceso }) => {
   // Sin copia guardada: al volver, se parte de lo que hay en el servidor
   const { data, error, refetch } = useQuery({ ...consultas.preferencias(p.id), gcTime: 0, refetchOnWindowFocus: false });
   useEffect(() => { document.title = `${t('fase.PREFERENCIAS')} · ${t('app.nombre')}`; }, []);
-  if (!data) return <main className="mx-auto max-w-5xl px-4 py-7">{error ? <Fallo error={error} /> : <Cargando />}</main>;
+  if (!data) return <>{error ? <Fallo error={error} /> : <Cargando />}</>;
   return <Respuesta key={n} p={p} d={data} recargar={() => void refetch().then(() => setN(n + 1))} />;
 };
-export const MisPreferencias = () => <ConProceso>{(p) => <div id="contenido"><Cargada p={p} /></div>}</ConProceso>;
+export const MisPreferencias = () => <ConProceso>{(p) => <Cargada p={p} />}</ConProceso>;

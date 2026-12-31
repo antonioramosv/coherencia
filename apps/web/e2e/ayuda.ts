@@ -29,17 +29,28 @@ export const enlaceDe = async (para: string, ruta: string) => {
   await expect.poll(buscar).toBeTruthy();
   return buscar()!;
 };
-/** Accesible según axe y sin desplazamiento horizontal. */
+/** Accesible según axe y sin desplazamiento horizontal, también en otros anchos. */
 export const revisar = async (page: Page) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  const vista = page.viewportSize()!;
+  for (const width of [320, 768, vista.width]) {
+    await page.setViewportSize({ ...vista, width });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `se desborda a ${width} px`).toBeLessThanOrEqual(0);
+  }
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${String(++captura).padStart(2, '0')}.png`, fullPage: true });
 };
 let captura = 0;
+/** El menú de una herencia. En el móvil hay que desplegarlo. */
+export const irA = async (page: Page, modulo: string) => {
+  const menu = boton(page, 'Menú');
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: /^Familia/ }).getByRole('link', { name: new RegExp(`^${modulo}`) }).click();
+};
 /** Cada persona entra desde su propia dirección: el límite de enlaces por IP sigue activo en las pruebas. */
 let ip = 0;
 const cabeceras = () => ({ 'X-Forwarded-For': `10.0.0.${++ip}` });
+/** En las pruebas, quien coordina usa el ordenador; los demás, el móvil. */
 export const otraPersona = async (b: Browser) => (await b.newContext({ extraHTTPHeaders: cabeceras(), locale: 'es-ES', viewport: { width: 375, height: 812 } })).newPage();
 export const boton = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
 export const entrar = async (page: Page, correo: string) => {

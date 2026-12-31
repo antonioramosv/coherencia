@@ -29,15 +29,15 @@ export const Buscador = ({ procesoId, alElegir, aMano }: { procesoId: string; al
   const r = buscar.data?.resultado;
 
   return (
-    <div className="grid gap-6">
-      <p>{t('bus.intro')}</p>
+    <div className="grid items-start gap-x-12 gap-y-6 lg:grid-cols-2">
+      <div className="grid gap-6">
       <Opciones titulo={t('bus.como')} nombre="modo" valor={modo} cambiar={(m) => { setModo(m); buscar.reset(); }}
         opciones={(['direccion', 'referencia', 'mapa'] as const).map((valor) => ({ valor, texto: t(`bus.${valor}`) }))} />
       {modo === 'direccion' && (
         <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); porDireccion(via ? { via } : {}); }}>
           <Selector etiqueta={t('bus.provincia')} vacio={t('bus.elegirProvincia')} valor={d.provincia} cambiar={(provincia) => { setVia(null); setD({ ...d, provincia }); }} opciones={PROVINCIAS.map((p) => ({ id: p, nombre: p }))} />
           <Campo etiqueta={t('bus.municipio')} required maxLength={80} autoComplete="off" value={d.municipio} onChange={poner('municipio')} />
-          <Campo etiqueta={t('bus.via')} ayuda={t('bus.viaAyuda')} required maxLength={120} autoComplete="off" value={d.via} onChange={poner('via')} />
+          <Campo etiqueta={t('bus.via')} required maxLength={120} autoComplete="off" value={d.via} onChange={poner('via')} />
           <div className="grid grid-cols-3 gap-3">
             <Campo etiqueta={t('bus.numero')} required inputMode="numeric" pattern="\d{1,4}" maxLength={4} autoComplete="off" value={d.numero} onChange={poner('numero')} />
             <Campo etiqueta={t('bus.planta')} maxLength={10} autoComplete="off" value={d.planta} onChange={poner('planta')} />
@@ -58,6 +58,12 @@ export const Buscador = ({ procesoId, alElegir, aMano }: { procesoId: string; al
           <Suspense fallback={<Cargando />}><Mapa etiqueta={t('bus.mapa')} alTocar={(p) => !buscar.isPending && buscar.mutate({ ruta: 'punto', cuerpo: p })} /></Suspense>
         </div>
       )}
+      <div>
+        <p className="text-suave">{t('bus.manoAyuda')}</p>
+        <Boton estilo="discreto" onClick={aMano}>{t('bus.mano')}</Boton>
+      </div>
+      </div>
+      <div className="grid gap-4">
       <div role="status">{buscar.isPending && <p>{t('cata.buscando')}</p>}</div>
       <Fallo error={buscar.error instanceof ErrorApi ? buscar.error : null} />
 
@@ -104,9 +110,6 @@ export const Buscador = ({ procesoId, alElegir, aMano }: { procesoId: string; al
           </ul>
         </section>
       )}
-      <div>
-        <p className="text-suave">{t('bus.manoAyuda')}</p>
-        <Boton estilo="discreto" onClick={aMano}>{t('bus.mano')}</Boton>
       </div>
     </div>
   );

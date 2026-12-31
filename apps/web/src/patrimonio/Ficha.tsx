@@ -1,10 +1,10 @@
-import type { Bien, Comentario, DetalleProceso } from '@coherencia/comun';
+import { type Bien, type Comentario, type DetalleProceso, euros } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { SobreEsto } from '../alegaciones/comun.tsx';
 import { consultas, llamar, urlAdjunto, useCambio } from '../api.ts';
-import { AreaTexto, Boton, Cargando, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
+import { AreaTexto, Boton, Cargando, Encabezado, Fallo, Tarjeta } from '../componentes.tsx';
 import { NoExiste } from '../paginas/noExiste.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { fecha, t } from '../textos/index.ts';
@@ -49,7 +49,7 @@ const Fotos = ({ p, b, puede }: P) => {
         {fotos.map((x, i) => (
           <li key={x.id}>
             <img src={urlAdjunto(p.id, x.id)} alt={t('bien.fotoDe', { n: i + 1, nombre: b.nombre })} loading="lazy" className="aspect-4/3 w-full rounded-xl bg-linea object-cover" />
-            {puede && <Boton estilo="discreto" disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/adjuntos/${x.id}` })}>{t('bien.quitarArchivo', { nombre: x.nombre })}</Boton>}
+            {puede && <Boton estilo="discreto" disabled={cambio.isPending} aria-label={t('bien.quitarArchivo', { nombre: x.nombre })} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/adjuntos/${x.id}` })}>{t('app.quitar')}</Boton>}
           </li>
         ))}
       </ul>
@@ -73,7 +73,7 @@ const Catastro = ({ p, b, puede }: P) => {
       {c && (
         <>
           <dl className="grid gap-1">{filas.map(([k, v]) => v && <div key={k} className="flex flex-wrap gap-x-2"><dt className="text-suave">{t(k)}:</dt><dd className="font-semibold">{v}</dd></div>)}</dl>
-          <p className="text-base text-suave">{t('cata.fuente', { fecha: fecha(c.consultadoEn) })} {t('cata.noDa')}</p>
+          <p className="text-base text-suave">{t('cata.fuente', { fecha: fecha(c.consultadoEn) })}</p>
           {c.enlace && <p><a href={c.enlace} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center">{t('cata.sede')}</a></p>}
         </>
       )}
@@ -139,20 +139,24 @@ const Contenido = ({ p, bienId }: { p: DetalleProceso; bienId: string }) => {
   if (!b) return <NoExiste />;
   const comun = { p, b, puede: editable(p) };
   return (
-    <div className="mx-auto grid max-w-2xl gap-6">
-      <p><Link to={`/procesos/${p.id}/patrimonio`}>{t('bien.volver')}</Link></p>
-      <Titulo>{b.nombre}</Titulo>
-      {state?.avisos?.map((a) => <p key={a} role="alert" className="rounded-xl bg-verde-claro p-3 font-semibold">{a}</p>)}
-      {b.categoria === 'INMUEBLE' && b.refCatastral && <Catastro {...comun} />}
-      <Tarjeta><Datos {...comun} /></Tarjeta>
-      <Fotos {...comun} />
-      <Tarjeta className="grid gap-4">
-        <h2>{t('bien.documentos')}</h2>
-        <ListaDocumentos procesoId={p.id} documentos={b.adjuntos.filter((x) => x.tipo === 'DOCUMENTO')} puede={comun.puede} />
-        {comun.puede && <Subir procesoId={p.id} lugar={`bienes/${b.id}/adjuntos`} tipo="DOCUMENTO" />}
-      </Tarjeta>
-      <Tarjeta><SobreEsto p={p} bienId={b.id} /></Tarjeta>
-      <Comentarios {...comun} comentarios={data.comentarios.filter((c) => c.bienId === b.id)} />
+    <div className="grid gap-6">
+      <p><Link to={p.fase === 'BORRADOR' ? `/procesos/${p.id}/preparar/bienes` : `/procesos/${p.id}/patrimonio`}>{t('bien.volver')}</Link></p>
+      <Encabezado titulo={b.nombre}>{b.netoCent !== null && <strong className="text-[2rem] leading-tight tracking-tight">{euros(b.netoCent)}</strong>}</Encabezado>
+      {state?.avisos?.map((a) => <p key={a} role="alert" className="rounded-lg border-l-4 border-verde bg-verde-claro px-4 py-3 font-semibold">{a}</p>)}
+      <div className="grid items-start gap-5 lg:grid-cols-[1.25fr_1fr]">
+        <Tarjeta><Datos {...comun} /></Tarjeta>
+        <div className="grid gap-5">
+          <Fotos {...comun} />
+          {b.categoria === 'INMUEBLE' && b.refCatastral && <Catastro {...comun} />}
+          <Tarjeta className="grid gap-4">
+            <h2>{t('bien.documentos')}</h2>
+            <ListaDocumentos procesoId={p.id} documentos={b.adjuntos.filter((x) => x.tipo === 'DOCUMENTO')} puede={comun.puede} />
+            {comun.puede && <Subir procesoId={p.id} lugar={`bienes/${b.id}/adjuntos`} tipo="DOCUMENTO" />}
+          </Tarjeta>
+          {p.fase !== 'BORRADOR' && <Tarjeta><SobreEsto p={p} bienId={b.id} /></Tarjeta>}
+          {p.fase !== 'BORRADOR' && <Comentarios {...comun} comentarios={data.comentarios.filter((c) => c.bienId === b.id)} />}
+        </div>
+      </div>
       {comun.puede && <Eliminar {...comun} />}
     </div>
   );

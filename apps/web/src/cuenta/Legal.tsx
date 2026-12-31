@@ -39,7 +39,7 @@ export const Condiciones = () => (
 );
 
 export const PieLegal = () => (
-  <footer className="mx-auto flex max-w-5xl gap-6 px-4 pb-6 text-base">
+  <footer className="flex flex-wrap gap-x-6 border-t border-linea px-5 py-1 text-base lg:px-8">
     <Link to="/privacidad" className="inline-flex min-h-12 items-center text-suave">{t('legal.privacidad')}</Link>
     <Link to="/condiciones" className="inline-flex min-h-12 items-center text-suave">{t('legal.condiciones')}</Link>
   </footer>

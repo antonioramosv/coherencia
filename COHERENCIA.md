@@ -390,7 +390,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 16. Aceptar o alegar, con resumen y confirmación.
 
 **Diseño**
-- Pensado primero para móvil. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
+- El acceso principal es el ordenador, con menú lateral y módulos separados. El móvil tiene que funcionar igual de bien. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
 - Aspecto serio y cálido: fondo blanco, berenjena como color principal, letra Figtree, un anillo para explicar el reparto y fotos grandes de los bienes. Nada de iconografía fúnebre ni estética bancaria.
 - El rojo se reserva para errores, nunca para "aportas dinero".
 - Español al inicio, con textos en archivos de traducción para añadir gallego.

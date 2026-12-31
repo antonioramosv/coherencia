@@ -89,6 +89,10 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). Al conectarla, debe explicar AL-1. |
 | UI-10 | 2026-12-31 | «Aceptaría compartirlo» solo aparece en lo que se quiere, sin marcar, y se desmarca al dejar de quererlo. Lo que supone está junto a la casilla. | Compartir es voluntario (MC-1). El motor no admite compartir algo que no se quiere. |
 | UI-11 | 2026-12-31 | Un bien compartido se muestra con su fracción, el valor del bien entero y las demás personas. | La fracción evita redondeos, y el valor entero no se confunde con lo que descuenta de su parte. |
+| UI-12 | 2026-12-31 | Cada texto se dice una vez y donde hace falta. Las pautas están en `docs/textos.md`. | Antonio encontró muchos textos redundantes. |
+| UI-13 | 2026-12-31 | El ordenador es el acceso principal: menú lateral con un módulo por apartado, y vistas en pestañas dentro del inventario. En el móvil el menú se despliega. | Lo pidió Antonio. Cambia el «móvil primero» de la especificación. |
+| UI-14 | 2026-12-31 | Las fases se llaman igual en toda la app: Inventario, Preferencias y Propuesta. | «Esto es lo que hay», «Qué te gustaría» y «Un primer reparto» daban dos nombres a lo mismo. |
+| UI-15 | 2026-12-31 | Los avisos de dinero, privacidad y efecto legal se conservan, más cortos. El aviso de que Coherencia no asesora va al pie de cada herencia. | Son los únicos textos que no se pueden deducir de la pantalla. |
 
 ## Alegaciones y acuerdos
 

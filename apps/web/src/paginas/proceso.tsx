@@ -1,11 +1,12 @@
-import { type DetalleProceso, escribirFraccion } from '@coherencia/comun';
+import { type DetalleProceso, escribirFraccion, euros, type Inventario } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { useParams } from 'react-router';
 import { Resumen } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi } from '../api.ts';
-import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
-import { fecha, momento, t } from '../textos/index.ts';
+import { Cargando, Enlace, Fallo, LineaDeFases, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
+import { PASO_DE } from '../marco.tsx';
+import { type Clave, fecha, momento, t } from '../textos/index.ts';
 import { SinAcceso } from '../cuenta/SinAcceso.tsx';
 import { NoExiste } from './noExiste.tsx';
 
@@ -19,76 +20,87 @@ export const ConProceso = ({ children }: { children: (p: DetalleProceso) => Reac
 };
 
 /** Una sola acción principal: lo que le toca a quien mira en esta fase. */
-const QueToca = ({ p }: { p: DetalleProceso }) => {
+const QueToca = ({ p, inv }: { p: DetalleProceso; inv?: Inventario }) => {
   const coordina = p.miRol === 'COORDINADOR';
-  const ver = (estilo?: 'secundario') => <Enlace a="patrimonio" estilo={estilo}>{t(coordina && p.fase === 'INVENTARIO' ? 'proceso.gestionar' : 'proceso.verInventario')}</Enlace>;
-  if (p.fase !== 'PREFERENCIAS' && p.fase !== 'PROPUESTA') return <p>{ver()}</p>;
-  const seguir = (estilo?: 'secundario') => <Enlace a="preferencias/seguimiento" estilo={estilo}>{t(coordina ? 'pref.gestionar' : 'pref.verQuien')}</Enlace>;
+  const paso = p.pendientes[0] ? PASO_DE[p.pendientes[0].codigo] : 'revision';
+  const [texto, enlace, a]: [Clave, Clave?, string?] =
+    p.fase === 'BORRADOR' ? ['proceso.prepara', 'lista.tocaPreparar', `preparar/${paso}`]
+    : p.fase === 'INVENTARIO' ? (coordina ? ['proceso.tocaCerrar', 'proceso.gestionar', 'patrimonio'] : inv?.debeConfirmar && !inv.confirmado ? ['proceso.tocaRevisar', 'proceso.verInventario', 'patrimonio'] : [inv?.confirmado ? 'proceso.revisado' : 'proceso.mirar', 'proceso.verInventario', 'patrimonio'])
+    : p.fase !== 'PREFERENCIAS' ? (coordina ? ['pref.propuestaPronto', 'pref.verQuien', 'preferencias/seguimiento'] : ['pref.propuestaPronto'])
+    : p.misPreferencias === 'PENDIENTES' ? ['pref.teToca', 'pref.elegir', 'preferencias']
+    : p.misPreferencias === 'ENVIADAS' && !coordina ? ['pref.yaEnviaste', 'pref.verMias', 'preferencias']
+    : ['pref.enCurso', 'pref.verQuien', 'preferencias/seguimiento'];
   return (
-    <div className="grid gap-3">
-      <p>{p.fase === 'PROPUESTA' ? t('pref.propuestaPronto') : t(p.misPreferencias === 'PENDIENTES' ? 'pref.teToca' : p.misPreferencias === 'ENVIADAS' ? 'pref.yaEnviaste' : 'pref.enCurso')}</p>
-      <div className="flex flex-wrap gap-3">
-        {p.misPreferencias && <Enlace a="preferencias" estilo={p.misPreferencias === 'ENVIADAS' ? 'secundario' : 'principal'}>{t(p.misPreferencias === 'ENVIADAS' ? 'pref.verMias' : 'pref.elegir')}</Enlace>}
-        {seguir(p.misPreferencias === 'PENDIENTES' ? 'secundario' : undefined)}
-        {ver('secundario')}
+    <section className="grid content-between gap-6 rounded-2xl bg-verde p-6 text-white lg:p-8">
+      <h2 className="text-[1.6rem] text-balance lg:text-[1.9rem]">{t(texto)}</h2>
+      {enlace && <p><Enlace a={a!} estilo="claro">{t(enlace)}</Enlace></p>}
+    </section>
+  );
+};
+
+const Cifra = ({ nombre, valor, nota }: { nombre: string; valor: string; nota?: string }) => (
+  <Tarjeta className="grid content-center gap-1">
+    <p className="text-suave">{nombre}</p>
+    <p className="text-[1.9rem] leading-tight font-bold tracking-tight">{valor}</p>
+    {nota && <p className="text-base text-suave">{nota}</p>}
+  </Tarjeta>
+);
+
+const Personas = ({ p }: { p: DetalleProceso }) => (
+  <Tarjeta>
+    <h2>{t('proceso.personas')}</h2>
+    <ul className="mt-2 divide-y divide-linea">
+      {p.participantes.map((x) => (
+        <li key={x.id} className="grid gap-x-6 py-3 sm:grid-cols-[1fr_auto] sm:items-center">
+          <span>
+            <strong>{x.nombre}</strong>{x.soyYo && ` (${t('rol.tu')})`}
+            <span className="block text-base text-suave">{[papelDe(p, x), x.estadoInvitacion !== 'ACEPTADA' && t(`invitado.${x.estadoInvitacion}`)].filter(Boolean).join(' · ')}</span>
+          </span>
+          <span className="sm:text-right">
+            {p.herencias.map((h) => ({ h, c: h.cuotas.find((y) => y.participanteId === x.id) })).filter((y) => y.c).map(({ h, c }) => (
+              <span key={h.id} className="block font-semibold">{escribirFraccion(c!)}{p.herencias.length > 1 && <span className="font-normal text-suave"> · {h.nombre}</span>}</span>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+  </Tarjeta>
+);
+
+export const Proceso = () => <ConProceso>{(p) => <Portada p={p} />}</ConProceso>;
+const Portada = ({ p }: { p: DetalleProceso }) => {
+  const inv = useQuery({ ...consultas.inventario(p.id), enabled: p.abierto }).data;
+  if (!p.abierto) return <div className="grid max-w-2xl gap-6"><Titulo>{p.nombre}</Titulo><Tarjeta><h2>{t('proceso.preparando')}</h2><p className="mt-2">{t('proceso.preparandoAyuda')}</p></Tarjeta></div>;
+  return (
+    <div className="grid gap-8">
+      <Titulo>{t('menu.resumen')}</Titulo>
+      <LineaDeFases fase={p.fase} />
+      <SinAcceso p={p} />
+      <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
+        <QueToca p={p} inv={inv} />
+        {inv && (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+            <Cifra nombre={t('proceso.paraRepartir')} valor={euros(inv.totalCent)} nota={[inv.bienes.length === 1 ? t('proceso.bienes1') : t('proceso.bienesN', { n: inv.bienes.length }), inv.sinValor > 0 && t('pat.sinValor', { n: inv.sinValor })].filter(Boolean).join(' · ')} />
+            {inv.parteCent != null && <Cifra nombre={t('proceso.tuParte')} valor={euros(inv.parteCent)} />}
+          </div>
+        )}
+      </div>
+      <div className="grid items-start gap-5 lg:grid-cols-[1.7fr_1fr]">
+        <Personas p={p} />
+        <div className="grid gap-5">
+          <Resumen p={p} />
+          {p.herencias.map((h) => (
+            <Tarjeta key={h.id}>
+              <h3>{h.nombre}</h3>
+              <p className="text-suave">{[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento)].filter(Boolean).join(' · ')}</p>
+              <p className="text-suave">{t(`territorio.${h.territorio}`)}</p>
+            </Tarjeta>
+          ))}
+        </div>
       </div>
     </div>
   );
 };
-
-export const Proceso = () => (
-  <ConProceso>
-    {(p) => {
-      const coordinaYHereda = p.participantes.find((x) => x.rol === 'COORDINADOR' && x.hereda);
-      return (
-        <div className="grid gap-7">
-          <Titulo>{p.nombre}</Titulo>
-          <LineaDeFases fase={p.fase} />
-          {!p.abierto ? (
-            <Tarjeta><h2>{t('proceso.preparando')}</h2><p className="mt-2">{t('proceso.preparandoAyuda')}</p></Tarjeta>
-          ) : (
-            <>
-              {p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? (
-                <div className="flex flex-wrap gap-3"><Enlace a="preparar/personas">{t('proceso.seguir')}</Enlace><Enlace a="patrimonio" estilo="secundario">{t('proceso.verInventario')}</Enlace></div>
-              ) : (
-                <QueToca p={p} />
-              )}
-              <SinAcceso p={p} />
-              <Resumen p={p} />
-              <div className="grid items-start gap-5 md:grid-cols-2">
-                <Tarjeta>
-                  <h2>{t('proceso.personas')}</h2>
-                  {coordinaYHereda && <p className="mt-2 rounded-xl bg-verde-claro p-3">{t('rol.coordinaYHereda', { nombre: coordinaYHereda.nombre })}</p>}
-                  <ul className="mt-2 divide-y divide-linea">
-                    {p.participantes.map((x) => (
-                      <li key={x.id} className="py-3">
-                        <strong>{x.nombre}</strong>{x.soyYo && ` (${t('rol.tu')})`}
-                        <span className="block text-suave">{papelDe(p, x)} · {t(`invitado.${x.estadoInvitacion}`)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Tarjeta>
-                <div className="grid gap-5">
-                  <h2 className="sr-only">{t('proceso.herencias')}</h2>
-                  {p.herencias.map((h) => (
-                    <Tarjeta key={h.id}>
-                      <h3>{h.nombre}</h3>
-                      <p className="text-suave">{[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), t(`territorio.${h.territorio}`)].filter(Boolean).join(' · ')}</p>
-                      <ul className="mt-2">{h.cuotas.map((c) => <li key={c.participanteId}>{t('proceso.cuota', { nombre: nombreDe(p, c.participanteId), cuota: escribirFraccion(c) })}</li>)}</ul>
-                    </Tarjeta>
-                  ))}
-                </div>
-              </div>
-              <p><Link to="voluntad" className="inline-flex min-h-12 items-center">{t('vol.titulo')}</Link></p>
-              <p><Link to="actividad">{t('proceso.verActividad')}</Link></p>
-              <p className="max-w-prose text-base text-suave">{t('app.aviso')}</p>
-            </>
-          )}
-        </div>
-      );
-    }}
-  </ConProceso>
-);
 
 const Registro = ({ id }: { id: string }) => {
   const { data, error } = useQuery(consultas.actividad(id));
@@ -107,8 +119,7 @@ const Registro = ({ id }: { id: string }) => {
 export const Actividad = () => (
   <ConProceso>
     {(p) => (
-      <div className="mx-auto grid max-w-2xl gap-5">
-        <p><Link to={`/procesos/${p.id}`}>{p.nombre}</Link></p>
+      <div className="grid max-w-3xl gap-5">
         <Titulo>{t('actividad.titulo')}</Titulo>
         <Registro id={p.id} />
       </div>
