@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { type CambiarCuotas, type CambiarHerencia, type CambiarNecesarias, type CrearHerencia, type CrearProceso, type DetalleProceso, type Evento, pideQuienDecide, problemaDeRegla, type ProcesoEnLista, type ResumenProceso } from '@coherencia/comun';
+import { cent } from '../cifrado/valores.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import { comprobarTope } from '../comun/topes.ts';
 import type { Acceso } from '../comun/permisos.ts';
@@ -50,9 +51,11 @@ export class ProcesosService {
     const foto = { tipo: 'FOTO' as const, ...(coordina ? {} : { paraTodos: true }) };
     const bienes = await this.prisma.bien.findMany({
       where: { procesoId: proceso.id, herencias: { some: { herenciaId: { in: [...ve] } } }, adjuntos: { some: foto } },
-      select: { adjuntos: { where: foto, orderBy: { creadoEn: 'asc' }, take: 1, select: { id: true } } }, orderBy: [{ valorCent: { sort: 'desc', nulls: 'last' } }, { creadoEn: 'asc' }], take: 4,
+      select: { valorCent: true, adjuntos: { where: foto, orderBy: { creadoEn: 'asc' }, take: 1, select: { id: true } } }, orderBy: { creadoEn: 'asc' },
     });
-    return bienes.map((b) => b.adjuntos[0].id);
+    // El valor está cifrado: la base de datos no puede ordenar por él
+    const valor = (b: { valorCent: string | null }) => cent(b.valorCent) ?? -1;
+    return bienes.sort((a, b) => valor(b) - valor(a)).slice(0, 4).map((b) => b.adjuntos[0].id);
   }
 
   private async toca(p: Proceso, yo: Participante): Promise<Toca> {

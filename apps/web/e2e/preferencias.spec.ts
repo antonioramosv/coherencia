@@ -179,6 +179,8 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
     await page.getByLabel('No', { exact: true }).check();
     await revisar(page);
     await boton(page, 'Guardar').click();
+    // Mientras se guarda, el formulario sigue abierto
+    await expect(boton(page, 'Guardar')).toHaveCount(0);
     await expect(boton(page, 'Añadir a otro representante')).toHaveCount(0);
     await boton(page, /Herencia de Juan/).click();
     await page.getByLabel(/Normativa aplicable/).selectOption('Galicia');
