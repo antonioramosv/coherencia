@@ -24,6 +24,7 @@ export const MenuPersona = ({ yo }: { yo: Yo }) => {
         <ul>
           <li><Link to="/" className={fila}>{t('app.inicio')}</Link></li>
           <li><Link to="/cuenta" className={fila}>{t('cuenta.titulo')}</Link></li>
+          {yo.administra && <li><Link to="/admin" className={fila}>{t('admin.titulo')}</Link></li>}
           <li className="mt-2 border-t border-linea pt-2"><button type="button" onClick={() => salir.mutate()} className={fila}>{t('app.salir')}</button></li>
         </ul>
       </div>

@@ -10,6 +10,8 @@ export interface Mensaje {
   texto: string;
   /** Qué dice el botón. */
   boton?: string;
+  /** A quién llega la respuesta. */
+  responderA?: string;
 }
 
 /** Los correos solo avisan y enlazan: nunca llevan importes, bienes, nombres de fallecidos ni preferencias. */
@@ -44,6 +46,6 @@ export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
   protected async entregar(m: Mensaje) {
     this.transporte ??= createTransport(conTls(config.smtpUrl));
-    await this.transporte.sendMail({ from: config.correoDe, to: m.para, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
+    await this.transporte.sendMail({ from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

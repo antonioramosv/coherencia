@@ -20,9 +20,10 @@ const Mosaico = ({ p }: { p: ProcesoEnLista }) => (
 
 export const Lista = () => {
   const { data, error } = useQuery(consultas.procesos);
+  const crea = useQuery(consultas.yo).data?.creaHerencias;
   return (
     <div className="grid gap-8">
-      <Encabezado titulo={t('lista.titulo')}>{!!data?.length && <Enlace a="/nueva" estilo="secundario">{t('lista.nueva')}</Enlace>}</Encabezado>
+      <Encabezado titulo={t('lista.titulo')}>{crea && !!data?.length && <Enlace a="/nueva" estilo="secundario">{t('lista.nueva')}</Enlace>}</Encabezado>
       {error && <Fallo error={error} />}
       {!data ? !error && <Cargando /> : data.length === 0 ? <p className="max-w-prose">{t('lista.vacia')}</p> : (
         <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -43,7 +44,7 @@ export const Lista = () => {
           ))}
         </ul>
       )}
-      {data?.length === 0 && <p><Enlace a="/nueva">{t('lista.nueva')}</Enlace></p>}
+      {crea && data?.length === 0 && <p><Enlace a="/nueva">{t('lista.nueva')}</Enlace></p>}
     </div>
   );
 };

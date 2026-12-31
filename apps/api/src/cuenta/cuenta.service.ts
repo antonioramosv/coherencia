@@ -4,7 +4,7 @@ import { Correo } from '../comun/correo.ts';
 import { conflicto } from '../comun/errores.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import { dentroDe, huella, nuevoSecreto } from '../comun/secretos.ts';
-import { config } from '../config.ts';
+import { administra, config } from '../config.ts';
 import type { Participante, Proceso, Usuario } from '../generado/client.ts';
 import { cerradas } from '../preferencias/reglas.ts';
 import { registrar } from '../procesos/eventos.ts';
@@ -58,13 +58,15 @@ export class CuentaService {
 
   // --- Correo
 
-  private async limitar(u: Usuario) {
+  /** Lo que se confirma desde el correo comparte la cuenta. */
+  async limitar(u: Usuario) {
     if ((await this.prisma.confirmacion.count({ where: { usuarioId: u.id, creadoEn: { gt: dentroDe(-MINUTOS) } } })) >= MAX_CORREOS)
       throw new HttpException('Has pedido varios correos seguidos. Prueba dentro de media hora.', 429);
   }
 
   async pedirCambioDeCorreo(u: Usuario, email: string) {
     if (email === u.email) throw conflicto('MISMO_CORREO', 'Ese ya es tu correo.');
+    if (administra(u.email)) throw conflicto('ADMINISTRAS', 'Es un correo de administración: antes hay que cambiarlo en la configuración del servidor.');
     await this.limitar(u);
     const [secreto, anular] = [nuevoSecreto(), nuevoSecreto()];
     const ocupado = await this.prisma.usuario.count({ where: { email } });
@@ -93,6 +95,7 @@ export class CuentaService {
     await tx.usuario.update({ where: { id: usuarioId }, data: { email } });
     await tx.participante.updateMany({ where: { usuarioId }, data: { email, version: { increment: 1 } } });
     await tx.enlaceAcceso.deleteMany({ where: { email: antes.email } });
+    await tx.correoAutorizado.deleteMany({ where: { email } });
   }
 
   async confirmarCorreo(u: Usuario, secreto: string) {
@@ -124,7 +127,7 @@ export class CuentaService {
   }
 
   /** Marcar y comprobar a la vez impide usar dos veces el mismo enlace. */
-  private async usar(tx: Tx, secreto: string, tipo: 'CORREO' | 'ELIMINAR') {
+  async usar(tx: Tx, secreto: string, tipo: 'CORREO' | 'ELIMINAR' | 'ADMINISTRAR') {
     const hash = huella(secreto);
     const { count } = await tx.confirmacion.updateMany({ where: { hash, tipo, usadaEn: null, caducaEn: { gt: new Date() } }, data: { usadaEn: new Date() } });
     if (!count) throw new GoneException(NO_SIRVE);
@@ -181,8 +184,13 @@ export class CuentaService {
   }
 
   async eliminar(secreto: string) {
-    const { claves, avisar } = await this.prisma.$transaction(async (tx) => {
-      const { usuarioId } = await this.usar(tx, secreto, 'ELIMINAR');
+    await this.borrarCuenta(async (tx) => (await this.usar(tx, secreto, 'ELIMINAR')).usuarioId);
+  }
+
+  /** Único lugar que elimina una cuenta. `cual` comprueba que se puede y dice de quién es, en la misma transacción. */
+  async borrarCuenta(cual: (tx: Tx) => Promise<string>) {
+    const { claves, avisar, email } = await this.prisma.$transaction(async (tx) => {
+      const usuarioId = await cual(tx);
       // Nadie entra, cambia de fase ni recibe la coordinación mientras tanto
       await tx.$queryRaw`SELECT p.id FROM proceso p JOIN participante x ON x.proceso_id = p.id WHERE x.usuario_id = ${usuarioId}::uuid ORDER BY p.id FOR UPDATE OF p, x`;
       const claves: string[] = [];
@@ -197,11 +205,12 @@ export class CuentaService {
       const { email, fotoClave } = await tx.usuario.delete({ where: { id: usuarioId } });
       if (fotoClave) claves.push(fotoClave);
       await tx.enlaceAcceso.deleteMany({ where: { email } });
-      return { claves, avisar };
+      return { claves, avisar, email };
     });
     await this.borrado.quitarArchivos(claves);
     for (const para of new Set(avisar))
       this.correo.enviar({ para, asunto: 'Una persona ha eliminado su cuenta', texto: `Hola:\n\nUna persona de una herencia que coordinas ha eliminado su cuenta. Conserva su parte, y puedes volver a invitarla.\n\n${config.appUrl}\n` });
+    return { email };
   }
 
   /** Sigue heredando y su historia se conserva. Desaparecen el acceso, el correo y lo que ya no hace falta. */

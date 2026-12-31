@@ -11,7 +11,8 @@ import { ListaAlegaciones } from './alegaciones/Lista.tsx';
 import { NuevaAlegacion } from './alegaciones/Nueva.tsx';
 import { PaginaMensajes } from './mensajes/Mensajes.tsx';
 import { Marco, MarcoProceso, Pagina } from './marco.tsx';
-import { Confirmar, Entrar, Invitacion } from './paginas/acceso.tsx';
+import { AbrirAdministracion, Administracion } from './administracion/Administracion.tsx';
+import { Confirmar, Entrar, Invitacion, Registro } from './paginas/acceso.tsx';
 import { Lista, Nueva } from './paginas/lista.tsx';
 import { NoExiste } from './paginas/noExiste.tsx';
 import { Preparar } from './paginas/preparar.tsx';
@@ -70,6 +71,7 @@ createRoot(document.getElementById('raiz')!).render(
             </Route>
             <Route element={<Pagina />}>
               <Route path="entrar" element={<Entrar />} />
+              <Route path="registro" element={<Registro />} />
               <Route path="entrar/confirmar" element={<Confirmar />} />
               <Route path="invitacion" element={<Invitacion />} />
               <Route path="privacidad" element={<Privacidad />} />
@@ -77,7 +79,9 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="cuenta/correo" element={<ConfirmarCorreo />} />
               <Route path="cuenta/deshacer" element={<DeshacerCorreo />} />
               <Route path="cuenta/eliminar" element={<EliminarCuenta />} />
+              <Route path="admin/confirmar" element={<AbrirAdministracion />} />
               <Route element={<ConSesion />}>
+                <Route path="admin" element={<Administracion />} />
                 <Route index element={<Lista />} />
                 <Route path="nueva" element={<Nueva />} />
                 <Route path="cuenta" element={<Cuenta />} />

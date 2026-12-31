@@ -17,6 +17,10 @@ Revisado el 31 de diciembre de 2026 con fuentes públicas. No sustituye a un pro
 4. **`PROXIES=1`** detrás de Vercel. Con 0, todas las visitas parecen la misma y comparten límite; con más de los que hay, cualquiera podría saltárselo.
 5. **Verificación en dos pasos** en GitHub, Vercel, Neon, Brevo y el correo de quien administra. Quien entre en Vercel puede leer la clave.
 6. **Web y API en el mismo dominio**, con `/api` redirigido a la API.
+7. **`ADMINISTRADORES`**, con el correo de quien administra (varios, separados por comas), y **`CONTACTO`**, con el mismo valor que `VITE_CONTACTO`. Van en el alojamiento, no en el repositorio. Sin `ADMINISTRADORES` nadie puede autorizar correos. Quien entre en ese buzón puede administrar: necesita verificación en dos pasos.
+8. **`REGISTRO`** se deja vacío mientras sea solo por invitación. Con `abierto` puede registrarse cualquiera.
+
+Para empezar: entrar con el correo de `ADMINISTRADORES`, abrir «Administración» en el menú personal y autorizar los primeros correos.
 
 Para cambiar la clave maestra: la nueva en `CLAVE_MAESTRA`, la antigua en `CLAVE_MAESTRA_ANTERIOR`, arrancar una vez y quitar la antigua. Si se sospecha que alguien tiene la clave y también una copia de los datos, cambiarla no protege esa copia.
 
@@ -26,7 +30,7 @@ Para cambiar la clave maestra: la nueva en `CLAVE_MAESTRA`, la antigua en `CLAVE
 
 - Indicar el responsable y un correo de contacto: `VITE_RESPONSABLE` y `VITE_CONTACTO` (art. 13 del RGPD).
 - Que la demo sin registro no permita subir datos reales, y que se vacíe sola.
-- Decidir si se admiten registros. Si se admiten, ya hay datos reales y aplica todo lo siguiente.
+- El registro es solo por invitación. Quien se registre puede introducir datos reales, y entonces aplica todo lo siguiente.
 
 ## Para que la use una familia de verdad
 

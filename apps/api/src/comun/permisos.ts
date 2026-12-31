@@ -30,6 +30,7 @@ export interface Acceso {
 export interface Peticion extends Request {
   usuario?: Usuario;
   sesionId?: string;
+  adminHasta?: Date | null;
   acceso?: Acceso;
 }
 
@@ -57,9 +58,10 @@ export class SesionGuard implements CanActivate {
     const cookie: unknown = req.cookies?.[nombreCookie()];
     if (typeof cookie === 'string') {
       const s = await this.prisma.sesion.findUnique({ where: { hash: huella(cookie) }, include: { usuario: true } });
-      if (s && s.caducaEn > new Date()) {
+      if (s && s.caducaEn > new Date() && !s.usuario.suspendidaEn) {
         req.usuario = s.usuario;
         req.sesionId = s.id;
+        req.adminHasta = s.adminHasta;
         // Como mucho una escritura por hora y sesión
         if (s.usadaEn < dentroDe(-60)) {
           await this.prisma.sesion.updateMany({ where: { id: s.id }, data: { usadaEn: new Date(), ...(s.recordar ? { caducaEn: caducidad(true) } : {}) } });

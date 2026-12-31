@@ -16,7 +16,7 @@ const texto = (max: number) => z.string().trim().min(1).max(max);
 const id = z.uuid();
 /** Versión que la persona tenía delante. Si ya hay otra, se rechaza el cambio. */
 const version = z.number().int().nonnegative();
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+export const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const fechaPasada = z.iso.date().refine((f) => f <= new Date(Date.now() + 86_400_000).toISOString().slice(0, 10), 'La fecha no puede ser futura');
 
@@ -77,7 +77,7 @@ export const CambiarNecesarias = z.object({ version, participantes: z.array(id).
 // Respuestas
 /** Versión de su foto, para pedirla sin que valga la anterior. Nula si no tiene. */
 const foto = z.string().nullable();
-export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string(), foto });
+export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string(), foto, /** Lo dice la configuración del servidor. */ administra: z.boolean(), creaHerencias: z.boolean() });
 export const SesionAbierta = z.object({ id, dispositivo: z.string().nullable(), usadaEn: z.string(), estaMisma: z.boolean() });
 const persona = z.object({ id, nombre: z.string() });
 /** Qué pasa con cada herencia si se elimina la cuenta. */

@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { consultas, type ErrorApi, llamar } from '../api.ts';
-import { Boton, Campo, Cargando, Enlace, Fallo, Titulo } from '../componentes.tsx';
+import { Boton, Campo, Cargando, Enlace, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
+import { CONTACTO, pedirAcceso } from '../contacto.ts';
 import { t } from '../textos/index.ts';
 
 export const Portada = ({ children }: { children: ReactNode }) => <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">{children}</div>;
@@ -14,31 +15,45 @@ export const useSecreto = () => {
   return secreto;
 };
 
-export const Entrar = () => {
+/** Entrar y registrarse son el mismo paso: un enlace al correo. Cambia lo que se explica antes. */
+const PedirEnlace = ({ registro = false }: { registro?: boolean }) => {
   const yo = useQuery(consultas.yo);
   const [email, setEmail] = useState('');
   const pedir = useMutation({ mutationFn: () => llamar('POST', '/acceso/enlace', { email }) });
   if (yo.data) return <Navigate to="/" replace />;
+  // No se dice si ese correo tiene acceso: así nadie puede averiguar quién participa en un reparto
   if (pedir.isSuccess)
     return (
       <Portada>
         <Titulo>{t('entrar.enviadoTitulo')}</Titulo>
         <p>{t('entrar.enviado', { email })}</p>
+        {CONTACTO && (
+          <Tarjeta className="grid gap-3">
+            <h2>{t('registro.sinEnlace')}</h2>
+            <p>{t('registro.solicita')}</p>
+            <p><a href={pedirAcceso(email)} className="inline-flex min-h-12 items-center rounded-lg border-2 border-verde px-5 py-2 font-semibold no-underline">{t('registro.solicitar')}</a></p>
+            <p className="text-base text-suave wrap-anywhere">{CONTACTO}</p>
+          </Tarjeta>
+        )}
         <p><Boton estilo="discreto" onClick={() => pedir.reset()}>{t('entrar.otro')}</Boton></p>
       </Portada>
     );
   return (
     <Portada>
-      <Titulo>{t('entrar.titulo')}</Titulo>
+      <Titulo>{t(registro ? 'registro.titulo' : 'entrar.titulo')}</Titulo>
+      {registro && <p>{t('registro.invitacion')}</p>}
       <form className="grid gap-5" onSubmit={(e) => { e.preventDefault(); pedir.mutate(); }}>
         <Campo etiqueta={t('entrar.correo')} type="email" autoComplete="email" required maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} />
         <Fallo error={pedir.error} />
-        <Boton type="submit" disabled={pedir.isPending}>{t('entrar.enviar')}</Boton>
+        <Boton type="submit" disabled={pedir.isPending}>{t(registro ? 'registro.enviar' : 'entrar.enviar')}</Boton>
         <p className="text-suave">{t('entrar.sinClave')}</p>
       </form>
+      <p><Enlace a={registro ? '/entrar' : '/registro'} estilo="discreto">{t(registro ? 'registro.yaTengo' : 'registro.titulo')}</Enlace></p>
     </Portada>
   );
 };
+export const Entrar = () => <PedirEnlace key="entrar" />;
+export const Registro = () => <PedirEnlace key="registro" registro />;
 
 /** Hace falta pulsar: algunos programas de correo abren los enlaces solos y los gastarían. */
 export const Confirmar = () => {

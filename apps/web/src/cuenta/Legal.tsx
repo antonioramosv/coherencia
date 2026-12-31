@@ -1,10 +1,11 @@
 import { Link } from 'react-router';
 import { Titulo } from '../componentes.tsx';
+import { CONTACTO } from '../contacto.ts';
 import { type Clave, t } from '../textos/index.ts';
 
-/** Se indican al compilar, para que no queden en un repositorio público. */
+/** Se indica al compilar, como el correo de contacto. */
 const RESPONSABLE = import.meta.env.VITE_RESPONSABLE || t('legal.sinResponsable');
-const CONTACTO = import.meta.env.VITE_CONTACTO || t('legal.sinResponsable');
+const contacto = CONTACTO ?? t('legal.sinResponsable');
 
 const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]][] }) => (
   <article className="mx-auto grid max-w-prose gap-6">
@@ -12,7 +13,7 @@ const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]]
     {partes.map(([apartado, parrafos]) => (
       <section key={apartado} className="grid gap-2">
         <h2>{t(apartado)}</h2>
-        {parrafos.map((p) => <p key={p}>{t(p, { responsable: RESPONSABLE, contacto: CONTACTO })}</p>)}
+        {parrafos.map((p) => <p key={p}>{t(p, { responsable: RESPONSABLE, contacto })}</p>)}
       </section>
     ))}
   </article>
@@ -23,9 +24,9 @@ export const Privacidad = () => (
     ['legal.quien', ['legal.quienTexto']],
     ['legal.que', ['legal.que1', 'legal.que2', 'legal.que3', 'legal.que4']],
     ['legal.para', ['legal.para1', 'legal.para2', 'legal.para3']],
-    ['legal.quienVe', ['legal.quienVe1', 'legal.quienVe2', 'legal.quienVe3', 'legal.quienVe4']],
+    ['legal.quienVe', ['legal.quienVe1', 'legal.quienVe2', 'legal.quienVe3', 'legal.quienVe4', 'legal.quienVe5']],
     ['legal.como', ['legal.como1', 'legal.como2']],
-    ['legal.cuanto', ['legal.cuanto1', 'legal.cuanto2', 'legal.cuanto3']],
+    ['legal.cuanto', ['legal.cuanto1', 'legal.cuanto2', 'legal.cuanto3', 'legal.cuanto4']],
     ['legal.derechos', ['legal.derechos1', 'legal.derechos2']],
     ['legal.cookies', ['legal.cookies1']],
   ]} />
