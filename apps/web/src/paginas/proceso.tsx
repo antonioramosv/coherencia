@@ -7,6 +7,7 @@ import { consultas, type ErrorApi } from '../api.ts';
 import { Cargando, Enlace, Fallo, LineaDeFases, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { PASO_DE } from '../marco.tsx';
 import { type Clave, fecha, momento, t } from '../textos/index.ts';
+import { SinAcceso } from '../cuenta/SinAcceso.tsx';
 import { NoExiste } from './noExiste.tsx';
 
 /** Carga el proceso de la URL y se ocupa de la espera y de los errores. */
@@ -74,6 +75,7 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
     <div className="grid gap-8">
       <Titulo>{t('menu.resumen')}</Titulo>
       <LineaDeFases fase={p.fase} />
+      <SinAcceso p={p} />
       <div className="grid gap-5 lg:grid-cols-[1.7fr_1fr]">
         <QueToca p={p} inv={inv} />
         {inv && (

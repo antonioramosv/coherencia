@@ -12,7 +12,7 @@ import { BienesService } from '../patrimonio/bienes.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { acciones, bloquea, COMPLETA, type Completa, conInteres, esSuya, type Persona, personaDe, puedeVer } from './reglas.ts';
+import { acciones, bloquea, COMPLETA, type Completa, conInteres, esSuya, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
 
 const MAX_DOCUMENTOS = 20;
 type Accion = Parameters<typeof registrar>[3];
@@ -49,7 +49,7 @@ export class AlegacionesService {
   private salida(x: Completa, yo: Persona, personas: Persona[], fase: Completa['fase']): Salida {
     const coordina = yo.rol === 'COORDINADOR';
     const mia = esSuya(x, yo, personas);
-    const pasos = x.pasos.filter((p) => coordina || mia || !p.reservado);
+    const pasos = x.pasos.filter((p) => mia || !p.reservado || leeReservado(yo, p.creadoEn));
     const interes = conInteres(personas, x.herencias);
     return {
       id: x.id, asunto: x.asunto, bienId: x.bienId, sobre: x.sobre, fase: x.fase, texto: x.texto, valorCent: cent(x.valorCent), valorAntesCent: cent(x.valorAntesCent),

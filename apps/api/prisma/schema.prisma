@@ -49,14 +49,15 @@ enum Territorio {
 }
 
 model Usuario {
-  id            String         @id @default(uuid()) @db.Uuid
-  email         String         @unique
-  nombre        String?
-  idioma        String         @default("es")
-  sesiones      Sesion[]
-  participantes Participante[]
-  creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+  id             String         @id @default(uuid()) @db.Uuid
+  email          String         @unique
+  nombre         String?
+  idioma         String         @default("es")
+  sesiones       Sesion[]
+  confirmaciones Confirmacion[]
+  participantes  Participante[]
+  creadoEn       DateTime       @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn  DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@map("usuario")
 }
@@ -83,11 +84,45 @@ model Sesion {
   usuarioId     String   @map("usuario_id") @db.Uuid
   usuario       Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   caducaEn      DateTime @map("caduca_en") @db.Timestamptz
+  /// Se renueva con el uso. false en un dispositivo compartido.
+  recordar      Boolean  @default(true)
+  /// Navegador y sistema, para que la persona la reconozca. Nunca la IP.
+  dispositivo   String?
+  usadaEn       DateTime @default(now()) @map("usada_en") @db.Timestamptz
   creadoEn      DateTime @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@index([usuarioId])
   @@map("sesion")
+}
+
+enum TipoConfirmacion {
+  CORREO
+  ELIMINAR
+
+  @@map("tipo_confirmacion")
+}
+
+/// Cambio delicado de la cuenta que se confirma desde el correo. Solo se guardan los hash.
+model Confirmacion {
+  id            String           @id @default(uuid()) @db.Uuid
+  usuarioId     String           @map("usuario_id") @db.Uuid
+  usuario       Usuario          @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo          TipoConfirmacion
+  hash          String           @unique
+  caducaEn      DateTime         @map("caduca_en") @db.Timestamptz
+  usadaEn       DateTime?        @map("usada_en") @db.Timestamptz
+  /// Solo en un cambio de correo.
+  emailNuevo    String?          @map("email_nuevo")
+  emailAnterior String?          @map("email_anterior")
+  /// Enlace que recibe el correo anterior para deshacer el cambio.
+  hashAnular    String?          @unique @map("hash_anular")
+  anulableHasta DateTime?        @map("anulable_hasta") @db.Timestamptz
+  creadoEn      DateTime         @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime         @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([usuarioId])
+  @@map("confirmacion")
 }
 
 model Proceso {
@@ -100,7 +135,10 @@ model Proceso {
   dineroConjunto Boolean             @default(false) @map("dinero_conjunto")
   version        Int                 @default(0)
   herencias      Herencia[]
-  participantes  Participante[]
+  participantes  Participante[]      @relation("proceso")
+  /// A quién se ha ofrecido la coordinación.
+  relevoId       String?             @unique @map("relevo_id") @db.Uuid
+  relevo         Participante?       @relation("relevo", fields: [relevoId], references: [id], onDelete: SetNull)
   eventos        Evento[]
   bienes         Bien[]
   comentarios    Comentario[]
@@ -139,7 +177,10 @@ model Herencia {
 model Participante {
   id                 String              @id @default(uuid()) @db.Uuid
   procesoId          String              @map("proceso_id") @db.Uuid
-  proceso            Proceso             @relation(fields: [procesoId], references: [id])
+  proceso            Proceso             @relation("proceso", fields: [procesoId], references: [id])
+  relevoEn           Proceso?            @relation("relevo")
+  /// Coordina desde un relevo: no ve lo que otras personas contaron en reserva a quien coordinaba antes.
+  coordinaDesde      DateTime?           @map("coordina_desde") @db.Timestamptz
   /// Nulo hasta que acepta la invitación.
   usuarioId          String?             @map("usuario_id") @db.Uuid
   usuario            Usuario?            @relation(fields: [usuarioId], references: [id])

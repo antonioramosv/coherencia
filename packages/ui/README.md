@@ -17,6 +17,7 @@ Pantallas del heredero: inventario, preferencias, propuesta y estar de acuerdo o
 import { PantallaPropuesta } from '@coherencia/ui';
 ```
 
+- Con `integrada`, la pantalla no pinta la cabecera del proceso, su elemento `main` ni el aviso legal: los pone la app.
 - `src/tipos.ts` define lo que necesita cada pantalla. `Propuesta` no tiene sitio para puntos ni límites ajenos.
 - `regla` en `PantallaDecision` dice cómo se cierra el reparto. El acuerdo de todos trae sus textos; las demás reglas llegan con los suyos.
 - `Anillo` y `Logotipo` son las piezas de la identidad. Los colores están en `packages/comun/tema.css`. El anillo es un apoyo: sus datos van siempre también en texto.

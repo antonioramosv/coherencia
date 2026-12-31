@@ -282,10 +282,11 @@ const Dinero = ({ bienes, parteCent, valor, onCambio }: PropsPaso & { parteCent:
               </i>
               {aporta > 0 && <i className="co-tono-aporta" style={ancho(aporta)} />}
             </div>
-            <p className="co-suave">
-              {t.tuParte}: {euros(parteCent)}
-              {aporta > 0 && ` · ${tp.aportarias}: ${euros(aporta)}`}
-            </p>
+            {aporta > 0 && (
+              <p className="co-suave">
+                {t.tuParte}: {euros(parteCent)} · {tp.aportarias}: {euros(aporta)}
+              </p>
+            )}
           </div>
           <div role="status">
             <p>

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { meToca } from './alegaciones/comun.tsx';
 import { consultas, llamar } from './api.ts';
+import { PieLegal } from './cuenta/Legal.tsx';
 import { fecha, t, usarIdioma } from './textos/index.ts';
 
 const TRAZOS = {
@@ -36,10 +37,12 @@ export const Marco = () => {
         <div className="flex flex-wrap items-center gap-x-6 px-5 py-1.5 lg:px-8">
           <Link to="/" className="mr-auto inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-7" />{t('app.nombre')}</Link>
           {yo && <Link to="/" className="hidden min-h-12 items-center text-white underline-offset-4 sm:inline-flex">{t('app.inicio')}</Link>}
+          {yo && <Link to="/cuenta" className="inline-flex min-h-12 items-center text-white underline-offset-4">{yo.nombre ?? t('cuenta.titulo')}</Link>}
           {yo && <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer underline underline-offset-4">{t('app.salir')}</button>}
         </div>
       </header>
       <Outlet />
+      <PieLegal />
     </div>
   );
 };
@@ -59,7 +62,7 @@ const useModulos = (p: DetalleProceso): Modulo[] => {
     const faltan = new Set<string>(p.pendientes.map((x) => PASO_DE[x.codigo]));
     return [resumen, ...(['herencias', 'personas', 'cuotas', 'bienes', 'voluntad', 'revision'] as const).map((x) => ({
       a: `preparar/${x}`, icono: x === 'bienes' ? 'inventario' as const : x, texto: t(`paso.${x}`), falta: faltan.has(x),
-    })), { a: 'documentos', icono: 'documentos', texto: t('docs.titulo') }];
+    })), { a: 'documentos', icono: 'documentos', texto: t('docs.titulo') }, { a: 'actividad', icono: 'actividad', texto: t('actividad.titulo') }];
   }
   const conPreferencias = !['INVENTARIO'].includes(p.fase);
   return [

@@ -5,10 +5,10 @@ import { consultas, type ErrorApi, llamar } from '../api.ts';
 import { Boton, Campo, Cargando, Enlace, Fallo, Titulo } from '../componentes.tsx';
 import { t } from '../textos/index.ts';
 
-const Portada = ({ children }: { children: ReactNode }) => <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">{children}</div>;
+export const Portada = ({ children }: { children: ReactNode }) => <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">{children}</div>;
 
 /** El secreto llega tras #. Se lee una vez y se quita de la barra de direcciones y del historial. */
-const useSecreto = () => {
+export const useSecreto = () => {
   const [secreto] = useState(() => location.hash.slice(1));
   useEffect(() => history.replaceState(history.state, '', location.pathname), []);
   return secreto;
@@ -45,8 +45,9 @@ export const Confirmar = () => {
   const token = useSecreto();
   const ir = useNavigate();
   const qc = useQueryClient();
+  const [compartido, setCompartido] = useState(false);
   const entrar = useMutation({
-    mutationFn: () => llamar<{ procesoId: string | null }>('POST', '/acceso/entrar', { token }),
+    mutationFn: () => llamar<{ procesoId: string | null }>('POST', '/acceso/entrar', { token, recordar: !compartido }),
     onSuccess: async ({ procesoId }) => {
       await qc.resetQueries();
       ir(procesoId ? `/procesos/${procesoId}` : '/', { replace: true });
@@ -64,6 +65,10 @@ export const Confirmar = () => {
   return (
     <Portada>
       <Titulo>{t('entrar.confirmarTitulo')}</Titulo>
+      <label className="flex min-h-12 cursor-pointer items-center gap-3">
+        <input type="checkbox" checked={compartido} onChange={(e) => setCompartido(e.target.checked)} className="size-5 shrink-0 accent-verde" />
+        <span>{t('entrar.compartido')}<span className="block text-base text-suave">{t('entrar.compartidoAyuda')}</span></span>
+      </label>
       <Fallo error={entrar.error} />
       <Boton onClick={() => entrar.mutate()} disabled={entrar.isPending}>{t('entrar.boton')}</Boton>
     </Portada>
