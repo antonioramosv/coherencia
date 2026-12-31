@@ -282,4 +282,4 @@ Lo pidió Antonio el 2026-12-31: ir colocando los bienes en la rueda y ver al mo
 | SE-11 | 2026-12-31 | Quien hereda con su propia cuenta no puede recibir un representante, ni al revés. | Cada persona responde por una sola vía. |
 | SE-12 | 2026-12-31 | Fuera de local, la API no arranca sin https, sin `CLAVE_MAESTRA`, con un `CRON_SECRET` corto o con una conexión a la base de datos sin verificar. | Un descuido al publicar no debe pasar inadvertido. |
 | SE-13 | 2026-12-31 | Solo se admiten fotos en formatos de imagen corrientes, que se vuelven a generar al subirlas. SVG, no. | Un SVG puede llevar código. |
-| SE-14 | 2026-12-31 | La web solo ejecuta su propio código y solo se conecta a su propio servidor. Las cabeceras están en `apps/web/vercel.json`, y el recorrido en el navegador las usa. | Aunque alguien colara un texto malicioso, no podría ejecutarse ni enviar datos fuera. |
+| SE-14 | 2026-12-31 | La web solo ejecuta su propio código y solo se conecta a su propio servidor. Las cabeceras están en `vercel.json`, y el recorrido en el navegador las usa. | Aunque alguien colara un texto malicioso, no podría ejecutarse ni enviar datos fuera. |

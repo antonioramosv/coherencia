@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Injectable } from '@nestjs/common';
 import { Cifrado } from '../cifrado/cifrado.ts';
 import { config } from '../config.ts';
+
+/** Vale igual desde src y desde dist. */
+export const FOTOS_DEMO = fileURLToPath(new URL('../../../../packages/ui/demo/fotos', import.meta.url));
 
 /**
  * Almacén privado. Los archivos solo salen por la API, que comprueba el permiso en cada descarga.
@@ -42,4 +46,23 @@ export class AlmacenEnDisco extends Almacen {
   borrar(clave: string) {
     return rm(this.ruta(clave), { force: true });
   }
+}
+
+/** Las fotos de la demo van con el programa y son las mismas para todas las visitas. No se guarda ninguna más. */
+@Injectable()
+export class AlmacenDeDemo extends Almacen {
+  constructor(cifrado: Cifrado) {
+    super(cifrado);
+  }
+  /** La clave es la foto y un identificador: «piso.6f1c…». */
+  override leer(clave: string) {
+    return readFile(join(FOTOS_DEMO, `${basename(clave).split('.')[0]}.jpg`));
+  }
+  protected traer(clave: string) {
+    return this.leer(clave);
+  }
+  protected escribir(): Promise<void> {
+    return Promise.reject(new Error('La demo no guarda archivos'));
+  }
+  async borrar() {}
 }

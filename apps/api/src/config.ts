@@ -14,10 +14,15 @@ export const comprobarConfiguracion = () => {
 };
 
 export const config = {
+  /** Publicada solo como demo: cada visita usa una copia de los datos de demostración. Sin registro, correos ni archivos. */
+  get esDemo() {
+    return process.env.MODO_DEMO === '1';
+  },
   get databaseUrl() {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('Falta DATABASE_URL');
-    return url;
+    // Neon la entrega con «require», que no comprueba quién responde
+    return url.replace(/([?&]sslmode)=require\b/, '$1=verify-full');
   },
   /** Con ella se abre la clave que cifra los datos. Se guarda aparte de la base de datos: sin ella no hay forma de leerlos. */
   get claveMaestra() {

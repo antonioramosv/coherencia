@@ -43,6 +43,8 @@ export const conTls = (smtp: string) => {
 export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
   protected async entregar(m: Mensaje) {
+    // En la demo nadie ha dado su correo: lo que se escriba puede ser el de cualquiera
+    if (config.esDemo) return;
     this.transporte ??= createTransport(conTls(config.smtpUrl));
     await this.transporte.sendMail({ from: config.correoDe, to: m.para, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }

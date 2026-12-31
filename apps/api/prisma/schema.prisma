@@ -94,10 +94,26 @@ model Usuario {
   sesiones          Sesion[]
   confirmaciones    Confirmacion[]
   participantes     Participante[]
+  /// Solo los personajes de una demo.
+  demoId            String?        @map("demo_id") @db.Uuid
+  demo              Demo?          @relation(fields: [demoId], references: [id])
   creadoEn          DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn     DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
+  @@index([demoId])
   @@map("usuario")
+}
+
+/// La copia de los datos de demostración que usa una visita. Al caducar se borra entera.
+model Demo {
+  id            String    @id @default(uuid()) @db.Uuid
+  caducaEn      DateTime  @map("caduca_en") @db.Timestamptz
+  usuarios      Usuario[]
+  creadoEn      DateTime  @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime  @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([caducaEn])
+  @@map("demo")
 }
 
 /// Enlace de acceso de un solo uso. Solo se guarda el hash.

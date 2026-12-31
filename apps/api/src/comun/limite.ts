@@ -1,6 +1,7 @@
 import { type CanActivate, type ExecutionContext, HttpException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { Cifrado } from '../cifrado/cifrado.ts';
+import { config } from '../config.ts';
 import type { Peticion } from './permisos.ts';
 import { PrismaService } from './prisma.service.ts';
 
@@ -65,6 +66,9 @@ export class LimiteGuard implements CanActivate {
     if (!l) return true;
     if (!(await this.limites.cabe(l.que, l.que === 'acceso' || !req.usuario ? redDe(req.ip ?? '') : req.usuario.id, l.max, l.minutos)))
       throw new HttpException(l.mensaje ?? 'Demasiados intentos seguidos. Prueba dentro de un rato.', 429);
+    // Las visitas de la demo comparten las consultas al Catastro, que bloquea a quien le pide demasiado
+    if (config.esDemo && l.que === 'catastro' && !(await this.limites.cabe('catastro', 'demo', 200, 24 * 60)))
+      throw new HttpException('La demo ha llegado al máximo de búsquedas de hoy. Puedes rellenar los datos a mano.', 429);
     return true;
   }
 }

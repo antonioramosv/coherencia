@@ -7,11 +7,12 @@ import { PrismaService } from '../comun/prisma.service.ts';
 import { Almacen } from './almacen.ts';
 import { BienesService } from './bienes.service.ts';
 
-const { resolve } = createRequire(import.meta.url);
+// Con este nombre, al publicar se detecta que las fuentes hacen falta
+const require = createRequire(import.meta.url);
 const FUENTES = {
-  texto: resolve('@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf'),
-  fuerte: resolve('@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'),
-  titulo: resolve('@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf'),
+  texto: require.resolve('@expo-google-fonts/figtree/400Regular/Figtree_400Regular.ttf'),
+  fuerte: require.resolve('@expo-google-fonts/figtree/600SemiBold/Figtree_600SemiBold.ttf'),
+  titulo: require.resolve('@expo-google-fonts/figtree/700Bold/Figtree_700Bold.ttf'),
 };
 const TINTA = '#2b1a3d';
 const SUAVE = '#61566c';

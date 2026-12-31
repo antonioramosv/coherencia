@@ -37,7 +37,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/demo`: datos de `pnpm seed`. Los usa también `e2e/teclado.spec.ts`, que recorre las tareas de quien hereda solo con teclado
 - `apps/api/src/cifrado`: cifrado de la base de datos y los archivos (SE-1 a SE-7). Un campo nuevo se clasifica en `campos.ts`; importes, booleanos y JSON se convierten con `valores.ts`. No se puede buscar, sumar ni ordenar en SQL por un campo cifrado
 - `apps/api/src/comun/limite.ts` y `topes.ts`: límites de peticiones y de tamaño (SE-8). Una ruta costosa lleva su propio `@Limitar`
-- `apps/web/vercel.json`: cabeceras de seguridad. Un origen nuevo se añade ahí, y el recorrido las usa
+- `vercel.json`: cabeceras de seguridad. Un origen nuevo se añade ahí, y el recorrido las usa
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
 - `apps/api/src/simulador` y `apps/web/src/simulador`: la rueda para probar repartos (SI-1 a SI-6). Las cuentas están en `packages/motor/src/simular.ts` y se hacen en el navegador, que importa `@coherencia/motor/simular` y nunca el motor entero. Ninguna simulación llega al servidor

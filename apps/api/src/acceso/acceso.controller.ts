@@ -4,6 +4,7 @@ import { ZodResponse } from 'nestjs-zod';
 import { ConTokenDto, EntrarDto, PedirEnlaceDto, YoDto } from '../comun/dto.ts';
 import { cookieSesion, nombreCookie, type Peticion, ponerCookie, Publico, UsuarioActual } from '../comun/permisos.ts';
 import { versionDeFoto } from '../cuenta/retrato.service.ts';
+import { SinDemo } from '../demo/sinDemo.ts';
 import type { Usuario } from '../generado/client.ts';
 import { AccesoService, LimitarAcceso } from './acceso.service.ts';
 
@@ -11,7 +12,7 @@ import { AccesoService, LimitarAcceso } from './acceso.service.ts';
 export class AccesoController {
   constructor(private readonly acceso: AccesoService) {}
 
-  @Publico() @LimitarAcceso() @Post('acceso/enlace') @HttpCode(202)
+  @Publico() @LimitarAcceso() @SinDemo() @Post('acceso/enlace') @HttpCode(202)
   async pedirEnlace(@Body() { email }: PedirEnlaceDto) {
     await this.acceso.pedirEnlace(email);
     return { enviado: true };
@@ -30,7 +31,7 @@ export class AccesoController {
     res.clearCookie(nombreCookie(), cookieSesion());
   }
 
-  @Publico() @LimitarAcceso() @Post('invitaciones/enlace') @HttpCode(202)
+  @Publico() @LimitarAcceso() @SinDemo() @Post('invitaciones/enlace') @HttpCode(202)
   async enlaceDeInvitacion(@Body() { token }: ConTokenDto) {
     await this.acceso.enlaceDeInvitacion(token);
     return { enviado: true };
