@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { consultas, useCambio } from '../api.ts';
-import { AreaTexto, Boton, Cargando, Fallo, nombreDe, Opciones, Selector, Tarjeta, Titulo } from '../componentes.tsx';
+import { AreaTexto, Boton, Cargando, Fallo, nombreDe, Nota, Opciones, Selector, Tarjeta, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { useFase } from '../patrimonio/Gestion.tsx';
 import { fecha, t } from '../textos/index.ts';
@@ -21,8 +21,8 @@ const Quien = ({ p }: P) => {
   const faltan = data.personas.filter((x) => !x.enviado);
   return (
     <>
-      <p>{t(p.fase === 'PREFERENCIAS' ? 'pref.quienAyuda' : 'pref.propuestaPronto')}</p>
-      <p className="rounded-xl bg-verde-claro p-3">{t(coordina?.hereda ? 'pref.quienNunca' : 'pref.quienCierre', { nombre: coordina?.nombre ?? '' })}</p>
+      {p.fase !== 'PREFERENCIAS' && <p>{t('pref.propuestaPronto')}</p>}
+      <Nota>{t(coordina?.hereda ? 'pref.quienNunca' : 'pref.quienCierre', { nombre: coordina?.nombre ?? '' })}</Nota>
       <Tarjeta className="grid gap-4">
         <ul className="divide-y divide-linea">
           {data.personas.map((x) => (
@@ -146,8 +146,7 @@ export const Seguimiento = () => (
     {(p) => {
       const cerradas = p.miRol === 'COORDINADOR' && p.fase === 'PROPUESTA';
       return (
-        <div className="mx-auto grid max-w-2xl gap-6">
-          <p><Link to={`/procesos/${p.id}`}>{p.nombre}</Link></p>
+        <div className="grid max-w-3xl gap-6">
           <Titulo>{t('pref.quien')}</Titulo>
           <Quien p={p} />
           {cerradas && <NadieLosQuiere p={p} />}

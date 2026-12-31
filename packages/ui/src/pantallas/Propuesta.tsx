@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Anillo, tonoDe, type Tono } from '../componentes/anillo.js';
-import { AvisoLegal, Cabecera, Imagen } from '../componentes/basicos.js';
+import { AvisoLegal, Cabecera, Imagen, Pantalla } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
 import type { Textos } from '../textos/es.js';
 import { useTextos } from '../textos/contexto.js';
@@ -20,9 +20,11 @@ export const fraseResumen = (t: Textos, mia: ParteDe): string => {
 export interface PropsPropuesta {
   proceso: Proceso;
   propuesta: Datos;
+  /** Dentro de la app, con su propio menú. */
+  integrada?: boolean;
 }
 
-export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => {
+export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPropuesta) => {
   const t = useTextos();
   const tp = t.propuesta;
   const mia = p.personas.find((x) => x.id === p.yo);
@@ -31,9 +33,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
   const s = p.satisfaccion;
 
   return (
-    <div className="co-app">
-      <Cabecera proceso={proceso} fase="propuesta" titulo={tp.titulo} intro={tp.intro} />
-      <main className="co-ancho co-cuerpo">
+    <Pantalla integrada={integrada} cabecera={<Cabecera proceso={proceso} fase="propuesta" titulo={tp.titulo} intro={tp.intro} />}>
         <section className="co-parte" aria-labelledby="resumen">
           <AnilloDeParte persona={mia} posicion={p.personas.indexOf(mia)}>
             <span>{t.tuParte}</span>
@@ -74,7 +74,6 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
         {p.porHerencia && p.porHerencia.length > 1 && (
           <section aria-labelledby="herencias">
             <h2 id="herencias">{tp.herencias}</h2>
-            <p className="co-medida">{tp.herenciasAyuda}</p>
             <Compensacion mia={mia} herencias={p.porHerencia} />
           </section>
         )}
@@ -89,10 +88,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
           {s && (
             <section className="co-porque" aria-labelledby="encaje">
               <h2 id="encaje">{tp.encaje}</h2>
-              <p>
-                {tp.propia(s.propia)} {s.minimoGrupo !== undefined && tp.minimo(s.minimoGrupo)}
-              </p>
-              <div className="co-medidor" aria-hidden="true">
+              <div className="co-medidor">
                 <p>
                   <span>{tp.tu}</span>
                   <span className="co-carril">
@@ -120,8 +116,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
           <RepartoCompleto personas={p.personas} yo={p.yo} />
         </section>
         <AvisoLegal />
-      </main>
-    </div>
+    </Pantalla>
   );
 };
 

@@ -1,10 +1,11 @@
-import type { Adjunto, DetalleProceso, Inventario } from '@coherencia/comun';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Adjunto, DetalleProceso } from '@coherencia/comun';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { subirArchivo, urlAdjunto, useCambio } from '../api.ts';
-import { Boton, Fallo, Tarjeta } from '../componentes.tsx';
+import { consultas, subirArchivo, urlAdjunto, useCambio } from '../api.ts';
+import { Boton, Cargando, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
 import { fecha, t } from '../textos/index.ts';
-import { ElegirArchivo } from './Nuevo.tsx';
+import { ConProceso } from '../paginas/proceso.tsx';
+import { editable, ElegirArchivo } from './Nuevo.tsx';
 
 type Lugar = Parameters<typeof subirArchivo>[1];
 const Casilla = ({ marcada, cambiar }: { marcada: boolean; cambiar: (v: boolean) => void }) => (
@@ -26,9 +27,9 @@ export const Subir = ({ procesoId, lugar, tipo }: { procesoId: string; lugar: Lu
   });
   return (
     <div className="grid gap-3">
-      {!foto && <Casilla marcada={paraTodos} cambiar={setParaTodos} />}
-      <ElegirArchivo key={n} etiqueta={t(foto ? 'bien.anadirFoto' : 'bien.anadirDocumento')} ayuda={t(foto ? 'bien.fotoAyuda' : lugar.startsWith('bienes') ? 'bien.documentosAyuda' : 'docs.herenciaAyuda')}
+      <ElegirArchivo key={n} etiqueta={t(foto ? 'bien.anadirFoto' : 'bien.anadirDocumento')} ayuda={t(foto ? 'bien.fotoAyuda' : 'bien.documentosAyuda')}
         acepta={`image/jpeg,image/png,image/webp${foto ? '' : ',application/pdf'}`} alElegir={(f) => f && subir.mutate(f)} />
+      {!foto && <Casilla marcada={paraTodos} cambiar={setParaTodos} />}
       <p role="status">{subir.isPending && t('bien.subiendo')}</p>
       <Fallo error={subir.error} />
     </div>
@@ -46,8 +47,8 @@ export const ListaDocumentos = ({ procesoId, documentos, puede = false }: { proc
             <span className="text-base text-suave"> · {fecha(x.creadoEn)}{!x.paraTodos && ` · ${t('bien.soloCoordina')}`}</span>
             {puede && (
               <div className="flex flex-wrap gap-x-5">
-                <Boton estilo="discreto" disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'PATCH', ruta: `/adjuntos/${x.id}`, cuerpo: { paraTodos: !x.paraTodos } })}>{t(x.paraTodos ? 'docs.reservar' : 'docs.compartir', { nombre: x.nombre })}</Boton>
-                <Boton estilo="discreto" disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/adjuntos/${x.id}` })}>{t('bien.quitarArchivo', { nombre: x.nombre })}</Boton>
+                <Boton estilo="discreto" aria-label={`${t(x.paraTodos ? 'docs.reservarCorto' : 'docs.compartirCorto')}: ${x.nombre}`} disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'PATCH', ruta: `/adjuntos/${x.id}`, cuerpo: { paraTodos: !x.paraTodos } })}>{t(x.paraTodos ? 'docs.reservarCorto' : 'docs.compartirCorto')}</Boton>
+                <Boton estilo="discreto" aria-label={t('bien.quitarArchivo', { nombre: x.nombre })} disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/adjuntos/${x.id}` })}>{t('app.quitar')}</Boton>
               </div>
             )}
           </li>
@@ -59,28 +60,37 @@ export const ListaDocumentos = ({ procesoId, documentos, puede = false }: { proc
 };
 
 /** Los documentos de cada herencia y los de todos sus bienes, juntos para consultarlos. */
-export const Documentos = ({ p, inv, puede = false }: { p: DetalleProceso; inv: Inventario; puede?: boolean }) => {
+export const PaginaDocumentos = () => <ConProceso>{(p) => <Documentos p={p} />}</ConProceso>;
+const Documentos = ({ p }: { p: DetalleProceso }) => {
+  const { data: inv, error } = useQuery(consultas.inventario(p.id));
+  if (!inv) return error ? <Fallo error={error} /> : <Cargando />;
+  const puede = editable(p);
   const deBienes = inv.bienes.map((b) => ({ b, suyos: b.adjuntos.filter((x) => x.tipo === 'DOCUMENTO') })).filter((x) => x.suyos.length);
-  if (!puede && !deBienes.length && !inv.documentos.length) return null;
+  const vacio = !puede && !deBienes.length && !inv.documentos.length;
   return (
-    <Tarjeta className="grid gap-5">
-      <h2>{t('docs.titulo')}</h2>
-      {p.herencias.map((h) => {
-        const suyos = inv.documentos.filter((x) => x.herenciaId === h.id);
-        return (puede || suyos.length > 0) && (
-          <section key={h.id} className="grid gap-2">
-            <h3>{h.nombre}</h3>
-            <ListaDocumentos procesoId={p.id} documentos={suyos} puede={puede} />
-            {puede && <Subir procesoId={p.id} lugar={`herencias/${h.id}/documentos`} tipo="DOCUMENTO" />}
-          </section>
-        );
-      })}
-      {deBienes.map(({ b, suyos }) => (
-        <section key={b.id}>
-          <h3>{b.nombre}</h3>
-          <ListaDocumentos procesoId={p.id} documentos={suyos} />
-        </section>
-      ))}
-    </Tarjeta>
+    <div className="grid gap-7">
+      <Titulo>{t('docs.titulo')}</Titulo>
+      {vacio && <p>{t('docs.nada')}</p>}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {p.herencias.map((h) => {
+          const suyos = inv.documentos.filter((x) => x.herenciaId === h.id);
+          return (puede || suyos.length > 0) && (
+            <Tarjeta key={h.id}>
+              <section className="grid gap-3">
+                <h2>{h.nombre}</h2>
+                <ListaDocumentos procesoId={p.id} documentos={suyos} puede={puede} />
+                {puede && <Subir procesoId={p.id} lugar={`herencias/${h.id}/documentos`} tipo="DOCUMENTO" />}
+              </section>
+            </Tarjeta>
+          );
+        })}
+        {deBienes.map(({ b, suyos }) => (
+          <Tarjeta key={b.id}>
+            <h2>{b.nombre}</h2>
+            <ListaDocumentos procesoId={p.id} documentos={suyos} />
+          </Tarjeta>
+        ))}
+      </div>
+    </div>
   );
 };

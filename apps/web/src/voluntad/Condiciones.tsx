@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { puedeAlegar } from '../alegaciones/comun.tsx';
 import { consultas, useCambio } from '../api.ts';
-import { AreaTexto, Boton, Campo, Cargando, Fallo, Opciones, Selector, Tarjeta, Titulo } from '../componentes.tsx';
+import { AreaTexto, Boton, Campo, Cargando, Fallo, Nota, Opciones, Selector, Tarjeta, Titulo } from '../componentes.tsx';
 import { editable } from '../patrimonio/Nuevo.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { fecha, t } from '../textos/index.ts';
@@ -116,8 +116,7 @@ export const Condiciones = ({ p }: P) => {
   return (
     <div className="grid gap-6">
       <Titulo>{t('vol.titulo')}</Titulo>
-      <p>{t(puede ? 'vol.intro' : 'vol.introVer')}</p>
-      <p className="rounded-xl bg-verde-claro p-3">{t('vol.noInterpreta')}</p>
+      <Nota>{t('vol.noInterpreta')}</Nota>
       {!data ? error ? <Fallo error={error} /> : <Cargando /> : (
         <>
           {data.contradicciones.length > 0 && (
@@ -138,11 +137,11 @@ export const Condiciones = ({ p }: P) => {
                     {p.herencias.length > 1 && <p className="text-suave">{herencia?.nombre}</p>}
                     {abierta === c.id ? <Formulario p={p} c={c} cerrar={cerrar} /> : (
                       <>
-                        <p className="wrap-anywhere whitespace-pre-line"><strong>{t('vol.dondeDice')}:</strong> {c.clausula}</p>
+                        <p className="border-l-2 border-barro pl-4 wrap-anywhere whitespace-pre-line">{c.clausula}</p>
                         <p className="text-base text-suave">{t('vol.introdujo', { nombre: c.introducidaPor, fecha: fecha(c.creadoEn) })}</p>
                         <div className="flex flex-wrap gap-x-5">
-                          {puede && <Boton estilo="discreto" aria-label={t('vol.editar', { frase: f })} onClick={() => setAbierta(c.id)}>{t('vol.cambiar')}</Boton>}
-                          {puede && <Boton estilo="discreto" aria-label={t('vol.quitar', { frase: f })} disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/condiciones/${c.id}` })}>{t('vol.eliminar')}</Boton>}
+                          {puede && <Boton estilo="discreto" aria-label={t('vol.editar', { frase: f })} onClick={() => setAbierta(c.id)}>{t('app.cambiar')}</Boton>}
+                          {puede && <Boton estilo="discreto" aria-label={t('vol.quitar', { frase: f })} disabled={cambio.isPending} onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/condiciones/${c.id}` })}>{t('app.quitar')}</Boton>}
                           {p.miRol !== 'COORDINADOR' && puedeAlegar(p) && <Link className="inline-flex min-h-12 items-center" aria-label={t('vol.cuestionar', { frase: f })} to={`/procesos/${p.id}/alegaciones/nueva?asunto=TESTAMENTO&herencia=${c.herenciaId}`}>{t('vol.cuestionarCorto')}</Link>}
                         </div>
                       </>
@@ -156,7 +155,6 @@ export const Condiciones = ({ p }: P) => {
       )}
       <Fallo error={cambio.error} />
       {puede && (abierta === 'nueva' ? <Tarjeta><Formulario p={p} cerrar={cerrar} /></Tarjeta> : <p><Boton estilo="secundario" onClick={() => setAbierta('nueva')}>{t('vol.anadir')}</Boton></p>)}
-      <p className="text-base text-suave">{t('vol.testamento')} <Link to={`/procesos/${p.id}/patrimonio`}>{t('vol.irDocumentos')}</Link></p>
     </div>
   );
 };
@@ -164,10 +162,7 @@ export const Condiciones = ({ p }: P) => {
 export const PaginaVoluntad = () => (
   <ConProceso>
     {(p) => (
-      <div className="mx-auto grid max-w-2xl gap-5">
-        <p><Link to={`/procesos/${p.id}`}>{p.nombre}</Link></p>
-        <Condiciones p={p} />
-      </div>
+      <div className="max-w-3xl"><Condiciones p={p} /></div>
     )}
   </ConProceso>
 );

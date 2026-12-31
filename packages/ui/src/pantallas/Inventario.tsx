@@ -1,6 +1,6 @@
 import { type ReactNode, useState } from 'react';
 import { Anillo, type Tono } from '../componentes/anillo.js';
-import { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen } from '../componentes/basicos.js';
+import { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen, Pantalla } from '../componentes/basicos.js';
 import { euros, fecha } from '../formato.js';
 import { useTextos } from '../textos/contexto.js';
 import type { Aviso, AvisoEnviado, Bien, Categoria, Centimos, Proceso } from '../tipos.js';
@@ -29,9 +29,13 @@ export interface PropsInventario {
   /** Lo que la app enseña para alegar, sobre un bien o sobre todo el inventario. Sustituye a los avisos, y sale también en solo lectura. */
   alegaciones?: (bienId?: string) => ReactNode;
   onConfirmar: () => void;
+  /** Dentro de la app, con su propio menú. */
+  integrada?: boolean;
+  /** Bajo el título: otras vistas del inventario. */
+  vistas?: ReactNode;
 }
 
-export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, soloLectura = false, avisos = [], confirmado, onRecuerdo, onComentario, onAviso, alegaciones, onConfirmar }: PropsInventario) => {
+export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, soloLectura = false, avisos = [], confirmado, onRecuerdo, onComentario, onAviso, alegaciones, onConfirmar, integrada, vistas }: PropsInventario) => {
   const t = useTextos();
   const ti = t.inventario;
   const [abierto, setAbierto] = useState<string>();
@@ -45,8 +49,9 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
     .filter((x) => x.suyos.length || (x.g === 'dinero' && (dineroCent || deudasCent)));
 
   return (
-    <div className="co-app">
-      <Cabecera proceso={proceso} fase="inventario" titulo={ti.titulo} intro={ti.intro}>
+    <Pantalla integrada={integrada} cabecera={
+      <Cabecera proceso={proceso} fase="inventario" titulo={ti.titulo}>
+        {vistas}
         <div className="co-balance">
           <Anillo tramos={grupos.map(({ g, total }) => ({ id: g, valor: total, tono: TONO[g] }))}>
             <span>{ti.total}</span>
@@ -71,8 +76,7 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
           </dl>
         </div>
       </Cabecera>
-
-      <main className="co-ancho co-cuerpo">
+    }>
         {grupos.map(({ g, suyos }) => (
           <section key={g} aria-labelledby={`grupo-${g}`}>
             <h2 id={`grupo-${g}`}>{ti.grupos[g]}</h2>
@@ -120,13 +124,11 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
         <section className="co-cierre">
           {avisos.length > 0 && <Avisos avisos={avisos} />}
           {soloLectura ? null : confirmado ? (
-            <Hecho titulo={ti.confirmado}>
-              <p>{ti.confirmadoAyuda}</p>
-            </Hecho>
+            <Hecho titulo={ti.confirmado} />
           ) : (
             <div className="co-panel">
-              <p>{ti.confirmarAyuda}</p>
               <Boton onClick={onConfirmar}>{ti.confirmar}</Boton>
+              <p className="co-suave">{ti.confirmarAyuda}</p>
             </div>
           )}
           {alegaciones?.()}
@@ -137,7 +139,6 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
           )}
           <AvisoLegal />
         </section>
-      </main>
 
       {bien && (
         <FichaBien
@@ -162,7 +163,7 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
           />
         </Dialogo>
       )}
-    </div>
+    </Pantalla>
   );
 };
 
@@ -251,9 +252,7 @@ export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onC
                 </li>
               ))}
             </ul>
-          ) : (
-            <p className="co-suave">{ti.sinRecuerdos}</p>
-          )}
+          ) : null}
           {!soloLectura && <FormularioTexto etiqueta={ti.nuevoRecuerdo} ayuda={ti.nuevoRecuerdoAyuda} boton={ti.guardarRecuerdo} hecho={ti.recuerdoGuardado} onEnviar={onRecuerdo} />}
         </section>
         {alegaciones}

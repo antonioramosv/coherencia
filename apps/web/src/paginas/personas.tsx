@@ -1,7 +1,7 @@
 import type { DetalleProceso, Herencia } from '@coherencia/comun';
 import { useState } from 'react';
 import { useCambio } from '../api.ts';
-import { Boton, Campo, Fallo, Opciones, Selector } from '../componentes.tsx';
+import { Boton, Campo, Fallo, Nota, Opciones, Selector } from '../componentes.tsx';
 import { t } from '../textos/index.ts';
 import { CamposHerencia, deHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
 
@@ -41,16 +41,16 @@ export const NuevaPersona = ({ p, representaA, cerrar }: P & { representaA?: str
       cambio.mutate({ metodo: 'POST', ruta: '/participantes', cuerpo }, { onSuccess: cerrar });
     }}>
       <Campo etiqueta={t('personas.nombre')} required maxLength={80} autoComplete="off" autoFocus value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
-      <Campo etiqueta={t('personas.correo')} opcional ayuda={t('personas.correoAyuda')} type="email" autoComplete="off" maxLength={254} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
+      <Campo etiqueta={t('personas.correo')} opcional type="email" autoComplete="off" maxLength={254} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       {!representaA && <Opciones titulo={t('personas.papel')} nombre="papel" valor={f.rol} cambiar={(rol) => setF({ ...f, rol })}
-        opciones={(['HEREDERO', 'REPRESENTANTE', 'OBSERVADOR'] as const).filter((r) => r !== 'REPRESENTANTE' || herederos.length).map((valor) => ({ valor, texto: t(`personas.${valor}`), ayuda: t(`personas.${valor}Ayuda`) }))} />}
+        opciones={(['HEREDERO', 'REPRESENTANTE', 'OBSERVADOR'] as const).filter((r) => r !== 'REPRESENTANTE' || herederos.length).map((valor) => ({ valor, texto: t(`personas.${valor}`), ayuda: valor === 'HEREDERO' ? undefined : t(`personas.${valor}Ayuda`) }))} />}
       {f.rol === 'REPRESENTANTE' && (
         <>
           {!representaA && <Selector etiqueta={t('personas.representaA')} valor={f.representaAId} cambiar={(representaAId) => setF({ ...f, representaAId })} opciones={herederos} />}
           <Opciones titulo={t('personas.interes')} nombre="interes" valor={f.interes} cambiar={(interes) => setF({ ...f, interes })} opciones={[
             { valor: 'no', texto: t('personas.interesNo') }, { valor: 'si', texto: t('personas.interesSi'), ayuda: t('personas.interesSiAyuda') },
           ]} />
-          <p className="rounded-xl bg-verde-claro p-3">{t(f.interes === 'si' ? 'personas.interesAviso' : 'personas.avisoMenor')}</p>
+          <Nota>{t(f.interes === 'si' ? 'personas.interesAviso' : 'personas.avisoMenor')}</Nota>
         </>
       )}
       {f.rol === 'OBSERVADOR' && (

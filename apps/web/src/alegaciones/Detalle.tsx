@@ -177,15 +177,17 @@ const Ficha = ({ p, x }: P) => {
   const principales = PRINCIPALES.filter((a) => x.puedo.includes(a));
   const otras = VOLUNTARIAS.filter(([a]) => x.puedo.includes(a));
   return (
-    <div className="mx-auto grid max-w-2xl gap-6">
+    <div className="grid gap-6">
       <p><Link to={`/procesos/${p.id}/alegaciones`}>{t('ale.volver')}</Link></p>
       <Titulo>{nombreDeAlegacion(x)}</Titulo>
-      <div role="status">{state?.enviada && x.esMia && x.pasos.length === 0 && <p className="rounded-xl bg-verde-claro p-3 font-semibold">{t('ale.enviada')}</p>}</div>
-      <Tarjeta className="grid gap-2">
+      <div role="status">{state?.enviada && x.esMia && x.pasos.length === 0 && <p className="rounded-lg border-l-4 border-verde bg-verde-claro px-4 py-3 font-semibold">{t('ale.enviada')}</p>}</div>
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[1.6fr_1fr] lg:grid-rows-[auto_1fr]">
+      <Tarjeta className="grid gap-2 lg:col-start-2">
         <p className="text-[1.2rem] font-semibold">{estadoDe(x)}</p>
         <p><strong>{t(x.abierta ? 'ale.esAbierta' : 'ale.esReservada')}.</strong> {t('ale.laVen', { nombres: new Intl.ListFormat('es').format(x.laVen) })}</p>
         {x.coordinaConInteres && x.bloquea && <p>{t('ale.interes')}</p>}
       </Tarjeta>
+      <div className="grid gap-8 lg:col-start-1 lg:row-span-2 lg:row-start-1">
       <section className="grid gap-3">
         <p className="text-base text-suave">{t('ale.de', { autor: x.autor, fecha: fecha(x.creadoEn) })}</p>
         <p className="whitespace-pre-line wrap-anywhere">{x.texto}</p>
@@ -195,14 +197,6 @@ const Ficha = ({ p, x }: P) => {
           </dl>
         )}
       </section>
-      {(x.documentos.length > 0 || x.puedo.includes('ADJUNTAR')) && (
-        <section className="grid gap-3">
-          <h2>{t('ale.documentos')}</h2>
-          {x.documentos.length > 0 && <ul>{x.documentos.map((d) => <li key={d.id}><a className="inline-flex min-h-12 items-center wrap-anywhere" href={`/api/procesos/${p.id}/alegaciones/${x.id}/documentos/${d.id}`}>{d.nombre}</a><span className="text-base text-suave"> · {fecha(d.creadoEn)}</span></li>)}</ul>}
-          {x.puedo.includes('ADJUNTAR') && <Adjuntar p={p} x={x} />}
-        </section>
-      )}
-      {x.pasos.length > 0 && <Historia x={x} />}
       {abierto && (
         <Tarjeta className="grid gap-3">
           <h2>{t('ale.acuerdo')}</h2>
@@ -217,17 +211,28 @@ const Ficha = ({ p, x }: P) => {
           {principales.map((a) => <div key={a} className="grid gap-3"><Accion que={a} p={p} x={x} /></div>)}
         </section>
       )}
-      {otras.length > 0 && (
+      {x.pasos.length > 0 && <Historia x={x} />}
+      </div>
+      <div className="grid gap-6 lg:col-start-2">
+      {(x.documentos.length > 0 || x.puedo.includes('ADJUNTAR')) && (
         <section className="grid gap-3">
-          <h2>{t('ale.masOpciones')}</h2>
+          <h2>{t('ale.documentos')}</h2>
+          {x.documentos.length > 0 && <ul>{x.documentos.map((d) => <li key={d.id}><a className="inline-flex min-h-12 items-center wrap-anywhere" href={`/api/procesos/${p.id}/alegaciones/${x.id}/documentos/${d.id}`}>{d.nombre}</a><span className="text-base text-suave"> · {fecha(d.creadoEn)}</span></li>)}</ul>}
+          {x.puedo.includes('ADJUNTAR') && <Adjuntar p={p} x={x} />}
+        </section>
+      )}
+      {otras.length > 0 && (
+        <section className="grid gap-2">
           {otras.map(([a, titulo]) => (
-            <details key={a} className="rounded-2xl border border-linea bg-papel px-5 py-2">
+            <details key={a} className="rounded-lg border border-linea px-5 py-1">
               <summary className="min-h-12 cursor-pointer py-2.5 font-semibold">{t(titulo)}</summary>
               <div className="grid gap-3 pb-4"><Accion que={a} p={p} x={x} /></div>
             </details>
           ))}
         </section>
       )}
+      </div>
+      </div>
     </div>
   );
 };

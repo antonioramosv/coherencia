@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { consultas, useCambio } from '../api.ts';
-import { AreaTexto, Boton, Campo, Fallo, Opciones, Selector, Tarjeta, Titulo } from '../componentes.tsx';
+import { AreaTexto, Boton, Campo, Fallo, Nota, Opciones, Selector, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { t } from '../textos/index.ts';
 import { puedeAlegar } from './comun.tsx';
@@ -42,7 +42,7 @@ const Formulario = ({ p }: { p: DetalleProceso }) => {
     cambio.mutate({ metodo: 'POST', ruta: '/alegaciones', cuerpo }, { onSuccess: (r) => void ir(`/procesos/${p.id}/alegaciones/${r!.id}`, { replace: true, state: { enviada: true } }) });
   };
   return (
-    <div className="mx-auto grid max-w-xl gap-6">
+    <div className="grid max-w-2xl gap-6">
       <p><Link to={fijo ? `/procesos/${p.id}/patrimonio` : `/procesos/${p.id}/alegaciones`}>{t(fijo ? 'bien.volver' : 'ale.volver')}</Link></p>
       <Titulo>{t('ale.presentar')}</Titulo>
       {bien && <p className="text-[1.2rem] font-semibold">{bien.nombre}</p>}
@@ -50,17 +50,13 @@ const Formulario = ({ p }: { p: DetalleProceso }) => {
         <Selector etiqueta={t('ale.que')} valor={asunto} cambiar={(v) => setAsunto(v as Alegacion['asunto'])} opciones={asuntos.map((a) => ({ id: a, nombre: t(`ale.asunto.${a}`) }))} />
         {deBien && !fijo && <Selector etiqueta={t('ale.bien')} valor={bienId} cambiar={setBien} opciones={bienes} />}
         {asunto && !deBien && p.herencias.length > 1 && <Selector etiqueta={t('ale.herencia')} valor={herenciaId} cambiar={setHerencia} opciones={p.herencias} />}
-        <AreaTexto etiqueta={t('ale.texto')} ayuda={asunto ? t(`ale.ayuda.${asunto}`) : undefined} rows={6} required maxLength={3000} value={texto} onChange={(e) => setTexto(e.target.value)} />
-        {asunto === 'VALOR' && <Campo etiqueta={t('ale.valor')} opcional ayuda={t('ale.valorAyuda')} inputMode="decimal" maxLength={20} autoComplete="off" value={valor} onChange={(e) => setValor(e.target.value)} error={mal ? t('bien.valorMal') : null} />}
+        <AreaTexto etiqueta={t('ale.texto')} ayuda={asunto === 'VALOR' || asunto === 'DATOS' || asunto === 'BIEN_QUE_FALTA' ? t(`ale.ayuda.${asunto}`) : undefined} rows={6} required maxLength={3000} value={texto} onChange={(e) => setTexto(e.target.value)} />
+        {asunto === 'VALOR' && <Campo etiqueta={t('ale.valor')} opcional inputMode="decimal" maxLength={20} autoComplete="off" value={valor} onChange={(e) => setValor(e.target.value)} error={mal ? t('bien.valorMal') : null} />}
         <Opciones titulo={t('ale.quien')} nombre="quien" valor={quien} cambiar={setQuien} opciones={[
           { valor: 'reservada', texto: reservadaA(p), ayuda: t('ale.reservadaAyuda') },
           { valor: 'todos', texto: t('ale.paraTodos'), ayuda: t('ale.paraTodosAyuda') },
         ]} />
-        <Tarjeta className="grid gap-2">
-          <h2 className="text-[1.2rem]">{t('ale.antes')}</h2>
-          <p>{t('ale.antesFijo')}</p>
-          <p>{t('ale.antesPreferencias')}</p>
-        </Tarjeta>
+        <Nota>{t('ale.antesFijo')} {t('ale.antesPreferencias')}</Nota>
         <Fallo error={cambio.error} />
         <p><Boton type="submit" disabled={cambio.isPending}>{t('ale.enviar')}</Boton></p>
       </form>

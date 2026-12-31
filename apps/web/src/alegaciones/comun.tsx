@@ -40,7 +40,6 @@ export const SobreEsto = ({ p, bienId }: { p: DetalleProceso; bienId?: string })
   return (
     <section className="grid gap-3">
       <h3>{t(bienId ? 'ale.sobreBien' : 'ale.sobreInventario')}</h3>
-      {!bienId && <p>{t('ale.sobreInventarioAyuda')}</p>}
       {xs.length > 0 && <Filas p={p} xs={xs} />}
       {puedeAlegar(p) && <p><Enlace a={nueva(p, bienId)} estilo="secundario">{t(bienId ? 'ale.alegarBien' : 'ale.presentar')}</Enlace></p>}
     </section>
@@ -69,7 +68,7 @@ export const Resumen = ({ p }: { p: DetalleProceso }) => {
   return (
     <Tarjeta className="grid gap-2">
       <h2>{t('ale.titulo')}</h2>
-      {n > 0 ? <p className="rounded-xl bg-verde-claro p-3 font-semibold">{n === 1 ? t('ale.meTocaUna') : t('ale.meTocaVarias', { n })}</p> : <p>{t(data.length ? 'ale.nadaMio' : 'ale.resumen')}</p>}
+      <p className={n > 0 ? 'text-[1.2rem] font-semibold' : 'text-suave'}>{n === 1 ? t('ale.meTocaUna') : n ? t('ale.meTocaVarias', { n }) : t('ale.nadaMio')}</p>
       <p><Enlace a={`/procesos/${p.id}/alegaciones`} estilo="secundario">{t('ale.verTodas')}</Enlace></p>
     </Tarjeta>
   );

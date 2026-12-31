@@ -12,7 +12,7 @@ export default defineConfig({
   testDir: 'e2e',
   workers: 1,
   timeout: 60_000,
-  use: { deviceScaleFactor: process.env.CAPTURAS ? 2 : 1, actionTimeout: 10_000, baseURL: web, locale: 'es-ES', viewport: { width: 375, height: 812 } },
+  use: { deviceScaleFactor: process.env.CAPTURAS ? 2 : 1, actionTimeout: 10_000, baseURL: web, locale: 'es-ES', viewport: { width: 1280, height: 800 } },
   webServer: [
     {
       command: 'node e2e/base.mjs && node --import ./e2e/red.mjs ../api/dist/main.js',

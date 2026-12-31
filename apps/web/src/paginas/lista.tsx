@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { consultas, llamar } from '../api.ts';
-import { Boton, Campo, Cargando, Enlace, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
+import { Boton, Campo, Cargando, Encabezado, Enlace, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
 import { fecha, t } from '../textos/index.ts';
 import { CamposHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
 
@@ -12,23 +12,25 @@ const toca = (p: ResumenProceso) => t(!p.abierto ? 'lista.tocaEsperar' : p.misPr
 export const Lista = () => {
   const { data, error } = useQuery(consultas.procesos);
   return (
-    <div className="grid gap-6">
-      <Titulo>{t('lista.titulo')}</Titulo>
+    <div className="grid gap-8">
+      <Encabezado titulo={t('lista.titulo')}>{!!data?.length && <Enlace a="/nueva" estilo="secundario">{t('lista.nueva')}</Enlace>}</Encabezado>
       <Fallo error={error} />
       {!data ? !error && <Cargando /> : data.length === 0 ? <p className="max-w-prose">{t('lista.vacia')}</p> : (
-        <ul className="grid gap-4 md:grid-cols-2">
+        <ul className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {data.map((p) => (
             <li key={p.id}>
-              <Tarjeta className="grid h-full gap-2">
-                <h2><Link to={`/procesos/${p.id}`}>{p.nombre}</Link></h2>
-                <p>{t(`fase.${p.fase}`)}{p.plazoFase && ` · ${fecha(p.plazoFase)}`}</p>
-                <p><span className="text-suave">{t('lista.toca')}:</span> <strong>{toca(p)}</strong></p>
+              <Tarjeta className="relative grid h-full content-between gap-6 hover:border-verde">
+                <div>
+                <h2><Link className="no-underline after:absolute after:inset-0" to={`/procesos/${p.id}`}>{p.nombre}</Link></h2>
+                <p className="text-suave">{t(`fase.${p.fase}`)}{p.plazoFase && ` · ${t('fase.hasta', { fecha: fecha(p.plazoFase) })}`}</p>
+                </div>
+                <p className="font-semibold">{toca(p)}</p>
               </Tarjeta>
             </li>
           ))}
         </ul>
       )}
-      <p><Enlace a="/nueva" estilo={data?.length ? 'secundario' : 'principal'}>{t('lista.nueva')}</Enlace></p>
+      {data?.length === 0 && <p><Enlace a="/nueva">{t('lista.nueva')}</Enlace></p>}
     </div>
   );
 };
@@ -49,11 +51,8 @@ export const Nueva = () => {
   });
   return (
     <form className="mx-auto grid max-w-xl gap-6" onSubmit={(e) => { e.preventDefault(); crear.mutate(); }}>
-      <div className="grid gap-2">
-        <Titulo>{t('nueva.titulo')}</Titulo>
-        <p>{t('nueva.intro')}</p>
-      </div>
-      <Campo etiqueta={t('nueva.miNombre')} ayuda={t('nueva.miNombreAyuda')} autoComplete="given-name" required maxLength={80} value={miNombre} onChange={(e) => setMiNombre(e.target.value)} />
+      <Titulo>{t('nueva.titulo')}</Titulo>
+      <Campo etiqueta={t('nueva.miNombre')} autoComplete="given-name" required maxLength={80} value={miNombre} onChange={(e) => setMiNombre(e.target.value)} />
       <Campo etiqueta={t('nueva.nombre')} ayuda={t('nueva.nombreAyuda')} required maxLength={120} value={nombre} onChange={(e) => setNombre(e.target.value)} />
       <CamposHerencia valor={herencia} cambiar={setHerencia} />
       <Fallo error={crear.error} />
