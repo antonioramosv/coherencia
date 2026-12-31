@@ -252,6 +252,9 @@
   .co-balanza .mas { left: 50%; background: var(--color-pizarra); }
   .co-balanza .menos { right: 50%; background: var(--color-oro); }
   .co-conjunto { display: flex; flex-wrap: wrap; gap: .2rem 1rem; padding-top: .9rem !important; border-top: 2px solid var(--color-tinta); }
+  .co-lista { margin-top: .8rem !important; }
+  .co-lista li { padding-block: .8rem; border-top: 1px solid var(--color-linea); overflow-wrap: anywhere; }
+  .co-lista .co-suave { display: block; }
   .co-completo { display: grid; gap: 2.5rem 2rem; margin-top: 1.75rem !important; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
   .co-completo li { display: grid; grid-template-columns: 7rem 1fr; gap: 0 1.25rem; align-items: center; align-content: start; }
   .co-completo .co-anillo { grid-row: span 2; }

@@ -6,3 +6,4 @@ export * from './alegaciones.js';
 export * from './voluntad.js';
 export * from './preferencias.js';
 export * from './mensajes.js';
+export * from './propuesta.js';

@@ -77,6 +77,8 @@ export interface Obligatoria {
    * false: descuenta de la parte, porque lo dice el testamento o porque lo asigna quien coordina.
    */
   aparte?: boolean;
+  /** Lo propone quien coordina y no una condición de la herencia. Solo cambia la explicación. */
+  decidida?: boolean;
   /** Solo si va aparte: el testamento dice que la deuda del bien la paga quien lo recibe (art. 867 CC). */
   pagaCarga?: boolean;
 }

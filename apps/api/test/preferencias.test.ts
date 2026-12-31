@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { documento } from '../src/app.ts';
 import { arrancar, buzon, type Entorno, HERENCIA, type Persona } from './ayuda.ts';
-import { type Familia, familia } from './ayuda-familia.ts';
+import { type Familia, familia, leerTodo } from './ayuda-familia.ts';
 
 let e: Entorno;
 let f: Familia;
@@ -175,7 +174,7 @@ describe('cerrar la fase', () => {
 });
 
 describe('bienes que nadie quiere', () => {
-  const decidir = (id: string, d: object) => f.marta.agente.put(`${f.url}/preferencias/sin-interes/${id}`).send({ motivo: 'Nadie lo quiere', ...d });
+  const decidir = (id: string, d: object) => f.marta.agente.put(`${f.url}/propuesta/destinos/${id}`).send({ motivo: 'Nadie lo quiere', ...d });
   const no = (...xs: string[]) => ({ bienes: xs.map((x) => eleccion(x, 'NO')) });
 
   it('se listan al cerrar y quien coordina decide qué se hace con cada uno', async () => {
@@ -214,19 +213,7 @@ describe('bienes que nadie quiere', () => {
 
 /** Tabla de la sección 6 de la especificación, celda a celda. */
 describe('tabla de privacidad', () => {
-  /** Todo lo que puede leer una persona, de todas las rutas de lectura de la API. */
-  const todoLoQueLee = async (a: Persona) => {
-    const alegaciones = (await a.agente.get(`${f.url}/alegaciones`)).body as { id: string }[];
-    const rutas = Object.entries(documento(e.app).paths).filter(([r, m]) => 'get' in m && (r.includes('{procesoId}') || r === '/api/procesos')).map(([r]) => r);
-    expect(rutas.length).toBeGreaterThan(10);
-    const textos: string[] = [];
-    for (const r of rutas) {
-      const url = r.replace('{procesoId}', f.id).replace('{alegacionId}', alegaciones[0]?.id ?? bienes[0]).replace(/\{\w+\}/g, bienes[0]);
-      const x = await a.agente.get(url);
-      textos.push(`${r} ${x.status} ${x.text ?? ''}`);
-    }
-    return textos;
-  };
+  const todoLoQueLee = (a: Persona) => leerTodo(e, f, a, bienes[0]);
   const RASTROS = [SECRETOS.privado, SECRETOS.compartido, String(SECRETOS.aportacion), 'MUCHO', 'GUSTARIA', '"puntos"'];
   const sinRastro = async (a: Persona, rastros = RASTROS) => {
     for (const t of await todoLoQueLee(a)) for (const s of rastros) expect(t).not.toContain(s);
@@ -271,7 +258,7 @@ describe('tabla de privacidad', () => {
         const { personas } = await f.ver(f.marta, 'preferencias/recibidas');
         expect(personas[0]).toMatchObject({ participanteId: ana.id, enviado: true, aportacionMaxCent: SECRETOS.aportacion, elecciones: [{ motivo: SECRETOS.privado, puntos: 75 }, { motivo: SECRETOS.compartido, motivoCompartido: true, puntos: 25 }, { nivel: 'NO' }] });
       }
-      // El motivo compartido llega a los demás al publicar la propuesta, que todavía no existe
+      // El motivo compartido llega a los demás al publicar la propuesta: propuesta.test.ts
       for (const a of [bruno, notaria]) {
         await a.agente.get(`${f.url}/preferencias/recibidas`).expect(403);
         await sinRastro(a, RASTROS.slice(0, 5));
