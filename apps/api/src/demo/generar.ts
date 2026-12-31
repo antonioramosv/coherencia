@@ -49,6 +49,10 @@ try {
   // El número de cada mensaje lo pone la base de datos, en el orden en que llegan
   tablas.find(([m]) => m === 'Mensaje')?.[1].sort((a, b) => Number(a.n) - Number(b.n));
   for (const [, filas] of tablas) for (const f of filas) for (const [k, v] of Object.entries(f)) if (typeof v === 'bigint') delete f[k];
+  // La lista enseña primero lo último: así empieza por la primera fase
+  const procesos = tablas.find(([m]) => m === 'Proceso')![1].sort((a, b) => Number(a.creadoEn) - Number(b.creadoEn));
+  const fechas = procesos.map((p) => p.creadoEn).reverse();
+  procesos.forEach((p, i) => { p.creadoEn = fechas[i]; });
   // La foto se reconoce por su nombre: en la demo no hay almacén
   for (const f of tablas.find(([m]) => m === 'Adjunto')![1]) f.clave = `${String(f.nombre).split('.')[0]}.${String(f.clave)}`;
   await app.close();

@@ -2,8 +2,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-export const PUERTOS = { api: 3100, web: 5174, smtp: 1026 };
+export const PUERTOS = { api: 3100, web: 5174, smtp: 1026, apiDemo: 3101, webDemo: 5175 };
 const web = `http://localhost:${PUERTOS.web}`;
+export const webDemo = `http://localhost:${PUERTOS.webDemo}`;
 const base = process.env.DATABASE_URL ?? 'postgresql://coherencia:coherencia@localhost:5432/coherencia';
 const DATABASE_URL = base.replace(/\/[^/?]+(\?|$)/, '/coherencia_e2e$1');
 
@@ -23,5 +24,12 @@ export default defineConfig({
       env: { ...DATOS, BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), PROXIES: '1', SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
     },
     { command: 'pnpm vite preview', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
+    // Publicada como demo, con la misma base de datos
+    {
+      command: 'node --import ./e2e/red.mjs ../api/dist/main.js',
+      url: `http://localhost:${PUERTOS.apiDemo}/api/demo`,
+      env: { ...DATOS, APP_URL: webDemo, PORT: String(PUERTOS.apiDemo), PROXIES: '1', MODO_DEMO: '1' },
+    },
+    { command: 'pnpm vite preview --bypass-lock', url: webDemo, env: { API_URL: `http://localhost:${PUERTOS.apiDemo}`, PUERTO_WEB: String(PUERTOS.webDemo) } },
   ],
 });

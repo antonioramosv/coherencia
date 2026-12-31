@@ -1,4 +1,4 @@
-import type { Alegacion, Avisos, Cierre, Conversacion, DetalleProceso, Evento, HerenciaDeCuenta, Inventario, MiPropuesta, MisPreferencias, PreferenciasRecibidas, ProcesoEnLista, SeguimientoPreferencias, SesionAbierta, Simulador, SinInteres, SinLeer, Taller, Voluntad, Yo } from '@coherencia/comun';
+import type { Alegacion, Avisos, Cierre, Conversacion, DetalleProceso, EstadoDemo, Evento, HerenciaDeCuenta, Inventario, MiPropuesta, MisPreferencias, PreferenciasRecibidas, ProcesoEnLista, SeguimientoPreferencias, SesionAbierta, Simulador, SinInteres, SinLeer, Taller, Voluntad, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { t } from './textos/index.ts';
@@ -39,6 +39,7 @@ export const cliente = new QueryClient({
 
 export const consultas = {
   yo: queryOptions({ queryKey: ['yo'], queryFn: () => llamar<Yo>('GET', '/yo').catch((e: ErrorApi) => (e.estado === 401 ? null : Promise.reject(e))) }),
+  demo: queryOptions({ queryKey: ['demo'], queryFn: () => llamar<EstadoDemo>('GET', '/demo'), staleTime: Infinity }),
   sesiones: queryOptions({ queryKey: ['cuenta', 'sesiones'], queryFn: () => llamar<SesionAbierta[]>('GET', '/yo/sesiones') }),
   misHerencias: queryOptions({ queryKey: ['procesos', 'cuenta'], queryFn: () => llamar<HerenciaDeCuenta[]>('GET', '/yo/herencias') }),
   /** Cuelga de los procesos: cualquier cambio en uno la vuelve a pedir. */

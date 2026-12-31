@@ -60,6 +60,7 @@ export class DemoService {
 
   /** Borra las caducadas y dice cuántas. */
   async limpiar(max = 1000) {
+    await this.limites.limpiar();
     const viejas = await this.prisma.demo.findMany({ where: { caducaEn: { lt: new Date() } }, orderBy: { caducaEn: 'asc' }, take: max, select: { id: true } });
     let n = 0;
     for (const { id } of viejas) {
