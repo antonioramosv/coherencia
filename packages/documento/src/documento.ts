@@ -1,6 +1,6 @@
 import { CATEGORIAS, escribirFraccion, euros } from '@coherencia/comun';
 import type { z } from 'zod';
-import { comprobarAcuerdo, comprobarSinAcuerdo, DocumentoInvalido, dineroTotal, faltanEn, necesarias, necesariasEn, neto, suma } from './comprobar.js';
+import { comprobarAcuerdo, comprobarSinAcuerdo, DocumentoInvalido, dineroTotal, entero, faltanEn, legadosConDeuda, necesarias, necesariasEn, neto, suma } from './comprobar.js';
 import { COLOR, Lienzo, MARGEN } from './lienzo.js';
 import { ALCANCE, AVISO, CATEGORIA, CONFIDENCIAL, DERECHO, fecha, HITO, LEGITIMAS, lista, ORIGEN, PUNTO, REGLA, sede } from './textos.js';
 import { Acuerdo, SinAcuerdo, type Base, type BienDoc, type DatosAcuerdo, type DatosSinAcuerdo, type Punto } from './tipos.js';
@@ -104,6 +104,7 @@ const ficha = (l: Lienzo, d: Base, b: BienDoc, destino: string | null): void => 
   const claro: string[] = [
     ...(b.categoria === 'DINERO' ? [] : [`${ORIGEN[b.origenValor]}, ${fecha(b.fechaValor)}`]),
     ...(b.cargaCent ? [`Vale ${euros(b.valorCent)} y tiene ligada una deuda de ${euros(b.cargaCent)}`] : []),
+    ...(b.gravamenCent ? [`Se descuentan ${euros(b.gravamenCent)} por un derecho que va con el bien, como un usufructo`] : []),
   ];
   const lineas: string[] = [
     ...(b.descripcion ? [b.descripcion] : []),
@@ -181,12 +182,12 @@ const cuentas = (l: Lienzo, d: Acuerdo): void => {
     if (!t && !suyos.length) continue;
     const x = MARGEN + LADO + 18;
     const ancho = l.ancho - LADO - 18;
-    const cuenta = suyos.filter((s) => !s.aparte).map((s) => s.bien.nombre + (s.porcentaje < 100 ? ` (${s.porcentaje} %)` : ''));
+    const cuenta = suyos.filter((s) => !s.aparte).map((s) => s.bien.nombre + (entero(s) ? '' : ` (${escribirFraccion(s.parte)})`));
     const aparte = suyos.filter((s) => s.aparte);
     const lineas = [
       ...(cuenta.length ? [`Bienes: ${lista(cuenta)}${t ? `, por ${euros(t.bienes)}` : ''}.`] : t ? ['No recibe bienes a cuenta de su parte.'] : []),
       ...(t && t.dinero > 0 ? [`Recibe ${euros(t.dinero)} en dinero.`] : t && t.dinero < 0 ? [`Aporta ${euros(-t.dinero)} en dinero.`] : []),
-      ...aparte.map((s) => `Además de su parte: ${s.bien.nombre}, ${euros(neto(s.bien))}.`),
+      ...aparte.map((s) => `Además de su parte: ${s.bien.nombre}, ${euros(neto(s.bien) + (s.pagaCarga ? 0 : s.bien.cargaCent))}.${s.bien.cargaCent ? ` Su deuda, de ${euros(s.bien.cargaCent)}, la paga ${s.pagaCarga ? 'quien lo recibe' : 'la herencia'}.` : ''}`),
     ];
     const titulo = t ? `${p.nombre} · su parte es de ${euros(t.parte)}` : p.nombre;
     l.hueco(Math.max(LADO, l.alto(titulo, 'media', 12.5, ancho) + lineas.reduce((s, q) => s + l.alto(q, 'texto', 10.5, ancho) + 3, 4)) + 14);
@@ -218,7 +219,7 @@ const cuentas = (l: Lienzo, d: Acuerdo): void => {
   const [aportan, reciben] = [totales.filter((t) => t.dinero < 0), totales.filter((t) => t.dinero > 0)];
   const hay = dineroTotal(d);
   if (aportan.length)
-    l.p(`${hay ? `Para repartir hay ${euros(hay)} en dinero${d.herencias.some((h) => h.deudas.length) ? ', una vez descontadas las deudas' : ''}. ` : 'No queda dinero de la herencia para repartir. '}${lista(aportan.map((t) => `${nombre.get(t.id)} aporta ${euros(-t.dinero)}`))}. Así se completa lo que ${reciben.length === 1 ? 'recibe' : 'reciben'} ${lista(reciben.map((t) => `${nombre.get(t.id)} (${euros(t.dinero)})`))}.`);
+    l.p(`${hay ? `Para repartir hay ${euros(hay)} en dinero${d.herencias.some((h) => h.deudas.length) || legadosConDeuda(d).length ? ', una vez descontadas las deudas' : ''}. ` : 'No queda dinero de la herencia para repartir. '}${lista(aportan.map((t) => `${nombre.get(t.id)} aporta ${euros(-t.dinero)}`))}. Así se completa lo que ${reciben.length === 1 ? 'recibe' : 'reciben'} ${lista(reciben.map((t) => `${nombre.get(t.id)} (${euros(t.dinero)})`))}.`);
   else l.p('Nadie tiene que aportar dinero propio.');
 
   if (d.herencias.length > 1) {
@@ -278,7 +279,7 @@ export const documentoAcuerdo = async (datos: DatosAcuerdo): Promise<Uint8Array>
     if (b.destino === 'DONAR') return 'Se va a donar';
     const suyas = d.asignaciones.filter((a) => a.bienId === b.id);
     const clausula = [...new Set(suyas.flatMap((a) => a.clausula ?? []))];
-    return `Para ${lista(suyas.map((a) => nombre.get(a.personaId)! + (a.porcentaje < 100 ? ` (${a.porcentaje} %)` : '')))}${suyas[0].aparte ? ', además de su parte' : ''}${clausula.length ? `. Testamento: ${lista(clausula)}` : ''}`;
+    return `Para ${lista(suyas.map((a) => nombre.get(a.personaId)! + (entero(a) ? '' : ` (${escribirFraccion(a.parte)})`)))}${suyas[0].aparte ? ', además de su parte' : ''}${clausula.length ? `. Testamento: ${lista(clausula)}` : ''}`;
   });
   fechas(l, d);
 
@@ -313,7 +314,7 @@ export const documentoSinAcuerdo = async (datos: DatosSinAcuerdo): Promise<Uint8
   if (acordados.length) {
     l.p('Todas las personas cuyo acuerdo hace falta han dicho expresamente que están conformes. Estar de acuerdo en un punto suelto no obliga a aceptar el reparto completo.', { tras: 10 });
     l.tabla([{ titulo: 'Asunto', ancho: 2 }, { titulo: 'Qué se ha acordado', ancho: 4 }, { titulo: 'Desde', ancho: 2.2 }], acordados.map((p) => {
-      const que = p.tipo === 'DESTINO' ? `Es para ${lista(p.para!.map((x) => nombre.get(x.personaId)! + (x.porcentaje < 100 ? ` (${x.porcentaje} %)` : '')))}` : p.tipo === 'VALOR' ? `Vale ${euros(bien(p)!.valorCent)}` : p.tipo === 'INVENTARIO' ? `Los bienes y deudas de la versión ${d.inventario.version}` : PUNTO[p.tipo].si;
+      const que = p.tipo === 'DESTINO' ? `Es para ${lista(p.para!.map((x) => nombre.get(x.personaId)! + (entero(x) ? '' : ` (${escribirFraccion(x.parte)})`)))}` : p.tipo === 'VALOR' ? `Vale ${euros(bien(p)!.valorCent)}` : p.tipo === 'INVENTARIO' ? `Los bienes y deudas de la versión ${d.inventario.version}` : PUNTO[p.tipo].si;
       return [asunto(p), que, fecha(p.conformes.map((c) => c.fecha).sort().at(-1)!)];
     }));
   } else l.p('No hay ningún punto con la conformidad expresa de todos.');

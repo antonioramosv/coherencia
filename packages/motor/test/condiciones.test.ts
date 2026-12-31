@@ -60,7 +60,7 @@ describe('justicia del reparto', () => {
 describe('condiciones de origen', () => {
   it('asignación obligatoria a cuenta de la parte, aunque no lo quiera', async () => {
     const e = casoA();
-    const r = await reparto({ ...e, obligatorias: [{ bienId: 'reloj', personaId: 'carla', motivo: 'Cláusula 3' }] });
+    const r = await reparto({ ...e, obligatorias: [{ bienId: 'reloj', personaId: 'carla', motivo: 'Cláusula 3', aparte: false }] });
     expect(quien(r, 'reloj')).toEqual(['carla']);
     expect(saldo(r, 'carla').parteCent).toBe(11_000_000);
     expect(saldo(r, 'carla').explicacion).toContain('Reloj te corresponde por una condición: Cláusula 3.');
@@ -74,15 +74,17 @@ describe('condiciones de origen', () => {
 
   it('una donación en vida se suma al caudal y se descuenta de quien la recibió', async () => {
     const e = familia(70_000, 0, 0);
-    e.herencias[0].donacionesEnVida = [{ personaId: 'carla', importeCent: 3_000_000 }];
+    e.donaciones = [{ personaId: 'carla', valorHoyCent: 3_000_000, donantes: ['h'], dispensa: false }];
     const r = await reparto(e);
     expect(r.saldos.map((s) => s.parteCent)).toEqual([12_000_000, 12_000_000, 9_000_000]);
   });
 
   it('se detiene si la donación supera la parte', async () => {
     const e = casoA();
-    e.herencias[0].donacionesEnVida = [{ personaId: 'carla', importeCent: 30_000_000 }];
-    expect(await calcularReparto(e)).toMatchObject({ tipo: 'sin_solucion', causas: [{ tipo: 'donacion_supera_parte', excesoCent: 9_000_000 }] });
+    e.donaciones = [{ personaId: 'carla', valorHoyCent: 30_000_000, donantes: ['h'], dispensa: false }];
+    const r = await calcularReparto(e);
+    expect(r).toMatchObject({ tipo: 'sin_solucion', causas: [{ tipo: 'donacion_supera_parte', excesoCent: 9_000_000 }] });
+    expect(JSON.stringify(r)).toContain('conserva el exceso o lo compensa');
   });
 
   it('exclusiones y grupos', async () => {
@@ -125,14 +127,14 @@ describe('destinos y dinero', () => {
     expect(r.saldos.every((s) => s.parteCent === 6_000_000)).toBe(true);
   });
   it('copropiedad: resta la parte de cada persona', async () => {
-    const r = await reparto(conBien(casoB(), 'piso', { destino: 'copropiedad', copropiedad: [{ personaId: 'ana', porcentaje: 60 }, { personaId: 'bruno', porcentaje: 40 }] }));
+    const r = await reparto(conBien(casoB(), 'piso', { destino: 'copropiedad', copropiedad: [{ personaId: 'ana', num: 60, den: 100 }, { personaId: 'bruno', num: 40, den: 100 }] }));
     expect(quien(r, 'piso')).toEqual(['ana', 'bruno']);
     expect(saldo(r, 'ana').valorBienesCent).toBeGreaterThanOrEqual(9_000_000);
   });
   it('falta de liquidez', async () => {
     const e = casoC();
     e.herencias[0].deudasCent = 1_500_000;
-    expect(await calcularReparto(e)).toMatchObject({ tipo: 'falta_liquidez', faltas: [{ herenciaId: 'padre', importeCent: 1_500_000 }] });
+    expect(await calcularReparto(e)).toMatchObject({ tipo: 'falta_liquidez', faltas: [{ herenciasIds: ['padre'], importeCent: 1_500_000 }] });
     expect((await calcularReparto({ ...e, dineroConjunto: true })).tipo).not.toBe('falta_liquidez');
   });
   it('100 € entre tres cuadran al céntimo', async () => {

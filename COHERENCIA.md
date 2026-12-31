@@ -87,11 +87,12 @@ El inventario se puede usar sin iniciar un reparto y termina en un PDF con todo 
 ### 3.2 Voluntad y condiciones
 El coordinador sube el testamento y añade cada condición con su cláusula. Todos ven las condiciones, su origen y quién las introdujo, y pueden cuestionarlas.
 
-- Un bien es para una persona, dentro de su parte o además de su parte (legado aparte).
+- Un bien es para una persona. Por defecto lo recibe además de su parte (legado aparte), y hay que confirmarlo con la cláusula. Va dentro de su parte solo si el testamento lo dice.
+- La hipoteca de un legado aparte la paga la herencia, salvo que el testamento la ponga a cargo de quien lo recibe.
 - Un bien no puede ir a una persona.
 - Varios bienes van juntos.
 - Un bien no se puede vender.
-- Alguien recibió una donación en vida que cuenta.
+- Alguien recibió una donación en vida: quién donó, cuánto vale hoy y si hubo dispensa expresa. Con dispensa no se descuenta. Si donaron ambos padres, cuenta la mitad en cada herencia.
 - Otra persona tiene el usufructo: el bien cuenta por su valor sin él.
 
 La app avisa si las condiciones se contradicen. No interpreta el testamento: si un legado va aparte o una donación cuenta lo confirma un profesional.
@@ -110,7 +111,8 @@ Cada heredero, en privado:
 3. "Me importa mucho" tiene cupo: un tercio de los bienes, redondeado hacia arriba **[DECIDIR]**.
 4. Una barra compara el valor de lo más deseado con su parte y lo que podría aportar. Avisa si no cabe, pero no bloquea.
 5. Puede escribir un motivo y elegir si lo comparte después o lo reserva para el coordinador.
-6. Indica **cuánto dinero podría aportar como máximo** para compensar a los demás si recibe bienes por encima de su cuota (por defecto, 0 €).
+6. Puede indicar que **aceptaría compartir** un bien concreto con otras personas, con una explicación de lo que supone. Es tan privado como el resto.
+7. Indica **cuánto dinero podría aportar como máximo** para compensar a los demás si recibe bienes por encima de su cuota (por defecto, 0 €).
 
 Prototipo: `docs/prototipos/preferencias.html`.
 
@@ -161,10 +163,10 @@ Módulo puro (`packages/motor`), sin base de datos ni red. Con la misma entrada 
 Importes en **céntimos enteros**. Cuotas como fracciones de enteros. Nunca coma flotante para el dinero: el solucionador la usa por dentro, y su resultado se comprueba con enteros.
 
 - `q_ih`: cuota de la persona i en la herencia h. Suman 1 en cada herencia.
-- `v_j`: valor neto del bien j (valor menos la carga vinculada, por ejemplo su hipoteca).
-- `L_h`: dinero de la herencia menos deudas generales. `L = Σ_h L_h`.
+- `v_j`: valor neto del bien j (valor menos la deuda vinculada, por ejemplo su hipoteca, y menos lo que siempre va con el bien, por ejemplo un usufructo ajeno).
+- `L_h`: dinero de la herencia menos deudas generales y menos las hipotecas de los legados aparte que paga la herencia. `L = Σ_h L_h`.
 - `N_h = Σ v_j + L_h`: caudal de la herencia, sin legados aparte ni donados.
-- `C_ih`: donación en vida que cuenta para la persona i. `C_h` es la suma.
+- `C_ih`: donación en vida que cuenta para la persona i, por su valor de hoy y sin las dispensadas. `C_h` es la suma.
 - `p_ij`: puntos (0–100) de la persona i al bien j.
 - `M_i`: aportación máxima que admite la persona i.
 - `x_ij ∈ {0,1}`: 1 si el bien j va a la persona i.
@@ -187,13 +189,22 @@ Valores derivados:
 2. Un bien marcado "No lo quiero" no se asigna a esa persona, salvo asignación obligatoria.
 3. Se respetan las condiciones de origen: obligatorias, exclusiones y bienes que van juntos.
 4. Nadie aporta más de su límite: `−D_i ≤ M_i`.
-5. `Σ D_i = L` siempre. Es un invariante: si falla, se lanza un error y no se devuelve resultado.
+5. Con varias herencias, se respeta lo que se puede compensar entre ellas (4.2.1).
+6. `Σ D_i = L` siempre. Es un invariante: si falla, se lanza un error y no se devuelve resultado.
 
-Si alguna `L_h < 0`, el motor no calcula: indica que falta liquidez y que hay que marcar algún bien para vender. El coordinador puede permitir que el dinero de una herencia cubra las deudas de otra.
+Si alguna `L_h < 0`, el motor no calcula: indica que falta liquidez y que hay que marcar algún bien para vender. El coordinador puede permitir que el dinero de una herencia cubra las deudas de otra, solo si en ambas heredan las mismas personas.
 
 Los bienes marcados para vender salen de los asignables y su valor estimado pasa a `L_h`. La propuesta avisa de que el importe real puede variar. Los donados salen del caudal con valor 0. Los legados aparte salen del caudal y no cuentan en la satisfacción.
 
 Si una donación en vida supera la parte de quien la recibió, el motor se detiene y lo indica.
+
+#### 4.2.1 Compensar entre herencias
+
+1. **Primero, cada herencia por separado.** El motor busca un reparto en el que cada persona paga con su propio dinero lo que recibe de más en cada herencia, sin descontar lo que le deben en otra.
+2. **Si no existe, compensa en el conjunto**, y avisa del exceso en cada herencia y de sus posibles impuestos. Solo se compensa entre personas que heredan en las mismas herencias. Lo que se debe a las demás se paga aparte y cuenta para la aportación máxima.
+3. **Si juntas sería mejor**, usa el reparto por separado y avisa a quien coordina de cuánto mejoraría la persona menos satisfecha. La familia puede elegir el conjunto.
+
+El resultado también avisa de los legados sin confirmar, las hipotecas que paga la herencia, las donaciones dispensadas y los excesos que se podían evitar.
 
 ### 4.3 Objetivo, en este orden
 
@@ -218,9 +229,18 @@ Cada criterio se aplica sin empeorar los anteriores.
 Nunca mostrar solo "no hay solución". Hay que indicar la causa y las salidas:
 
 - Qué bien o condición lo impide.
-- Opciones: aumentar una aportación (con el **importe mínimo que falta**), vender el bien, dejarlo en copropiedad o revisar las condiciones.
+- Opciones: aumentar una aportación (con el **importe mínimo que falta**), vender el bien o revisar las condiciones.
 
-La copropiedad la decide el coordinador a mano, con porcentajes. El motor resta la parte de cada uno de su cuota y no la aplica por sí mismo, porque suele aplazar el conflicto.
+#### 4.5.1 Compartir un bien
+
+La copropiedad es siempre voluntaria y nunca sirve para cuadrar cuentas.
+
+- El motor calcula primero el reparto normal, con cada bien entero para una persona. Ese es siempre el resultado.
+- Aparte, ofrece a quien coordina la opción de compartir un bien si dos o más personas que podían recibirlo aceptaron compartirlo y la persona menos satisfecha mejora. Lo comparten todas las que aceptaron, a partes iguales. Los bienes se estudian de uno en uno.
+- Si no hay reparto normal, no se ofrece. Si no mejora o solo lo aceptó una persona, no se dice nada, tampoco el motivo.
+- Aplicarla exige que quien coordina la elija y que confirme cada una de esas personas. También se puede acordar a mano, con otras fracciones.
+- La parte de cada persona descuenta de su cuota, y sus puntos cuentan en proporción.
+- La propuesta avisa del riesgo: cualquiera puede pedir en cualquier momento que el bien se divida o se venda, salvo pacto de hasta diez años prorrogable (art. 400 CC). Conviene pactar uso, gastos y salida.
 
 ### 4.6 Explicaciones
 
@@ -285,9 +305,9 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **InventarioVersion** | proceso, número, contenido congelado (JSON), publicado_en |
 | **Comentario** | bien, autor, texto, tipo (comentario, recuerdo, bien que falta, valor cuestionado, condición cuestionada), estado |
 | **EnvioPreferencias** | participante, inventario_version, aportacion_max_cent, enviado_en |
-| **Preferencia** | envío, bien, nivel, puntos, motivo, motivo_compartido |
+| **Preferencia** | envío, bien, nivel, puntos, aceptaria_compartir, motivo, motivo_compartido |
 | **Propuesta** | proceso, inventario_version, número, estado, entrada_motor (JSON), version_motor, optimo, ajustada_manualmente |
-| **Asignacion** | propuesta, bien, participante, porcentaje (100 salvo copropiedad), obligatoria, aparte, motivo |
+| **Asignacion** | propuesta, bien, participante, parte_num, parte_den (1/1 salvo copropiedad), obligatoria, aparte, motivo |
 | **Saldo** | propuesta, participante, importe_cent, detalle por herencia (JSON), satisfacción, explicación |
 | **Reclamacion** | propuesta, autor, bien, tipo, texto, estado, respuesta, resuelta_por |
 | **Intercambio** | propuesta, de, a, bienes_ofrecidos, bienes_pedidos, estado |
@@ -373,7 +393,7 @@ Referencia para construir el producto, **no asesoramiento jurídico**. Un abogad
 - Los herederos mayores de edad y con libre administración de sus bienes pueden hacer la partición entre ellos (art. 1058 CC). La regla general es la **unanimidad**. De ahí la fase de aceptación.
 - El testador puede encargar la partición a alguien que no sea coheredero, y existe el contador-partidor dativo cuando no hay acuerdo (art. 1057 CC). Es una de las salidas de SIN_ACUERDO.
 - Hay que guardar la posible igualdad entre los lotes (art. 1061 CC), y un bien indivisible puede adjudicarse a uno que compense en dinero a los demás (art. 1062 CC). El motor sigue esa lógica.
-- **Varias herencias:** cada una es una comunidad distinta y los excesos se miden en cada una. En un caso con las herencias de un padre y una madre, el Tribunal Superior de Justicia de Galicia descartó que la compensación recíproca fuera una donación (sentencia 111/2026, según el [resumen publicado](https://www.fiscal-impuestos.com/ISD-ITPO-extincion-simultanea-comunidades-hereditarias-excesos)). Puede haber otros impuestos.
+- **Varias herencias:** cada una es una comunidad distinta y los excesos se miden en cada una. Solo se pueden repartir como un conjunto entre quienes heredan en todas ([resolución de 4 de octubre de 2021](https://www.boe.es/buscar/doc.php?id=BOE-A-2021-17944)). En un caso con las herencias de un padre y una madre, el Tribunal Superior de Justicia de Galicia descartó que la compensación recíproca fuera una donación (sentencia 111/2026, según el [resumen publicado](https://www.fiscal-impuestos.com/ISD-ITPO-extincion-simultanea-comunidades-hereditarias-excesos)). Puede haber otros impuestos.
 - **Territorio:** los derechos civiles propios, como el gallego, pueden tener reglas distintas. El territorio se elige de una lista (común, Galicia, otro, no lo sé, extranjero). El inventario sirve para todos. El reparto, al principio, solo para el derecho común y Galicia.
 - **Menores o personas con apoyos:** la app avisa de que puede hacer falta autorización o un representante distinto si hay conflicto de interés.
 - **Aceptar en la app no equivale a formalizar la partición.** Se muestra antes de aceptar y en el PDF.

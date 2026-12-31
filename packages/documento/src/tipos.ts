@@ -11,7 +11,8 @@ const cent = z.number().int().refine(Number.isSafeInteger);
 const importe = cent.min(0);
 const dia = z.iso.date();
 const fraccion = { num: z.number().int().min(1), den: z.number().int().min(1) };
-const porcentaje = z.number().int().min(1).max(100);
+/** Parte de un bien: 1/1 salvo en copropiedad. */
+const parte = z.strictObject(fraccion).default({ num: 1, den: 1 });
 
 /** Punto 22 de las respuestas legales. La mayoría pactada de antemano (7) no se ofrece todavía. */
 export const REGLAS = ['ACUERDO_DE_TODOS', 'TESTADOR', 'CONTADOR_PARTIDOR', 'CONTADOR_PARTIDOR_DATIVO', 'MAYORIA_GALICIA', 'TERCERO', 'DIVISION_JUDICIAL'] as const;
@@ -50,7 +51,10 @@ export const BienDoc = z.strictObject({
   /** Datos transformados del Catastro. La foto y el plano se enlazan, no se copian. */
   catastro: z.strictObject({ uso: texto.optional(), superficieM2: z.number().optional(), anio: z.number().int().optional(), parcelaM2: z.number().optional(), consultadoEn: dia }).optional(),
   valorCent: importe,
+  /** Deuda vinculada, por ejemplo una hipoteca. */
   cargaCent: importe.default(0),
+  /** Lo que resta valor y va siempre con el bien, por ejemplo un usufructo ajeno. */
+  gravamenCent: importe.default(0),
   origenValor: z.enum(ORIGENES_VALOR),
   fechaValor: dia,
   destino: z.enum(['REPARTIR', 'VENDER', 'DONAR', 'COPROPIEDAD']),
@@ -76,9 +80,11 @@ export const Acuerdo = z.strictObject({
   asignaciones: z.array(z.strictObject({
     bienId: id,
     personaId: id,
-    porcentaje: porcentaje.default(100),
+    parte,
     /** Legado que va además de su parte. */
     aparte: z.boolean().default(false),
+    /** Solo si va aparte: el testamento dice que la deuda del bien la paga quien lo recibe. Si no, la paga la herencia. */
+    pagaCarga: z.boolean().default(false),
     /** Cláusula del testamento que lo dispone. La ven todos los participantes. */
     clausula: texto.optional(),
   })),
@@ -96,7 +102,7 @@ export const Punto = z.discriminatedUnion('tipo', [
   z.strictObject({ tipo: z.literal('INVENTARIO'), conformes }),
   z.strictObject({ tipo: z.literal('VALOR'), bienId: id, conformes }),
   /** `para` solo se imprime si el punto está acordado: pendiente, sería revelar una propuesta. */
-  z.strictObject({ tipo: z.literal('DESTINO'), bienId: id, para: z.array(z.strictObject({ personaId: id, porcentaje: porcentaje.default(100) })).min(1).optional(), conformes }),
+  z.strictObject({ tipo: z.literal('DESTINO'), bienId: id, para: z.array(z.strictObject({ personaId: id, parte })).min(1).optional(), conformes }),
   z.strictObject({ tipo: z.literal('COMPENSACIONES'), conformes }),
 ]);
 

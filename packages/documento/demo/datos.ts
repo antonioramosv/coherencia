@@ -7,19 +7,20 @@ type Base = Omit<DatosSinAcuerdo, 'puntos'>;
 const e = (n: number) => n * 100;
 
 /** Se copian campo a campo: el documento no admite satisfacción, puntos ni explicaciones. */
-const repartir = async (entrada: Entrada): Promise<Pick<DatosAcuerdo, 'asignaciones' | 'saldos'>> => {
+export const repartir = async (entrada: Entrada): Promise<Pick<DatosAcuerdo, 'asignaciones' | 'saldos'>> => {
   const r = await calcularReparto(entrada);
   if (r.tipo !== 'reparto') throw new Error(r.tipo);
   return {
-    asignaciones: r.asignaciones.map(({ bienId, personaId, porcentaje, aparte }) => ({ bienId, personaId, porcentaje, aparte })),
+    asignaciones: r.asignaciones.map(({ bienId, personaId, parte, aparte }) => ({ bienId, personaId, parte, aparte })),
     saldos: r.saldos.map((s) => ({ personaId: s.personaId, porHerencia: s.porHerencia.map(({ herenciaId, parteCent, valorBienesCent, importeCent }) => ({ herenciaId, parteCent, valorBienesCent, importeCent })) })),
   };
 };
 const paraMotor = (b: Base, puntos: Record<string, Record<string, number>>, aporta: Record<string, number>): Entrada => ({
   herencias: b.herencias.map((h) => ({
-    id: h.id, nombre: h.nombre, cuotas: h.cuotas, deudasCent: h.deudas.reduce((s, x) => s + x.importeCent, 0), donacionesEnVida: h.donaciones,
+    id: h.id, nombre: h.nombre, cuotas: h.cuotas, deudasCent: h.deudas.reduce((s, x) => s + x.importeCent, 0),
     dineroCent: b.bienes.filter((x) => x.categoria === 'DINERO' && x.herencias[0].herenciaId === h.id).reduce((s, x) => s + x.valorCent, 0),
   })),
+  donaciones: b.herencias.flatMap((h) => (h.donaciones ?? []).map((x) => ({ personaId: x.personaId, valorHoyCent: x.importeCent, donantes: [h.id], dispensa: false }))),
   personas: b.personas.filter((p) => puntos[p.id]).map((p) => ({ id: p.id, nombre: p.nombre, puntos: puntos[p.id], aportacionMaxCent: e(aporta[p.id] ?? 0) })),
   bienes: b.bienes.filter((x) => x.categoria !== 'DINERO').map((x) => ({ id: x.id, nombre: x.nombre, valorCent: x.valorCent, cargaCent: x.cargaCent, herencias: x.herencias, destino: x.destino.toLowerCase() as 'repartir' })),
 });
