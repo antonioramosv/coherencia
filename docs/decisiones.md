@@ -68,6 +68,21 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-8 | 2026-12-31 | En el anillo, la vuelta completa es la parte de cada persona. Lo que aporta va por fuera, en el color del dinero. | Así se ve que todas las partes se completan, y aportar no parece una pérdida. |
 | UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). |
 
+## Documento final en PDF
+
+Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| PDF-1 | 2026-12-31 | El documento no lleva espacio para firmas. | Firmado, podría valer como reparto privado (punto 12 de las respuestas legales). Es una base para formalizarlo. |
+| PDF-2 | 2026-12-31 | Con «acuerdo de todos» no se genera si falta una aceptación. Con las demás reglas indica quién decide y quién ha alegado, sin el motivo. | Alegar no puede ocultar que alguien no está conforme (punto 22). |
+| PDF-3 | 2026-12-31 | La regla de cierre se indica por herencia. | Una mayoría en una herencia no decide sobre otra (punto 22). |
+| PDF-4 | 2026-12-31 | Sin acuerdo, un punto solo figura como acordado si todos lo han confirmado expresamente. De los pendientes se dice cuántas personas están conformes, no quiénes ni qué se propuso. | El silencio no es aceptación, y las propuestas de una negociación son confidenciales (punto 18). Con dos personas se puede deducir. |
+| PDF-5 | 2026-12-31 | El documento sin acuerdo no sirve como prueba de haber negociado antes de un juicio. | Ese documento es distinto: lo firman todos y no lleva propuestas (punto 18). Está por hacer. |
+| PDF-6 | 2026-12-31 | La foto y el plano del Catastro se enlazan a la Sede. Las fotos son de la familia. | Su licencia no permite copiarlos (punto 21). |
+| PDF-7 | 2026-12-31 | Los avisos finales salen de los datos: valores antiguos, representantes, deudas, excesos por herencia o ventas previstas. | Ayudan a quien lo formaliza sin interpretar el testamento ni calcular impuestos. |
+| PDF-8 | 2026-12-31 | Las partes de un bien compartido son fracciones, y la hipoteca de un legado cuenta como deuda de la herencia salvo `pagaCarga`. | Sigue al motor 0.2.0 (ML-2 y MC-6). Con las cuentas antiguas, el documento rechazaría esos repartos. |
+
 ## Motor: cambios por la ley
 
 Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legales del 30 de diciembre de 2026, dadas por Claude con fuentes públicas y pendientes de un profesional. Los casos A, B y C no cambian.

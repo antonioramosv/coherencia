@@ -1,0 +1,35 @@
+{
+  "name": "@coherencia/documento",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "ejemplos": "tsc -p tsconfig.build.json && node demo/generar.ts"
+  },
+  "dependencies": {
+    "@coherencia/comun": "workspace:*",
+    "@expo-google-fonts/figtree": "^0.4.1",
+    "pdfkit": "^0.21.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@coherencia/motor": "workspace:*",
+    "@types/node": "^22.20.8",
+    "@types/pdfkit": "^0.17.7",
+    "pdfjs-dist": "^5.4.296",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
