@@ -17,7 +17,7 @@ export class DatosService {
     ]);
     return {
       generadoEn: new Date().toISOString(),
-      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn },
+      cuenta: { nombre: u.nombre, correo: u.email, idioma: u.idioma, creadaEn: u.creadoEn, novedadesVistasEn: u.novedadesVistasEn },
       sesiones,
       herencias: await Promise.all(participaciones.map(async (p) => {
         const base = { nombre: p.proceso.nombre, fase: p.proceso.fase, miNombre: p.nombre, miCorreo: p.email, miPapel: p.rol };

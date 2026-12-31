@@ -146,6 +146,8 @@ export const Evento = z.object({
   actor: z.string().nullable(),
   /** Persona o herencia afectada, si todavía existe. */
   sobre: z.string().nullable(),
+  /** Para enlazarlo, si todavía existe. */
+  bienId: id.nullable(),
 });
 
 export type CambiarPerfil = z.infer<typeof CambiarPerfil>;
