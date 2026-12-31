@@ -71,3 +71,14 @@ export class VerMensajesDto extends createZodDto(c.VerMensajes) {}
 export class EscribirMensajeDto extends createZodDto(c.EscribirMensaje) {}
 export class MarcarLeidoDto extends createZodDto(c.MarcarLeido) {}
 export class AjustarConversacionDto extends createZodDto(c.AjustarConversacion) {}
+export class CambiarNecesariasDto extends createZodDto(c.CambiarNecesarias) {}
+export class CierreDto extends createZodDto(c.Cierre) {}
+export class PruebaDto extends createZodDto(c.Prueba) {}
+export class ResponderPropuestaDto extends createZodDto(c.ResponderPropuesta) {}
+export class ProponerIntercambioDto extends createZodDto(c.ProponerIntercambio) {}
+export class ResponderIntercambioDto extends createZodDto(c.ResponderIntercambio) {}
+export class ConvocarEncuentroDto extends createZodDto(c.ConvocarEncuentro) {}
+export class ProbarCambiosDto extends createZodDto(c.ProbarCambios) {}
+export class TerminarEncuentroDto extends createZodDto(c.TerminarEncuentro) {}
+export class RetomarDto extends createZodDto(c.Retomar) {}
+export class CerrarDto extends createZodDto(c.Cerrar) {}

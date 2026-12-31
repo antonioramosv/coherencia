@@ -14,8 +14,8 @@ const fraccion = { num: z.number().int().min(1), den: z.number().int().min(1) };
 /** Parte de un bien: 1/1 salvo en copropiedad. */
 const parte = z.strictObject(fraccion).default({ num: 1, den: 1 });
 
-/** Punto 22 de las respuestas legales. La mayoría pactada de antemano (7) no se ofrece todavía. */
-export const REGLAS = ['ACUERDO_DE_TODOS', 'TESTADOR', 'CONTADOR_PARTIDOR', 'CONTADOR_PARTIDOR_DATIVO', 'MAYORIA_GALICIA', 'TERCERO', 'DIVISION_JUDICIAL'] as const;
+/** Punto 22 de las respuestas legales. La mayoría pactada (7), solo con un contador-partidor que la confirma. */
+export const REGLAS = ['ACUERDO_DE_TODOS', 'TESTADOR', 'CONTADOR_PARTIDOR', 'CONTADOR_PARTIDOR_DATIVO', 'MAYORIA_GALICIA', 'TERCERO', 'MAYORIA_PACTADA', 'DIVISION_JUDICIAL'] as const;
 export const HITOS = ['INVITACION', 'INVENTARIO_ABIERTO', 'INVENTARIO_CONFIRMADO', 'PREFERENCIAS_CERRADAS', 'PROPUESTA_PUBLICADA', 'ALEGACIONES_RESPONDIDAS', 'CIERRE'] as const;
 
 export const HerenciaDoc = z.strictObject({
@@ -24,7 +24,8 @@ export const HerenciaDoc = z.strictObject({
   fallecido: texto,
   fechaFallecimiento: dia.optional(),
   derecho: z.enum(['COMUN', 'GALICIA', 'OTRO', 'NO_SE_SABE', 'EXTRANJERO']),
-  hayTestamento: z.boolean(),
+  /** Nulo si no se sabe. */
+  hayTestamento: z.boolean().nullable(),
   cuotas: z.array(z.strictObject({ personaId: id, ...fraccion })).min(1),
   deudas: z.array(z.strictObject({ concepto: texto, importeCent: importe })),
   donaciones: z.array(z.strictObject({ personaId: id, importeCent: importe })).default([]),

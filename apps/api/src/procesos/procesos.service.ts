@@ -1,21 +1,29 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CambiarCuotas, CambiarHerencia, CrearHerencia, CrearProceso, DetalleProceso, Evento, ResumenProceso } from '@coherencia/comun';
+import { type CambiarCuotas, type CambiarHerencia, type CambiarNecesarias, type CrearHerencia, type CrearProceso, type DetalleProceso, type Evento, pideQuienDecide, problemaDeRegla, type ResumenProceso } from '@coherencia/comun';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Participante, Prisma, Proceso, Rol, Usuario } from '../generado/client.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type DatosEvento, registrar } from './eventos.ts';
+import { faltaPorResponder } from '../cierre/estado.ts';
 import { decidePor, preguntasPara } from '../propuesta/pendiente.ts';
 import { contradicciones } from '../voluntad/revisar.ts';
 import { fotografiar } from './foto.ts';
 import { FasesService } from './fases.service.ts';
 
-type Toca = Pick<ResumenProceso, 'misPreferencias' | 'hayPropuesta' | 'tePreguntan'>;
-const NADA: Toca = { misPreferencias: null, hayPropuesta: false, tePreguntan: false };
+type Toca = Pick<ResumenProceso, 'misPreferencias' | 'hayPropuesta' | 'tePreguntan' | 'faltaTuRespuesta'>;
+const NADA: Toca = { misPreferencias: null, hayPropuesta: false, tePreguntan: false, faltaTuRespuesta: false };
 const resumen = (p: Proceso, miRol: Rol, toca = NADA): ResumenProceso => ({
   id: p.id, nombre: p.nombre, fase: p.fase, plazoFase: p.plazoFase?.toISOString() ?? null, miRol, abierto: miRol === 'COORDINADOR' || p.fase !== 'BORRADOR', ...toca,
 });
+type Regla = Parameters<typeof problemaDeRegla>[0];
+/** La regla de cierre tiene que valer para esa herencia. Deja a nulo quién decide si la regla no lo pide. */
+const conRegla = (d: Regla) => {
+  const problema = problemaDeRegla(d);
+  if (problema) throw new BadRequestException(problema);
+  return { regla: d.regla, reglaDecide: pideQuienDecide(d.regla) ? d.reglaDecide! : null };
+};
 const conFecha = <T extends { fechaFallecimiento?: string | null }>({ fechaFallecimiento: f, ...h }: T) => ({
   ...h, fechaFallecimiento: f ? new Date(f) : f,
 });
@@ -30,12 +38,14 @@ export class ProcesosService {
   }
 
   private async toca(p: Proceso, yo: Participante): Promise<Toca> {
-    const [misPreferencias, publicadas, preguntas] = await Promise.all([
+    const persona = yo.rol === 'OBSERVADOR' ? null : decidePor(yo);
+    const [misPreferencias, publicadas, preguntas, falta] = await Promise.all([
       this.misPreferencias(p, yo),
       p.fase === 'BORRADOR' ? 0 : this.prisma.propuesta.count({ where: { procesoId: p.id, publicadaEn: { not: null } } }),
-      preguntasPara(this.prisma, p, yo.rol === 'OBSERVADOR' ? null : decidePor(yo)),
+      preguntasPara(this.prisma, p, persona),
+      faltaPorResponder(this.prisma, p, persona),
     ]);
-    return { misPreferencias, hayPropuesta: publicadas > 0, tePreguntan: preguntas.faltaAportacion || preguntas.faltaCompartir };
+    return { misPreferencias, hayPropuesta: publicadas > 0, tePreguntan: preguntas.faltaAportacion || preguntas.faltaCompartir, faltaTuRespuesta: falta.propuesta || falta.intercambio };
   }
 
   /** Si a quien pregunta le toca responder, y si ya lo ha hecho. */
@@ -47,7 +57,7 @@ export class ProcesosService {
 
   async crear(u: Usuario, d: CrearProceso): Promise<ResumenProceso> {
     return this.prisma.$transaction(async (tx) => {
-      const p = await tx.proceso.create({ data: { nombre: d.nombre, herencias: { create: conFecha(d.herencia) } } });
+      const p = await tx.proceso.create({ data: { nombre: d.nombre, herencias: { create: { ...conFecha(d.herencia), ...conRegla({ regla: 'ACUERDO_DE_TODOS', ...d.herencia }) } } } });
       const yo = await tx.participante.create({
         data: { procesoId: p.id, usuarioId: u.id, nombre: d.miNombre, email: u.email, rol: 'COORDINADOR', estadoInvitacion: 'ACEPTADA' },
       });
@@ -62,14 +72,14 @@ export class ProcesosService {
     if (!abierto) return { ...base, herencias: [], participantes: [], pendientes: [] };
     const [herencias, participantes, bienes] = await Promise.all([
 
-      this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, include: { cuotas: { orderBy: { creadoEn: 'asc' } } }, orderBy: { creadoEn: 'asc' } }),
+      this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, include: { cuotas: { orderBy: { creadoEn: 'asc' } }, necesarias: true }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.participante.findMany({ where: { procesoId: proceso.id }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.bien.count({ where: { procesoId: proceso.id } }),
     ]);
     const heredan = new Set(herencias.flatMap((h) => h.cuotas.map((c) => c.participanteId)));
     return {
       ...base,
-      herencias: herencias.map((h) => ({ ...h, fechaFallecimiento: h.fechaFallecimiento?.toISOString().slice(0, 10) ?? null })),
+      herencias: herencias.map((h) => ({ ...h, fechaFallecimiento: h.fechaFallecimiento?.toISOString().slice(0, 10) ?? null, necesarias: h.necesarias.map((n) => n.participanteId) })),
       participantes: participantes.map((p) => ({ ...p, hereda: heredan.has(p.id), soyYo: p.id === yo.id, email: coordina || p.id === yo.id ? p.email : null })),
       pendientes: coordina && proceso.fase === 'BORRADOR' ? this.fases.pendientesDeBorrador(herencias, participantes, bienes, contradicciones(await fotografiar(this.prisma, proceso.id))) : [],
     };
@@ -86,7 +96,7 @@ export class ProcesosService {
   async crearHerencia(a: Acceso, d: CrearHerencia) {
     return this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR');
-      const { id } = await tx.herencia.create({ data: { ...conFecha(d), procesoId: a.proceso.id } });
+      const { id } = await tx.herencia.create({ data: { ...conFecha(d), ...conRegla({ regla: 'ACUERDO_DE_TODOS', ...d }), procesoId: a.proceso.id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'HERENCIA_CREADA', { herenciaId: id });
       return { id };
     });
@@ -96,8 +106,10 @@ export class ProcesosService {
     await this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
       const donde = { id, procesoId: a.proceso.id };
-      if (!(await tx.herencia.count({ where: donde }))) throw new NotFoundException();
-      const { count } = await tx.herencia.updateMany({ where: { ...donde, version }, data: { ...conFecha(d), version: { increment: 1 } } });
+      const antes = await tx.herencia.findFirst({ where: donde });
+      if (!antes) throw new NotFoundException();
+      const definidos = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined));
+      const { count } = await tx.herencia.updateMany({ where: { ...donde, version }, data: { ...conFecha(d), ...conRegla({ ...antes, ...definidos }), version: { increment: 1 } } });
       if (!count) throw cambioSimultaneo();
       await registrar(tx, a.proceso.id, a.yo.id, 'HERENCIA_CAMBIADA', { herenciaId: id });
       await this.fases.pedirNuevaConfirmacion(tx, [id]);
@@ -131,7 +143,26 @@ export class ProcesosService {
       if (!count) throw cambioSimultaneo();
       await tx.cuota.deleteMany({ where: { herenciaId } });
       await tx.cuota.createMany({ data: cuotas.map((c) => ({ ...c, herenciaId })) });
+      // Quien hereda ya cuenta por su cuota
+      await tx.conformidadNecesaria.deleteMany({ where: { herenciaId, participanteId: { in: cuotas.map((c) => c.participanteId) } } });
       await registrar(tx, a.proceso.id, a.yo.id, 'CUOTAS_CAMBIADAS', { herenciaId });
+    });
+  }
+
+  async cambiarNecesarias(a: Acceso, herenciaId: string, { version, participantes }: CambiarNecesarias) {
+    await this.prisma.$transaction(async (tx) => {
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR');
+      const donde = { id: herenciaId, procesoId: a.proceso.id };
+      if (!(await tx.herencia.count({ where: donde }))) throw new NotFoundException();
+      const validos = await tx.participante.count({
+        where: { id: { in: participantes }, procesoId: a.proceso.id, rol: { in: ['HEREDERO', 'COORDINADOR'] }, cuotas: { none: { herenciaId } } },
+      });
+      if (validos !== participantes.length) throw new BadRequestException('Solo se indica de personas sin cuota en esta herencia');
+      const { count } = await tx.herencia.updateMany({ where: { ...donde, version }, data: { version: { increment: 1 } } });
+      if (!count) throw cambioSimultaneo();
+      await tx.conformidadNecesaria.deleteMany({ where: { herenciaId } });
+      await tx.conformidadNecesaria.createMany({ data: participantes.map((participanteId) => ({ herenciaId, participanteId })) });
+      await registrar(tx, a.proceso.id, a.yo.id, 'ACUERDO_NECESARIO_CAMBIADO', { herenciaId });
     });
   }
 

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ACCIONES_PRINCIPALES, type ACCIONES, type Alegacion, type AvisoPendiente, type Avisos, type Novedad } from '@coherencia/comun';
+import { FASES_DE_ACUERDO, ACCIONES_PRINCIPALES, type ACCIONES, type Alegacion, type AvisoPendiente, type Avisos, type Novedad } from '@coherencia/comun';
+import { faltaPorResponder, leerCierre } from '../cierre/estado.ts';
 import { AlegacionesService } from '../alegaciones/alegaciones.service.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { MensajesService } from '../mensajes/mensajes.service.ts';
@@ -18,10 +19,11 @@ const CONTADAS: (typeof ACCIONES)[number][] = [
   'BIEN_CREADO', 'BIEN_ELIMINADO', 'VALOR_CAMBIADO', 'DEUDA_CREADA', 'DEUDA_CAMBIADA', 'DEUDA_ELIMINADA', 'DOCUMENTO_ANADIDO',
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'COMENTARIO_CREADO', 'RECUERDO_CREADO',
   'APORTACION_PEDIDA', 'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA',
+  'ACEPTACION_ABIERTA', 'ALEGACIONES_REABIERTAS', 'ENCUENTRO_CONVOCADO', 'ENCUENTRO_ANULADO', 'ENCUENTRO_TERMINADO', 'PROCESO_PAUSADO', 'PROCESO_RETOMADO', 'PROCESO_SIN_ACUERDO', 'PROCESO_CERRADO',
   'CUENTA_ELIMINADA', 'COORDINACION_CAMBIADA',
 ];
 /** A los demás no les ayuda saber quién ha contestado ya, y puede sonar a presión. */
-const CONTADAS_A_QUIEN_COORDINA: typeof CONTADAS = ['INVITACION_ACEPTADA', 'INVENTARIO_CONFIRMADO', 'PREFERENCIAS_ENVIADAS', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO'];
+const CONTADAS_A_QUIEN_COORDINA: typeof CONTADAS = ['INVITACION_ACEPTADA', 'INVENTARIO_CONFIRMADO', 'PREFERENCIAS_ENVIADAS', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO', 'PROPUESTA_ACEPTADA'];
 const breve = (x: Alegacion) => ({ id: x.id, asunto: x.asunto, sobre: x.sobre });
 
 /**
@@ -73,7 +75,20 @@ export class CampanaService {
     const toca = await this.toca(a);
     // Subir la aportación es voluntario y no consta quién lo ha mirado: es una novedad, no algo pendiente
     if (toca.faltaCompartir) salida.push(deFase('RESPONDER_COMPARTIR', null));
-    if (fase === 'PROPUESTA' && a.coordina && !toca.hayPropuesta) salida.push(deFase('PREPARAR_PROPUESTA', null));
+    if (fase === 'PROPUESTA' && a.coordina) salida.push(deFase('PREPARAR_PROPUESTA', null));
+    const falta = await faltaPorResponder(this.prisma, a.proceso, a.yo.rol === 'OBSERVADOR' ? null : decidePor(a.yo));
+    if (falta.propuesta) salida.push(deFase('RESPONDER_PROPUESTA'));
+    if (falta.intercambio) salida.push(deFase('RESPONDER_INTERCAMBIO', null));
+    if (a.coordina && FASES_DE_ACUERDO.some((f) => f === fase)) {
+      const [c, bloqueantes] = await Promise.all([leerCierre(this.prisma, a.proceso), this.fases.alegacionesPendientes(this.prisma, a.proceso.id)]);
+      const acordados = c.propuesta && (await this.prisma.intercambio.count({ where: { propuestaId: c.propuesta.id, estado: 'ACEPTADO' } }));
+      if (acordados) salida.push(deFase('INCORPORAR_INTERCAMBIOS', null));
+      else if (c.propuesta && !bloqueantes.length) {
+        // Antes de que venza el plazo todavía se puede alegar
+        if (fase === 'RECLAMACIONES' && plazoFase && plazoFase <= new Date()) salida.push(deFase('PEDIR_ACEPTACION', null));
+        if (fase === 'ACEPTACION' && c.herencias.every((h) => h.cumplida)) salida.push(deFase('CERRAR_REPARTO', null));
+      }
+    }
     if (fase === 'INVENTARIO') {
       if (!a.coordina && a.yo.rol !== 'OBSERVADOR' && !a.yo.inventarioVistoEn) salida.push(deFase('CONFIRMAR_INVENTARIO'));
       if (a.coordina && !(await this.fases.pendientesDeInventario(this.prisma, a.proceso.id)).length) salida.push(deFase('CERRAR_INVENTARIO', null));
@@ -88,12 +103,11 @@ export class CampanaService {
 
   private async toca({ proceso, yo }: Acceso) {
     const persona = yo.rol === 'OBSERVADOR' ? null : decidePor(yo);
-    const [misPreferencias, hayPropuesta, { ofertas }] = await Promise.all([
+    const [misPreferencias, { faltaCompartir }] = await Promise.all([
       this.procesos.misPreferencias(proceso, yo),
-      this.prisma.propuesta.count({ where: { procesoId: proceso.id, publicadaEn: { not: null } } }),
       preguntasPara(this.prisma, proceso, persona),
     ]);
-    return { misPreferencias, hayPropuesta: hayPropuesta > 0, faltaCompartir: ofertas.some((o) => o.respuestas.some((r) => r.participanteId === persona && r.acepta === null)) };
+    return { misPreferencias, faltaCompartir };
   }
 
   private async novedades(a: Acceso, proceso: Novedad['proceso'], xs: Alegacion[], desde: Date, vistas: Date | null): Promise<Novedad[]> {

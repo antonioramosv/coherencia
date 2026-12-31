@@ -122,12 +122,14 @@ export class MensajesService {
 
   /** Quién lee un grupo. Es la misma regla que `herenciasVisibles`, vista desde la herencia. */
   private async lectores(tx: Tx, a: Acceso, herenciaId: string): Promise<Persona[]> {
-    const [personas, cuotas] = await Promise.all([
+    const deHerencia = { where: { herenciaId }, select: { participanteId: true } };
+    const [personas, cuotas, necesarias] = await Promise.all([
       tx.participante.findMany({ where: { procesoId: a.proceso.id }, select: PERSONA, orderBy: { creadoEn: 'asc' } }),
-      tx.cuota.findMany({ where: { herenciaId }, select: { participanteId: true } }),
+      tx.cuota.findMany(deHerencia),
+      tx.conformidadNecesaria.findMany(deHerencia),
     ]);
-    const conCuota = new Set(cuotas.map((c) => c.participanteId));
-    return personas.filter((p) => p.rol === 'COORDINADOR' || p.rol === 'OBSERVADOR' || conCuota.has(p.representaAId ?? p.id));
+    const afectadas = new Set([...cuotas, ...necesarias].map((c) => c.participanteId));
+    return personas.filter((p) => p.rol === 'COORDINADOR' || p.rol === 'OBSERVADOR' || afectadas.has(p.representaAId ?? p.id));
   }
 
   async ver(a: Acceso, id: string, antes?: string): Promise<ConversacionAbierta> {

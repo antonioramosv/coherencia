@@ -1,6 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
-  calcularPuntos, cupoDe, type DecidirSinInteres, type GuardarPreferencias, type MisPreferencias, type PreferenciasRecibidas, type SeguimientoPreferencias, type SinInteres,
+  calcularPuntos, cupoDe, FASES_DE_PROPUESTA, type DecidirSinInteres, type GuardarPreferencias, type MisPreferencias, type PreferenciasRecibidas, type SeguimientoPreferencias, type SinInteres,
 } from '@coherencia/comun';
 import { calcularPartes, type Entrada, repartibles } from '@coherencia/motor';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
@@ -261,7 +261,7 @@ export class PreferenciasService {
   async decidir(a: Acceso, bienId: string, d: DecidirSinInteres | null, vendibles: ReadonlySet<string>) {
     await this.prisma.$transaction(async (tx) => {
       await this.exigirCerradas(tx, a);
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const v = (await this.congelado(tx, a.proceso.id))!;
       const u = repartibles(aEntrada(v.foto, await this.respuestas(tx, v.id))).find((x) => x.bienesIds.includes(bienId));
       const antes = await tx.decisionBien.count({ where: { inventarioVersionId: v.id, bienId } });

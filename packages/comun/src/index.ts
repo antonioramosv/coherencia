@@ -8,3 +8,5 @@ export * from './preferencias.js';
 export * from './mensajes.js';
 export * from './propuesta.js';
 export * from './avisos.js';
+export * from './reglas.js';
+export * from './cierre.js';

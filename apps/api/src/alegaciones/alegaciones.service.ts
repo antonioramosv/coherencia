@@ -12,7 +12,7 @@ import { BienesService } from '../patrimonio/bienes.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
-import { acciones, bloquea, COMPLETA, type Completa, conInteres, esSuya, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
+import { acciones, bloquea, COMPLETA, CON_HERENCIAS, type Completa, conInteres, esSuya, leAfecta, leeReservado, type Persona, personaDe, puedeVer } from './reglas.ts';
 
 const MAX_DOCUMENTOS = 20;
 type Accion = Parameters<typeof registrar>[3];
@@ -34,7 +34,7 @@ export class AlegacionesService {
   constructor(private readonly prisma: PrismaService, private readonly fases: FasesService, private readonly bienes: BienesService, private readonly almacen: Almacen) {}
 
   private personas(tx: Tx, procesoId: string): Promise<Persona[]> {
-    return tx.participante.findMany({ where: { procesoId }, include: { cuotas: { select: { herenciaId: true } } }, orderBy: { creadoEn: 'asc' } });
+    return tx.participante.findMany({ where: { procesoId }, include: CON_HERENCIAS, orderBy: { creadoEn: 'asc' } });
   }
 
   async lista(a: Acceso): Promise<Salida[]> {
@@ -101,6 +101,17 @@ export class AlegacionesService {
       await this.anotar(tx, a, { id, bienId: d.bienId ?? null, herencias, abierta: d.paraTodos }, 'ALEGACION_PRESENTADA');
       return { id };
     });
+  }
+
+  /** Quien no acepta la propuesta, alega: sigue el mismo circuito que el resto. */
+  async crearSobreReparto(tx: Tx, a: Acceso, herencias: { id: string; nombre: string }[], texto: string, abierta: boolean) {
+    const { fase } = await tx.proceso.findUniqueOrThrow({ where: { id: a.proceso.id }, select: { fase: true } });
+    const ids = herencias.map((h) => h.id);
+    const { id } = await tx.alegacion.create({
+      data: { procesoId: a.proceso.id, autorId: a.yo.id, asunto: 'REPARTO', sobre: herencias.map((h) => h.nombre).join(' y '), herencias: ids, fase, texto, abierta },
+    });
+    await this.anotar(tx, a, { id, bienId: null, herencias: ids, abierta }, 'ALEGACION_PRESENTADA');
+    return id;
   }
 
   private anotar(tx: Tx, a: Acceso, x: Pick<Completa, 'id' | 'bienId' | 'herencias' | 'abierta'>, accion: Accion, soloCoordinacion = !x.abierta) {
@@ -175,11 +186,11 @@ export class AlegacionesService {
     });
   }
 
-  /** Hace falta el sí de cada persona con cuota en lo que se discute. El silencio nunca cuenta como un sí. */
+  /** Hace falta el sí de cada persona a la que afecta lo que se discute. El silencio nunca cuenta como un sí. */
   async pedirAcuerdo(a: Acceso, id: string, { propuesta, plazoDias }: PedirAcuerdo) {
     await this.hacer(a, id, 'PEDIR_ACUERDO', async (c) => {
       const { tx, x, yo, personas } = c;
-      const afectadas = personas.filter((p) => p.cuotas.some((q) => x.herencias.includes(q.herenciaId)));
+      const afectadas = personas.filter((p) => leAfecta(p, x.herencias));
       if (!afectadas.some((p) => p.id !== personaDe(yo))) throw conflicto('SIN_AFECTADOS', 'No hay nadie más a quien pedir acuerdo.');
       await this.abrirla(a, c);
       const ahora = new Date();

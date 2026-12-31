@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
 import { ZodResponse } from 'nestjs-zod';
 import {
-  CambiarCuotasDto, CambiarHerenciaDto, CambiarParticipanteDto, CambiarProcesoDto, CrearHerenciaDto, CrearParticipanteDto, CrearProcesoDto,
+  CambiarCuotasDto, CambiarNecesariasDto, CambiarHerenciaDto, CambiarParticipanteDto, CambiarProcesoDto, CrearHerenciaDto, CrearParticipanteDto, CrearProcesoDto,
   DetalleProcesoDto, EventoDto, ResumenProcesoDto,
 } from '../comun/dto.ts';
 import { type Acceso, AccesoActual, UsuarioActual, VisibleEnBorrador } from '../comun/permisos.ts';
@@ -50,6 +50,12 @@ export class ProcesosController {
   @Put(':procesoId/herencias/:herenciaId/cuotas') @HttpCode(204)
   cambiarCuotas(@AccesoActual() a: Acceso, @Param('herenciaId') id: string, @Body() d: CambiarCuotasDto) {
     return this.procesos.cambiarCuotas(a, id, d);
+  }
+
+  /** Personas sin cuota cuyo acuerdo hace falta. */
+  @Put(':procesoId/herencias/:herenciaId/necesarias') @HttpCode(204)
+  cambiarNecesarias(@AccesoActual() a: Acceso, @Param('herenciaId') id: string, @Body() d: CambiarNecesariasDto) {
+    return this.procesos.cambiarNecesarias(a, id, d);
   }
 
   @Post(':procesoId/participantes')

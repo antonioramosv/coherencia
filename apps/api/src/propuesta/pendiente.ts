@@ -1,3 +1,4 @@
+import { FASES_DE_PROPUESTA } from '@coherencia/comun';
 import type { Tx } from '../comun/prisma.service.ts';
 import type { Participante, Proceso } from '../generado/client.ts';
 
@@ -6,7 +7,7 @@ export const decidePor = (yo: Pick<Participante, 'id' | 'representaAId' | 'inter
 
 /** Preguntas abiertas para una persona mientras se prepara la propuesta. */
 export const preguntasPara = async (tx: Tx, proceso: Pick<Proceso, 'id' | 'fase'>, personaId: string | null) => {
-  if (!personaId || proceso.fase !== 'PROPUESTA') return { aportacion: false, faltaAportacion: false, ofertas: [], faltaCompartir: false };
+  if (!personaId || !FASES_DE_PROPUESTA.some((f) => f === proceso.fase)) return { aportacion: false, faltaAportacion: false, ofertas: [], faltaCompartir: false };
   const v = await tx.inventarioVersion.findFirst({ where: { procesoId: proceso.id }, orderBy: { numero: 'desc' }, select: { id: true } });
   const [borrador, ofertas] = await Promise.all([
     tx.propuesta.findFirst({ where: { procesoId: proceso.id, publicadaEn: null, aportacionPedidaEn: { not: null } }, select: { aportacionPedidaEn: true } }),

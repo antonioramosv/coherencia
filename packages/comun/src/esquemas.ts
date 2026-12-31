@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REGLAS_CIERRE } from './reglas.js';
 
 export const FASES = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO', 'PAUSADO', 'SIN_ACUERDO'] as const;
 export const ROLES = ['COORDINADOR', 'HEREDERO', 'REPRESENTANTE', 'OBSERVADOR'] as const;
@@ -31,6 +32,9 @@ const herencia = {
   fechaFallecimiento: fechaPasada.nullish(),
   territorio: z.enum(TERRITORIOS),
   hayTestamento: z.boolean().nullish(),
+  regla: z.enum(REGLAS_CIERRE).optional(),
+  /** Nombre de quien decide el reparto, si no lo hacen quienes heredan. */
+  reglaDecide: texto(120).nullish(),
 };
 export const CrearHerencia = z.object(herencia);
 export const CambiarHerencia = z.object(herencia).partial().extend({ version });
@@ -66,6 +70,9 @@ export const CambiarCuotas = z.object({
     .refine((cs) => new Set(cs.map((c) => c.participanteId)).size === cs.length, 'Hay personas repetidas'),
 });
 
+/** Personas sin cuota cuyo acuerdo hace falta en una herencia, como el viudo o la viuda. */
+export const CambiarNecesarias = z.object({ version, participantes: z.array(id).max(50).refine((xs) => new Set(xs).size === xs.length, 'Hay personas repetidas') });
+
 // Respuestas
 export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string() });
 export const SesionAbierta = z.object({ id, dispositivo: z.string().nullable(), usadaEn: z.string(), estaMisma: z.boolean() });
@@ -97,6 +104,8 @@ export const ResumenProceso = z.object({
   hayPropuesta: z.boolean(),
   /** Se le ha preguntado algo para preparar la propuesta y no ha respondido. */
   tePreguntan: z.boolean(),
+  /** Falta su respuesta a la propuesta, o a un intercambio. */
+  faltaTuRespuesta: z.boolean(),
 });
 export const Participante = z.object({
   id,
@@ -120,6 +129,10 @@ export const Herencia = z.object({
   fechaFallecimiento: z.string().nullable(),
   territorio: z.enum(TERRITORIOS),
   hayTestamento: z.boolean().nullable(),
+  regla: z.enum(REGLAS_CIERRE),
+  reglaDecide: z.string().nullable(),
+  /** Sin cuota, pero su acuerdo es necesario. */
+  necesarias: z.array(id),
   cuotas: z.array(z.object({ participanteId: id, num: z.number(), den: z.number() })),
   version,
 });
@@ -141,6 +154,8 @@ export const ACCIONES = [
   'ALEGACION_PRESENTADA', 'ALEGACION_ABIERTA', 'ALEGACION_RESPONDIDA', 'ALEGACION_NO_CONFORME', 'ALEGACION_CONFORME', 'ALEGACION_RETIRADA', 'ALEGACION_CONSTANCIA', 'ALEGACION_APLICADA',
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'PREFERENCIAS_ENVIADAS', 'RECORDATORIO_ENVIADO', 'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
   'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA', 'APORTACION_PEDIDA', 'COMPARTIR_PREGUNTADO', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO',
+  'ACUERDO_NECESARIO_CAMBIADO', 'ACEPTACION_ABIERTA', 'ALEGACIONES_REABIERTAS', 'PROPUESTA_ACEPTADA', 'INTERCAMBIO_ACORDADO',
+  'ENCUENTRO_CONVOCADO', 'ENCUENTRO_ANULADO', 'ENCUENTRO_TERMINADO', 'PROCESO_PAUSADO', 'PROCESO_RETOMADO', 'PROCESO_SIN_ACUERDO', 'PROCESO_CERRADO',
   'CUENTA_ELIMINADA', 'COORDINACION_OFRECIDA', 'COORDINACION_CAMBIADA',
   'ACUERDO_LANZADO', 'ACUERDO_RESPONDIDO', 'ACUERDO_ALCANZADO', 'ACUERDO_NO_ALCANZADO',
 ] as const;
@@ -170,4 +185,5 @@ export type CrearHerencia = z.infer<typeof CrearHerencia>;
 export type CambiarHerencia = z.infer<typeof CambiarHerencia>;
 export type CrearParticipante = z.infer<typeof CrearParticipante>;
 export type CambiarParticipante = z.infer<typeof CambiarParticipante>;
+export type CambiarNecesarias = z.infer<typeof CambiarNecesarias>;
 export type CambiarCuotas = z.infer<typeof CambiarCuotas>;

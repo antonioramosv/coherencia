@@ -48,6 +48,19 @@ enum Territorio {
   @@map("territorio")
 }
 
+/// Cómo se cierra el reparto de una herencia.
+enum ReglaCierre {
+  ACUERDO_DE_TODOS
+  TESTADOR
+  CONTADOR_PARTIDOR
+  CONTADOR_PARTIDOR_DATIVO
+  MAYORIA_GALICIA
+  TERCERO
+  MAYORIA_PACTADA
+
+  @@map("regla_cierre")
+}
+
 model Usuario {
   id                String         @id @default(uuid()) @db.Uuid
   email             String         @unique
@@ -134,6 +147,8 @@ model Proceso {
   fase           Fase                @default(BORRADOR)
   fasePrevia     Fase?               @map("fase_previa")
   plazoFase      DateTime?           @map("plazo_fase") @db.Timestamptz
+  /// Por qué se pausó o terminó sin acuerdo, o qué confirmó quien decide el reparto. La leen todos.
+  notaFase       String?             @map("nota_fase")
   dineroConjunto Boolean             @default(false) @map("dinero_conjunto")
   version        Int                 @default(0)
   herencias      Herencia[]
@@ -151,84 +166,96 @@ model Proceso {
   creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
   propuestas     Propuesta[]
+  aceptaciones   Aceptacion[]
+  encuentros     Encuentro[]
 
   @@map("proceso")
 }
 
 model Herencia {
-  id                 String         @id @default(uuid()) @db.Uuid
-  procesoId          String         @map("proceso_id") @db.Uuid
-  proceso            Proceso        @relation(fields: [procesoId], references: [id])
+  id                 String                 @id @default(uuid()) @db.Uuid
+  procesoId          String                 @map("proceso_id") @db.Uuid
+  proceso            Proceso                @relation(fields: [procesoId], references: [id])
   nombre             String
-  fallecidoNombre    String         @map("fallecido_nombre")
-  fechaFallecimiento DateTime?      @map("fecha_fallecimiento") @db.Date
-  territorio         Territorio     @default(NO_LO_SE)
-  hayTestamento      Boolean?       @map("hay_testamento")
-  version            Int            @default(0)
+  fallecidoNombre    String                 @map("fallecido_nombre")
+  fechaFallecimiento DateTime?              @map("fecha_fallecimiento") @db.Date
+  territorio         Territorio             @default(NO_LO_SE)
+  hayTestamento      Boolean?               @map("hay_testamento")
+  regla              ReglaCierre            @default(ACUERDO_DE_TODOS)
+  /// Quién decide el reparto, si no lo hacen quienes heredan.
+  reglaDecide        String?                @map("regla_decide")
+  necesarias         ConformidadNecesaria[]
+  version            Int                    @default(0)
   cuotas             Cuota[]
   bienes             BienHerencia[]
   deudas             Deuda[]
   documentos         Adjunto[]
-  condiciones        Condicion[]    @relation("herencia")
-  otrasDonaciones    Condicion[]    @relation("otra_herencia")
+  condiciones        Condicion[]            @relation("herencia")
+  otrasDonaciones    Condicion[]            @relation("otra_herencia")
   mensajes           Mensaje[]
   conversaciones     Conversacion[]
-  creadoEn           DateTime       @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn      DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+  creadoEn           DateTime               @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn      DateTime               @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@index([procesoId])
   @@map("herencia")
 }
 
 model Participante {
-  id                  String               @id @default(uuid()) @db.Uuid
-  procesoId           String               @map("proceso_id") @db.Uuid
-  proceso             Proceso              @relation("proceso", fields: [procesoId], references: [id])
-  relevoEn            Proceso?             @relation("relevo")
+  id                   String                 @id @default(uuid()) @db.Uuid
+  procesoId            String                 @map("proceso_id") @db.Uuid
+  proceso              Proceso                @relation("proceso", fields: [procesoId], references: [id])
+  relevoEn             Proceso?               @relation("relevo")
   /// Coordina desde un relevo: no ve lo que otras personas contaron en reserva a quien coordinaba antes.
-  coordinaDesde       DateTime?            @map("coordina_desde") @db.Timestamptz
+  coordinaDesde        DateTime?              @map("coordina_desde") @db.Timestamptz
   /// Nulo hasta que acepta la invitación.
-  usuarioId           String?              @map("usuario_id") @db.Uuid
-  usuario             Usuario?             @relation(fields: [usuarioId], references: [id])
-  nombre              String
+  usuarioId            String?                @map("usuario_id") @db.Uuid
+  usuario              Usuario?               @relation(fields: [usuarioId], references: [id])
+  nombre               String
   /// Nulo si lo representa otra persona.
-  email               String?
-  rol                 Rol
-  representaAId       String?              @map("representa_a_id") @db.Uuid
-  representaA         Participante?        @relation("representacion", fields: [representaAId], references: [id])
-  representantes      Participante[]       @relation("representacion")
-  esArbitro           Boolean              @default(false) @map("es_arbitro")
+  email                String?
+  rol                  Rol
+  representaAId        String?                @map("representa_a_id") @db.Uuid
+  representaA          Participante?          @relation("representacion", fields: [representaAId], references: [id])
+  representantes       Participante[]         @relation("representacion")
+  esArbitro            Boolean                @default(false) @map("es_arbitro")
   /// Solo representantes: tiene intereses propios en el reparto y no puede decidir por la persona a la que representa.
-  interesPropio       Boolean              @default(false) @map("interes_propio")
-  estadoInvitacion    EstadoInvitacion     @default(SIN_INVITAR) @map("estado_invitacion")
-  version             Int                  @default(0)
-  cuotas              Cuota[]
-  invitaciones        Invitacion[]
-  comentarios         Comentario[]         @relation("autor")
-  alegaciones         Alegacion[]
-  pasosAlegacion      AlegacionPaso[]
-  acuerdosPedidos     Acuerdo[]
-  acuerdos            AcuerdoParte[]       @relation("parte")
-  respondidos         AcuerdoParte[]       @relation("respondido_por")
-  condiciones         Condicion[]          @relation("persona")
-  condicionesPuestas  Condicion[]          @relation("introducida_por")
-  envios              EnvioPreferencias[]
-  recordatorios       Recordatorio[]
-  asignados           DecisionBien[]       @relation("asignado_a")
-  decididos           DecisionBien[]       @relation("decidido_por")
-  mensajes            Mensaje[]            @relation("autor")
-  mensajesRecibidos   Mensaje[]            @relation("destinatario")
-  conversaciones      Conversacion[]       @relation("de")
-  conversacionesCon   Conversacion[]       @relation("con")
+  interesPropio        Boolean                @default(false) @map("interes_propio")
+  estadoInvitacion     EstadoInvitacion       @default(SIN_INVITAR) @map("estado_invitacion")
+  version              Int                    @default(0)
+  cuotas               Cuota[]
+  invitaciones         Invitacion[]
+  comentarios          Comentario[]           @relation("autor")
+  alegaciones          Alegacion[]
+  pasosAlegacion       AlegacionPaso[]
+  acuerdosPedidos      Acuerdo[]
+  acuerdos             AcuerdoParte[]         @relation("parte")
+  respondidos          AcuerdoParte[]         @relation("respondido_por")
+  condiciones          Condicion[]            @relation("persona")
+  condicionesPuestas   Condicion[]            @relation("introducida_por")
+  envios               EnvioPreferencias[]
+  recordatorios        Recordatorio[]
+  asignados            DecisionBien[]         @relation("asignado_a")
+  decididos            DecisionBien[]         @relation("decidido_por")
+  mensajes             Mensaje[]              @relation("autor")
+  mensajesRecibidos    Mensaje[]              @relation("destinatario")
+  conversaciones       Conversacion[]         @relation("de")
+  conversacionesCon    Conversacion[]         @relation("con")
   /// Se borra si cambia algo de lo que confirmó haber visto.
-  inventarioVistoEn   DateTime?            @map("inventario_visto_en") @db.Timestamptz
+  inventarioVistoEn    DateTime?              @map("inventario_visto_en") @db.Timestamptz
   /// Cuándo contestó a si podría aportar más. Solo lo sabe esa persona: no sale por la API para nadie más.
-  aportacionRevisadaEn DateTime?           @map("aportacion_revisada_en") @db.Timestamptz
-  creadoEn            DateTime             @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn       DateTime             @updatedAt @map("actualizado_en") @db.Timestamptz
-  publicadas          Propuesta[]          @relation("publicada_por")
-  compartiria         RespuestaCompartir[] @relation("compartiria")
-  respuestasCompartir RespuestaCompartir[] @relation("respondido_compartir")
+  aportacionRevisadaEn DateTime?              @map("aportacion_revisada_en") @db.Timestamptz
+  creadoEn             DateTime               @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn        DateTime               @updatedAt @map("actualizado_en") @db.Timestamptz
+  publicadas           Propuesta[]            @relation("publicada_por")
+  compartiria          RespuestaCompartir[]   @relation("compartiria")
+  respuestasCompartir  RespuestaCompartir[]   @relation("respondido_compartir")
+  /// Herencias en las que no tiene cuota, pero su acuerdo es necesario.
+  necesariaEn          ConformidadNecesaria[]
+  aceptaciones         Aceptacion[]           @relation("acepta")
+  aceptacionesDadas    Aceptacion[]           @relation("aceptado_por")
+  intercambios         Intercambio[]          @relation("de")
+  intercambiosCon      Intercambio[]          @relation("con")
 
   @@unique([procesoId, usuarioId])
   @@unique([procesoId, email])
@@ -573,6 +600,7 @@ model Alegacion {
   pasos          AlegacionPaso[]
   acuerdos       Acuerdo[]
   documentos     Adjunto[]
+  aceptaciones   Aceptacion[]
   creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -859,6 +887,9 @@ model Propuesta {
   publicadaEn         DateTime?         @map("publicada_en") @db.Timestamptz
   publicadaPorId      String?           @map("publicada_por_id") @db.Uuid
   publicadaPor        Participante?     @relation("publicada_por", fields: [publicadaPorId], references: [id])
+  aceptaciones        Aceptacion[]
+  intercambios        Intercambio[]
+  encuentros          Encuentro[]
   version             Int               @default(0)
   creadoEn            DateTime          @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn       DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
@@ -907,4 +938,98 @@ model RespuestaCompartir {
 
   @@id([ofertaId, participanteId])
   @@map("respuesta_compartir")
+}
+
+/// Persona sin cuota cuyo acuerdo hace falta para cerrar, como el viudo o un legitimario.
+model ConformidadNecesaria {
+  herenciaId     String       @map("herencia_id") @db.Uuid
+  herencia       Herencia     @relation(fields: [herenciaId], references: [id], onDelete: Cascade)
+  participanteId String       @map("participante_id") @db.Uuid
+  participante   Participante @relation(fields: [participanteId], references: [id], onDelete: Cascade)
+  creadoEn       DateTime     @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@id([herenciaId, participanteId])
+  @@index([participanteId])
+  @@map("conformidad_necesaria")
+}
+
+enum DecisionPropuesta {
+  ACEPTA
+  ALEGA
+
+  @@map("decision_propuesta")
+}
+
+/// Respuesta a una versión publicada. Solo admite inserciones: cuenta la última de cada persona.
+model Aceptacion {
+  id              String            @id @default(uuid()) @db.Uuid
+  procesoId       String            @map("proceso_id") @db.Uuid
+  proceso         Proceso           @relation(fields: [procesoId], references: [id])
+  propuestaId     String            @map("propuesta_id") @db.Uuid
+  propuesta       Propuesta         @relation(fields: [propuestaId], references: [id])
+  participanteId  String            @map("participante_id") @db.Uuid
+  participante    Participante      @relation("acepta", fields: [participanteId], references: [id])
+  respondidoPorId String            @map("respondido_por_id") @db.Uuid
+  respondidoPor   Participante      @relation("aceptado_por", fields: [respondidoPorId], references: [id])
+  decision        DecisionPropuesta
+  /// Si alega: partes de la propuesta en las que sí está de acuerdo.
+  conformes       String[]
+  /// Qué alega está en la alegación, con su propia visibilidad.
+  alegacionId     String?           @map("alegacion_id") @db.Uuid
+  alegacion       Alegacion?        @relation(fields: [alegacionId], references: [id], onDelete: Restrict)
+  orden           Int               @default(autoincrement())
+  creadoEn        DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+
+  @@index([propuestaId, participanteId, orden])
+  @@map("aceptacion")
+}
+
+enum EstadoIntercambio {
+  PENDIENTE
+  ACEPTADO
+  DESCARTADO
+  RETIRADO
+  INCORPORADO
+
+  @@map("estado_intercambio")
+}
+
+/// Dos personas acuerdan cambiarse bienes de una versión publicada. Hasta que se acepta, solo lo saben ellas.
+model Intercambio {
+  id            String            @id @default(uuid()) @db.Uuid
+  propuestaId   String            @map("propuesta_id") @db.Uuid
+  propuesta     Propuesta         @relation(fields: [propuestaId], references: [id])
+  deId          String            @map("de_id") @db.Uuid
+  de            Participante      @relation("de", fields: [deId], references: [id])
+  conId         String            @map("con_id") @db.Uuid
+  con           Participante      @relation("con", fields: [conId], references: [id])
+  da            String[]          @db.Uuid
+  recibe        String[]          @db.Uuid
+  estado        EstadoIntercambio @default(PENDIENTE)
+  respondidoEn  DateTime?         @map("respondido_en") @db.Timestamptz
+  creadoEn      DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([propuestaId])
+  @@map("intercambio")
+}
+
+/// Puesta en común. Terminada, su resumen no se puede cambiar.
+model Encuentro {
+  id            String     @id @default(uuid()) @db.Uuid
+  procesoId     String     @map("proceso_id") @db.Uuid
+  proceso       Proceso    @relation(fields: [procesoId], references: [id])
+  fecha         DateTime   @db.Timestamptz
+  lugar         String
+  resumen       String?
+  asistentes    String[]   @db.Uuid
+  terminadoEn   DateTime?  @map("terminado_en") @db.Timestamptz
+  /// Versión que salió de lo hablado.
+  propuestaId   String?    @map("propuesta_id") @db.Uuid
+  propuesta     Propuesta? @relation(fields: [propuestaId], references: [id], onDelete: Restrict)
+  creadoEn      DateTime   @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime   @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([procesoId])
+  @@map("encuentro")
 }

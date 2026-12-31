@@ -44,7 +44,7 @@ const portada = (l: Lienzo, d: Base, titulo: string, entrada: string, datos: [st
 const datosComunes = (d: Base): [string, string][] => [
   ...d.herencias.map((h): [string, string] => [
     d.herencias.length > 1 ? h.nombre : 'Persona fallecida',
-    [h.fallecido, h.fechaFallecimiento && `falleció el ${fecha(h.fechaFallecimiento)}`, h.hayTestamento ? 'con testamento' : 'sin testamento', DERECHO[h.derecho].replace(/^D/, 'd').replace(/^[SC]/, (x) => x.toLowerCase())].filter(Boolean).join(', '),
+    [h.fallecido, h.fechaFallecimiento && `falleció el ${fecha(h.fechaFallecimiento)}`, h.hayTestamento === null ? 'no se sabe si hay testamento' : h.hayTestamento ? 'con testamento' : 'sin testamento', DERECHO[h.derecho].replace(/^D/, 'd').replace(/^[SC]/, (x) => x.toLowerCase())].filter(Boolean).join(', '),
   ]),
   ['Coordina', d.coordina.hereda ? `${d.coordina.nombre}, que también hereda` : `${d.coordina.nombre}, que no hereda`],
   ['Inventario', `Versión ${d.inventario.version}, del ${fecha(d.inventario.fecha)}`],

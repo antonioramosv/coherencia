@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CambiarParticipante, CrearParticipante } from '@coherencia/comun';
+import { type CambiarParticipante, type CrearParticipante, FASES_ABIERTAS } from '@coherencia/comun';
 import { Correo } from '../comun/correo.ts';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
@@ -10,7 +10,7 @@ import { registrar } from './eventos.ts';
 import { FasesService } from './fases.service.ts';
 
 const DIAS_INVITACION = 14;
-const CON_INVITACION = ['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA'] as const;
+const CON_INVITACION = [...FASES_ABIERTAS, 'PAUSADO'] as const;
 
 @Injectable()
 export class ParticipantesService {
@@ -66,7 +66,7 @@ export class ParticipantesService {
       if (await tx.participante.count({ where: { representaAId: id } })) throw conflicto('TIENE_REPRESENTANTE', 'Elimina antes a quien lo representa.');
       if (await tx.condicion.count({ where: { participanteId: id } })) throw conflicto('TIENE_CONDICION', 'Una condición del testamento o una donación habla de esta persona. Elimínala antes.');
       // Cambian las cuotas: quien las estuviera editando debe enterarse
-      await tx.herencia.updateMany({ where: { cuotas: { some: { participanteId: id } } }, data: { version: { increment: 1 } } });
+      await tx.herencia.updateMany({ where: { OR: [{ cuotas: { some: { participanteId: id } } }, { necesarias: { some: { participanteId: id } } }] }, data: { version: { increment: 1 } } });
       await tx.cuota.deleteMany({ where: { participanteId: id } });
       await tx.participante.delete({ where: { id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'PARTICIPANTE_ELIMINADO', { participanteId: id });

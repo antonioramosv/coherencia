@@ -55,6 +55,28 @@ describe('justicia del reparto', () => {
     if (!('reparto' in r)) throw new Error();
     expect(saldo(r.reparto, 'bruno').prefiereLoDe).toEqual(['carla']);
   });
+
+  it('un cambio acordado no depende de los límites ni de lo que nadie quiere, y la explicación sí los tiene en cuenta', () => {
+    const destinos = { piso: 'ana', finca: 'carla', coche: 'bruno', joyas: 'carla', piano: 'carla', reloj: 'bruno' };
+    const con = (aporta: number, noQuiere: string[]) => {
+      const e = familia(aporta, 0, 0);
+      e.personas[0].noQuiere = noQuiere;
+      const r = evaluarReparto(e, destinos, { acordado: { enConjunto: false } });
+      if (!('reparto' in r)) throw new Error();
+      return r;
+    };
+    const [a, b] = [con(40_000, []), con(0, ['piso'])];
+    expect(b.publicable).toBe(true);
+    const publico = ({ reparto: r }: typeof a) => r.saldos.map(({ explicacion: _, ...s }) => s);
+    expect(publico(b)).toEqual(publico(a));
+    expect(saldo(a.reparto, 'ana').explicacion.join(' ')).toContain('dentro del');
+    expect(saldo(b.reparto, 'ana').explicacion.join(' ')).toContain('por encima del');
+  });
+  it('un cambio acordado sigue sin saltarse las condiciones', () => {
+    const e = { ...familia(40_000, 0, 0), exclusiones: [{ bienId: 'piso', personaId: 'ana', motivo: 'x' }] };
+    const r = evaluarReparto(e, { piso: 'ana', finca: 'carla', coche: 'bruno', joyas: 'carla', piano: 'carla', reloj: 'bruno' }, { acordado: { enConjunto: false } });
+    expect(r).toMatchObject({ publicable: false });
+  });
 });
 
 describe('condiciones de origen', () => {

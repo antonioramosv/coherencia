@@ -51,7 +51,9 @@ export class PatrimonioController {
   async cambiarFase(@AccesoActual() a: Acceso, @Body() d: CambiarFaseDto) {
     const { desde } = await this.fases.cambiar(a, d);
     if (d.a === 'INVENTARIO') await this.avisos.inventarioAbierto(a, desde !== 'BORRADOR');
-    else await this.avisos.aTodos(a, d.a === 'PREFERENCIAS' ? 'PREFERENCIAS' : 'PREFERENCIAS_CERRADAS');
+    else if (d.a === 'PREFERENCIAS') await this.avisos.aTodos(a, 'PREFERENCIAS');
+    else if (d.a === 'PROPUESTA') await this.avisos.aTodos(a, 'PREFERENCIAS_CERRADAS');
+    else await this.avisos.aLasDemas(a, d.a === 'RECLAMACIONES' ? 'ALEGACIONES_REABIERTAS' : d.a);
   }
 
   @Post('bienes')

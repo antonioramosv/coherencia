@@ -16,6 +16,9 @@ export class BorradoService {
     const adjuntos = { OR: [{ bien: deEste }, { herencia: deEste }, { alegacion: deEste }] };
     const claves = (await tx.adjunto.findMany({ where: adjuntos, select: { clave: true } })).map((x) => x.clave);
     await tx.adjunto.deleteMany({ where: adjuntos });
+    await tx.aceptacion.deleteMany({ where: deEste });
+    await tx.intercambio.deleteMany({ where: { propuesta: deEste } });
+    await tx.encuentro.deleteMany({ where: deEste });
     await tx.acuerdoParte.deleteMany({ where: { acuerdo: { alegacion: deEste } } });
     await tx.acuerdo.deleteMany({ where: { alegacion: deEste } });
     await tx.alegacionPaso.deleteMany({ where: { alegacion: deEste } });

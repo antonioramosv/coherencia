@@ -49,9 +49,9 @@ export class RelevoService {
       const { relevoId, fase } = await this.bloquear(tx, a);
       if (relevoId !== a.yo.id) throw new NotFoundException();
       await this.comprobar(tx, { ...a, proceso: { ...a.proceso, fase } }, a.yo.id);
-      const personas = await tx.participante.findMany({ where: { procesoId: a.proceso.id }, include: { _count: { select: { cuotas: true } } } });
+      const personas = await tx.participante.findMany({ where: { procesoId: a.proceso.id }, include: { _count: { select: { cuotas: true, necesariaEn: true } } } });
       const antes = personas.find((p) => p.rol === 'COORDINADOR')!;
-      await tx.participante.update({ where: { id: antes.id }, data: { rol: antes._count.cuotas ? 'HEREDERO' : 'OBSERVADOR', coordinaDesde: null, version: { increment: 1 } } });
+      await tx.participante.update({ where: { id: antes.id }, data: { rol: antes._count.cuotas + antes._count.necesariaEn ? 'HEREDERO' : 'OBSERVADOR', coordinaDesde: null, version: { increment: 1 } } });
       await tx.participante.update({ where: { id: a.yo.id }, data: { rol: 'COORDINADOR', esArbitro: false, coordinaDesde: new Date(), version: { increment: 1 } } });
       await tx.proceso.update({ where: { id: a.proceso.id }, data: { relevoId: null, version: { increment: 1 } } });
       await registrar(tx, a.proceso.id, a.yo.id, 'COORDINACION_CAMBIADA', { participanteId: a.yo.id });

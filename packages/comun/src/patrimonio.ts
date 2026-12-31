@@ -64,9 +64,9 @@ export const SubirAdjunto = z.object({ tipo: z.enum(TIPOS_ADJUNTO), paraTodos: z
 export const CambiarAdjunto = z.object({ paraTodos: z.boolean() });
 
 export const CambiarFase = z.object({
-  a: z.enum(['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA']),
+  a: z.enum(['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'PAUSADO', 'SIN_ACUERDO']),
   plazoDias: z.number().int().min(1).max(180).default(14),
-  /** Obligatorio para seguir sin la confirmación de alguien. */
+  /** Obligatorio para seguir sin la confirmación de alguien, para pausar y para terminar sin acuerdo. */
   motivo: texto(500).nullish(),
 });
 

@@ -11,6 +11,8 @@ import { EntradaInvalida, validar } from './validar.js';
 
 export const VERSION_MOTOR = '0.2.0';
 const versionMotor = VERSION_MOTOR;
+/** Mil millones de euros: más que cualquier inventario que admita la app. */
+const SIN_LIMITE = 100_000_000_000;
 
 /** Comprueba todo lo que no depende de cómo se repartan los bienes. */
 const previo = (e: Entrada): { separado: Problema; conjunto: Problema | null } | { r: Resultado } => {
@@ -104,12 +106,17 @@ export const calcularReparto = async (e: Entrada, opciones: Opciones = {}): Prom
 /**
  * Evalúa un reparto ajustado a mano. `destinos` indica la persona de cada bien que se reparte.
  * `publicable` es false si supera la aportación máxima de alguien o incumple una condición.
+ *
+ * Con `acordado`, lo hablan las propias personas: solo se miran las condiciones, y ni el resultado ni
+ * `publicable` dependen de los límites o los «no lo quiero», que siguen siendo secretos.
+ * `enConjunto` dice si se compensa entre herencias, porque sin límites no se puede deducir.
  */
 export const evaluarReparto = (
   e: Entrada,
   destinos: Record<string, string>,
+  { acordado }: { acordado?: { enConjunto: boolean } } = {},
 ): { reparto: ResultadoReparto; publicable: boolean } | { resultado: Resultado } => {
-  const inicio = previo(e);
+  const inicio = previo(acordado ? { ...e, personas: e.personas.map((x) => ({ ...x, aportacionMaxCent: SIN_LIMITE, noQuiere: [] })) } : e);
   if ('r' in inicio) return { resultado: inicio.r };
   const p = inicio.separado;
   const problemas: string[] = [];
@@ -122,7 +129,10 @@ export const evaluarReparto = (
   });
   if (problemas.length) throw new EntradaInvalida(problemas);
   const porSeparado = evaluar(p, destino);
-  const usado = porSeparado.cumple || !inicio.conjunto ? p : inicio.conjunto;
+  const separado = acordado ? !acordado.enConjunto : porSeparado.cumple;
+  const usado = separado || !inicio.conjunto ? p : inicio.conjunto;
   const ev = usado === p ? porSeparado : evaluar(usado, destino);
-  return { reparto: montar(usado, destino, ev, 'manual', usado === p, [], []), publicable: ev.cumple };
+  // La explicación de cada persona compara con lo que ella indicó
+  const conSusLimites = acordado ? { ...usado, personas: usado.personas.map((x) => e.personas.find((y) => y.id === x.id)!) } : usado;
+  return { reparto: montar(conSusLimites, destino, ev, 'manual', usado === p, [], []), publicable: ev.cumple };
 };

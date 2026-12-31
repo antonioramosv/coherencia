@@ -34,6 +34,7 @@ export const REGLA: Record<HerenciaDoc['regla']['tipo'], string> = {
   CONTADOR_PARTIDOR_DATIVO: 'Reparte un contador-partidor dativo. Lo aprueba el notario o el letrado judicial, salvo que lo confirmen todos.',
   MAYORIA_GALICIA: 'Partición por mayoría ante notario, según el derecho civil de Galicia.',
   TERCERO: 'Decide la persona o el árbitro que eligieron todos, dentro de lo que le encargaron.',
+  MAYORIA_PACTADA: 'Mayoría que acordaron las personas que heredan. Un contador-partidor confirma el resultado, y nadie recibe menos de lo que le corresponde.',
   DIVISION_JUDICIAL: 'División judicial de la herencia.',
 };
 

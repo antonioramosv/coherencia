@@ -1,11 +1,11 @@
 import { isDeepStrictEqual } from 'node:util';
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import type { DecidirSinInteres, MiPropuesta, MoverBien, PropuestaPublicada, Publicar, Taller } from '@coherencia/comun';
+import { type DecidirSinInteres, FASES_DE_PROPUESTA, type MiPropuesta, type MoverBien, type PropuestaPublicada, type Publicar, type Taller } from '@coherencia/comun';
 import { calcularPartes, calcularReparto, type Entrada, evaluarReparto, repartibles, type Resultado } from '@coherencia/motor';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
-import type { Prisma, Propuesta } from '../generado/client.ts';
+import type { Propuesta } from '../generado/client.ts';
 import { AvisosService } from '../patrimonio/avisos.service.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type EntradaCompleta, PreferenciasService } from '../preferencias/preferencias.service.ts';
@@ -13,18 +13,15 @@ import { puedeLeerlas } from '../preferencias/reglas.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { aEntrada, type Foto } from '../procesos/foto.ts';
+import { json, leerGuardada, siguienteNumero } from './guardada.ts';
 import { decidePor, preguntasPara } from './pendiente.ts';
 import * as vista from './vista.ts';
 
 /** Tope de cálculo: el motor ocupa el servidor mientras trabaja. */
 const SEGUNDOS = 10;
-const json = (x: unknown) => JSON.parse(JSON.stringify(x)) as Prisma.InputJsonValue;
 const version = (p: { numero: number | null; publicadaEn: Date | null }) => ({ numero: p.numero!, publicadaEn: p.publicadaEn!.toISOString() });
 
-/**
- * Único lugar que lee `entrada` y `resultado`, que llevan puntos y límites.
- * Todo lo que sale pasa por `vista`.
- */
+/** `entrada` y `resultado` llevan puntos y límites: todo lo que sale de aquí pasa por `vista`. */
 @Injectable()
 export class PropuestaService {
   constructor(private readonly prisma: PrismaService, private readonly fases: FasesService, private readonly preferencias: PreferenciasService, private readonly avisos: AvisosService) {}
@@ -44,22 +41,13 @@ export class PropuestaService {
     return tx.propuesta.findMany({ where: { procesoId, publicadaEn: { not: null } }, select: { numero: true, publicadaEn: true }, orderBy: { numero: 'desc' } });
   }
 
-  private async guardada(tx: Tx, p: Propuesta, foto: Foto): Promise<vista.Guardada> {
-    const [fotos, orden] = await Promise.all([tx.adjunto.findMany({ where: { bienId: { in: foto.bienes.map((b) => b.id) }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'desc' }, select: { id: true, bienId: true } }),
-      tx.participante.findMany({ where: { procesoId: p.procesoId }, orderBy: [{ creadoEn: 'asc' }, { id: 'asc' }], select: { id: true } })]);
-    return {
-      orden: orden.map((x) => x.id), entrada: p.entrada as unknown as Entrada, resultado: p.resultado as unknown as Resultado, foto,
-      motivosDestino: p.motivosDestino as Record<string, string>, portadas: new Map(fotos.map((f) => [f.bienId!, f.id])),
-    };
-  }
-
   private alDia(p: Propuesta, c: EntradaCompleta) {
     return p.inventarioVersionId === c.version.id && isDeepStrictEqual(json(c.entrada), p.entrada) && isDeepStrictEqual(json(c.motivosDestino), p.motivosDestino);
   }
   private conjunto = (p: Propuesta | null) => (p?.entrada as unknown as Entrada | undefined)?.preferirConjunto ?? false;
 
   async taller(a: Acceso): Promise<Taller> {
-    if (a.proceso.fase !== 'PROPUESTA') throw conflicto('FASE', 'La propuesta se prepara cuando se cierran las preferencias.');
+    if (!FASES_DE_PROPUESTA.some((f) => f === a.proceso.fase)) throw conflicto('FASE', 'La propuesta se prepara cuando se cierran las preferencias.');
     const tx = this.prisma;
     const [todo, p, publicadas] = await Promise.all([this.veTodo(tx, a), this.borrador(tx, a.proceso.id), this.publicadas(tx, a.proceso.id)]);
     const c = await this.preferencias.entrada(tx, a.proceso.id, this.conjunto(p));
@@ -69,7 +57,7 @@ export class PropuestaService {
       faltanDecisiones: c.faltanDecisiones,
       borrador: p && p.inventarioVersionId === c.version.id ? {
         version: p.version, alDia: this.alDia(p, c), ajustada: p.ajustada,
-        resultado: vista.resultado(await this.guardada(tx, p, c.version.foto), p.publicable, !!p.aportacionPedidaEn, todo),
+        resultado: vista.resultado(await leerGuardada(tx, p, c.version.foto), p.publicable, !!p.aportacionPedidaEn, todo),
       } : null,
       preguntas: ofertas.map((o) => ({ bienId: o.bienId, bien: o.bien.nombre, estado: o.estado })),
       versiones: publicadas.map(version),
@@ -78,7 +66,7 @@ export class PropuestaService {
 
   async calcular(a: Acceso, preferirConjunto: boolean) {
     const tx = this.prisma;
-    if (a.proceso.fase !== 'PROPUESTA') throw conflicto('FASE', 'La propuesta se prepara cuando se cierran las preferencias.');
+    if (!FASES_DE_PROPUESTA.some((f) => f === a.proceso.fase)) throw conflicto('FASE', 'La propuesta se prepara cuando se cierran las preferencias.');
     const c = await this.preferencias.entrada(tx, a.proceso.id, preferirConjunto);
     if (c.faltanDecisiones) throw conflicto('FALTAN_DECISIONES', 'Antes hay que decidir qué se hace con lo que nadie quiere y no se puede vender.');
     // Fuera de la transacción: puede tardar. Si algo cambia mientras, el borrador consta como desfasado
@@ -89,7 +77,7 @@ export class PropuestaService {
   /** Sustituye el borrador. Con `esperada`, solo si nadie lo ha cambiado. */
   private async guardar(a: Acceso, c: EntradaCompleta, resultado: Resultado, publicable: boolean, ajustada: boolean, esperada: number | null) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const antes = await this.borrador(tx, a.proceso.id);
       if (esperada !== null && antes?.version !== esperada) throw cambioSimultaneo();
       const datos = {
@@ -128,7 +116,7 @@ export class PropuestaService {
 
   async pedirAportacion(a: Acceso) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const p = await this.borrador(tx, a.proceso.id);
       const r = p?.resultado as unknown as Resultado | undefined;
       if (!p || r?.tipo !== 'sin_solucion' || p.aportacionPedidaEn) throw conflicto('NO_HACE_FALTA', 'Ahora no hace falta revisar las aportaciones.');
@@ -140,7 +128,7 @@ export class PropuestaService {
 
   async revisarAportacion(a: Acceso, aportacionMaxCent: number) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const persona = await this.preferencias.persona(tx, a);
       if (!(await preguntasPara(tx, a.proceso, persona.id)).aportacion) throw conflicto('NO_HACE_FALTA', 'Ahora no hace falta revisar las aportaciones.');
       const v = (await this.preferencias.congelado(tx, a.proceso.id))!;
@@ -154,7 +142,7 @@ export class PropuestaService {
   async preguntarCompartir(a: Acceso, bienId: string) {
     if (!(await this.veTodo(this.prisma, a))) throw new ForbiddenException('No puedes hacer este cambio');
     const personas = await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const p = await this.borrador(tx, a.proceso.id);
       const r = p?.resultado as unknown as Resultado | undefined;
       const o = r?.tipo === 'reparto' ? r.opcionesCompartir.find((x) => x.bienId === bienId) : undefined;
@@ -171,7 +159,7 @@ export class PropuestaService {
 
   async responderCompartir(a: Acceso, ofertaId: string, acepta: boolean) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const persona = await this.preferencias.persona(tx, a);
       const o = (await preguntasPara(tx, a.proceso, persona.id)).ofertas.find((x) => x.id === ofertaId);
       if (!o) throw new NotFoundException();
@@ -186,18 +174,18 @@ export class PropuestaService {
 
   async publicar(a: Acceso, d: Publicar) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      await this.fases.exigir(tx, a.proceso.id, ...FASES_DE_PROPUESTA);
       const p = await this.borrador(tx, a.proceso.id);
       if (!p || p.version !== d.version) throw cambioSimultaneo();
       if (!this.alDia(p, await this.preferencias.entrada(tx, a.proceso.id, this.conjunto(p)))) throw conflicto('DESFASADA', 'Algo ha cambiado desde el último cálculo. Vuelve a calcular.');
       if (!p.publicable) throw conflicto('NO_PUBLICABLE', 'Este reparto todavía no se puede publicar.');
       if (p.ajustada && !d.motivo) throw conflicto('FALTA_MOTIVO', 'Explica por qué has ajustado el reparto.');
-      const ultima = await tx.propuesta.aggregate({ where: { procesoId: a.proceso.id }, _max: { numero: true } });
       await tx.propuesta.update({
         where: { id: p.id },
-        data: { numero: (ultima._max.numero ?? 0) + 1, publicadaEn: new Date(), publicadaPorId: a.yo.id, motivoAjuste: p.ajustada ? d.motivo! : null, version: { increment: 1 } },
+        data: { numero: await siguienteNumero(tx, a.proceso.id), publicadaEn: new Date(), publicadaPorId: a.yo.id, motivoAjuste: p.ajustada ? d.motivo! : null, version: { increment: 1 } },
       });
       await registrar(tx, a.proceso.id, a.yo.id, p.ajustada ? 'PROPUESTA_AJUSTADA_PUBLICADA' : 'PROPUESTA_PUBLICADA');
+      await this.fases.abrirAlegaciones(tx, a.proceso.id);
     });
     await this.avisos.aTodos(a, 'PROPUESTA');
   }
@@ -231,7 +219,7 @@ export class PropuestaService {
   private async publicada(a: Acceso, p: Propuesta, foto: Foto, persona: string | null, ultima: boolean): Promise<PropuestaPublicada> {
     const tx = this.prisma;
     const [g, ve, motivos, actual] = await Promise.all([
-      this.guardada(tx, p, foto), herenciasVisibles(tx, a),
+      leerGuardada(tx, p, foto), herenciasVisibles(tx, a),
       a.yo.rol === 'OBSERVADOR' ? [] : this.preferencias.motivosCompartidos(tx, p.inventarioVersionId), this.preferencias.congelado(tx, a.proceso.id),
     ]);
     const r = g.resultado as Extract<Resultado, { tipo: 'reparto' }>;

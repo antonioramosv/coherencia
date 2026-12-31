@@ -14,14 +14,17 @@ export const COMPLETA = {
 } satisfies Prisma.AlegacionInclude;
 export type Completa = Prisma.AlegacionGetPayload<{ include: typeof COMPLETA }>;
 
+/** Herencias que le afectan: en las que tiene cuota y en las que hace falta su acuerdo sin tenerla. */
+export const CON_HERENCIAS = { cuotas: { select: { herenciaId: true } }, necesariaEn: { select: { herenciaId: true } } } satisfies Prisma.ParticipanteInclude;
 /** Lo que hace falta saber de cada participante para decidir. */
-export type Persona = Prisma.ParticipanteGetPayload<{ include: { cuotas: { select: { herenciaId: true } } } }>;
+export type Persona = Prisma.ParticipanteGetPayload<{ include: typeof CON_HERENCIAS }>;
+export const leAfecta = (p: Persona, herencias: string[]) => [...p.cuotas, ...p.necesariaEn].some((c) => herencias.includes(c.herenciaId));
 /** En nombre de quién actúa. */
 export const personaDe = (p: { id: string; representaAId: string | null }) => p.representaAId ?? p.id;
 
-const hereda = (personas: Persona[], persona: string, herencias: string[]) => !!personas.find((p) => p.id === persona)?.cuotas.some((c) => herencias.includes(c.herenciaId));
-/** Quien coordina también hereda en lo que se discute: es parte, y no puede cerrarlo en solitario. */
-export const conInteres = (personas: Persona[], herencias: string[]) => personas.some((p) => p.rol === 'COORDINADOR' && hereda(personas, p.id, herencias));
+const afecta = (personas: Persona[], persona: string, herencias: string[]) => personas.some((p) => p.id === persona && leAfecta(p, herencias));
+/** A quien coordina también le afecta lo que se discute: es parte, y no puede cerrarlo en solitario. */
+export const conInteres = (personas: Persona[], herencias: string[]) => personas.some((p) => p.rol === 'COORDINADOR' && leAfecta(p, herencias));
 
 type Minima = { autorId: string; abierta: boolean; herencias: string[]; creadoEn: Date };
 /** Quien recibe la coordinación no lee lo que se contó en reserva a quien coordinaba antes. */
@@ -32,7 +35,7 @@ export const esSuya = (x: Pick<Minima, 'autorId'>, yo: Persona, personas: Person
 };
 /** Reservada: su autor y quien coordina. Abierta: además, quien puede ver alguna de las herencias afectadas. */
 export const puedeVer = (x: Minima, yo: Persona, personas: Persona[]) =>
-  leeReservado(yo, x.creadoEn) || esSuya(x, yo, personas) || (x.abierta && (yo.rol === 'COORDINADOR' || yo.rol === 'OBSERVADOR' || hereda(personas, personaDe(yo), x.herencias)));
+  leeReservado(yo, x.creadoEn) || esSuya(x, yo, personas) || (x.abierta && (yo.rol === 'COORDINADOR' || yo.rol === 'OBSERVADOR' || afecta(personas, personaDe(yo), x.herencias)));
 
 /** Impide pasar de fase: espera respuesta, un acuerdo, el visto bueno de alguien imparcial o que se haga el cambio. */
 export const bloquea = (x: { estado: Completa['estado']; porAplicar: boolean }, interes: boolean) =>

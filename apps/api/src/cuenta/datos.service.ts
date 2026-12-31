@@ -24,7 +24,7 @@ export class DatosService {
         const base = { nombre: p.proceso.nombre, fase: p.proceso.fase, miNombre: p.nombre, miCorreo: p.email, miPapel: p.rol };
         if (p.rol !== 'COORDINADOR' && p.proceso.fase === 'BORRADOR') return base;
         const mio = { participanteId: p.id };
-        const [cuotas, condiciones, envios, alegaciones, pasos, respuestas, comentarios, compartir, propuestas, actividad, enviados] = await Promise.all([
+        const [cuotas, condiciones, envios, alegaciones, pasos, respuestas, comentarios, compartir, aceptaciones, intercambios, necesariaEn, propuestas, actividad, enviados] = await Promise.all([
           this.prisma.cuota.findMany({ where: mio, select: { num: true, den: true, herencia: { select: { nombre: true } } } }),
           this.prisma.condicion.findMany({ where: mio, select: { tipo: true, importeCent: true, clausula: true, herencia: { select: { nombre: true } } } }),
           this.prisma.envioPreferencias.findMany({
@@ -36,6 +36,9 @@ export class DatosService {
           this.prisma.acuerdoParte.findMany({ where: mio, select: { respuesta: true, motivo: true, respondidoEn: true, acuerdo: { select: { propuesta: true } } } }),
           this.prisma.comentario.findMany({ where: { autorId: p.id }, select: { tipo: true, texto: true, creadoEn: true, bien: { select: { nombre: true } } } }),
           this.prisma.respuestaCompartir.findMany({ where: { ...mio, acepta: { not: null } }, select: { num: true, den: true, acepta: true, oferta: { select: { bien: { select: { nombre: true } } } } } }),
+          this.prisma.aceptacion.findMany({ where: mio, select: { decision: true, conformes: true, creadoEn: true, propuesta: { select: { numero: true } } }, orderBy: { orden: 'asc' } }),
+          this.prisma.intercambio.findMany({ where: { OR: [{ deId: p.id }, { conId: p.id }] }, select: { deId: true, da: true, recibe: true, estado: true, creadoEn: true } }),
+          this.prisma.conformidadNecesaria.findMany({ where: mio, select: { herencia: { select: { nombre: true } } } }),
           this.prisma.propuesta.findMany({ where: { procesoId: p.procesoId, publicadaEn: { not: null } }, select: { numero: true, publicadaEn: true, resultado: true }, orderBy: { numero: 'asc' } }),
           this.prisma.evento.findMany({ where: { procesoId: p.procesoId, actorId: p.id }, select: { accion: true, creadoEn: true }, orderBy: { creadoEn: 'asc' } }),
           this.prisma.mensaje.findMany({ where: { autorId: p.id }, select: { texto: true, creadoEn: true, herencia: { select: { nombre: true } } }, orderBy: { n: 'asc' } }),
@@ -53,6 +56,9 @@ export class DatosService {
           acuerdos: respuestas.map(({ acuerdo, ...x }) => ({ propuesta: acuerdo.propuesta, ...x })),
           comentarios: comentarios.map(({ bien, ...x }) => ({ bien: bien.nombre, ...x })),
           compartir: compartir.map(({ oferta, ...x }) => ({ bien: oferta.bien.nombre, ...x })),
+          acuerdoNecesarioEn: necesariaEn.map((x) => x.herencia.nombre),
+          respuestasAPropuestas: aceptaciones.map(({ propuesta, ...x }) => ({ version: propuesta.numero, ...x })),
+          intercambios: intercambios.map(({ deId, ...x }) => ({ loPropuse: deId === p.id, ...x })),
           propuestas: propuestas.flatMap(({ numero, publicadaEn, resultado }) => {
             const s = (resultado as unknown as ResultadoReparto).saldos.find((x) => x.personaId === p.id);
             return s ? [{ version: numero, publicadaEn, parteCent: s.parteCent, valorBienesCent: s.valorBienesCent, importeCent: s.importeCent, explicacion: s.explicacion }] : [];

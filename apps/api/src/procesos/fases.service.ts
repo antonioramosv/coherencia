@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { type CambiarFase, type Inventario, type Pendiente, sumanUno } from '@coherencia/comun';
-import { bloquea, conInteres } from '../alegaciones/reglas.ts';
+import { type CambiarFase, DIAS_PARA_ALEGAR, FASES_ABIERTAS, FASES_DE_PROPUESTA, type Inventario, type Pendiente, sumanUno } from '@coherencia/comun';
+import { bloquea, CON_HERENCIAS, conInteres } from '../alegaciones/reglas.ts';
+import { leerCierre, propuestaVigente } from '../cierre/estado.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
-import type { Cuota, Fase, Herencia, Participante, Prisma } from '../generado/client.ts';
+import type { ConformidadNecesaria, Cuota, Fase, Herencia, Participante, Prisma } from '../generado/client.ts';
 import { sePuedeSeguirSin } from '../preferencias/reglas.ts';
 import { contradicciones } from '../voluntad/revisar.ts';
 import { registrar } from './eventos.ts';
@@ -24,14 +25,15 @@ export class FasesService {
     if (!fases.includes(p.fase)) throw conflicto('FASE', 'Esto ya no se puede cambiar en la fase actual.');
   }
 
-  pendientesDeBorrador(herencias: (Herencia & { cuotas: Cuota[] })[], participantes: Participante[], bienes: number, choques: string[]): Pendiente[] {
+  pendientesDeBorrador(herencias: (Herencia & { cuotas: Cuota[]; necesarias: ConformidadNecesaria[] })[], participantes: Participante[], bienes: number, choques: string[]): Pendiente[] {
     const conCuota = new Set(herencias.flatMap((h) => h.cuotas.map((c) => c.participanteId)));
+    const necesarias = new Set(herencias.flatMap((h) => h.necesarias.map((n) => n.participanteId)));
     const representados = new Set(participantes.map((p) => p.representaAId));
     const herederos = participantes.filter((p) => p.rol === 'HEREDERO');
     return [
       ...(conCuota.size < 2 ? [{ codigo: 'FALTAN_HEREDEROS' as const }] : []),
       ...herencias.filter((h) => !sumanUno(h.cuotas)).map((h) => ({ codigo: 'CUOTAS_NO_SUMAN_UNO' as const, herenciaId: h.id })),
-      ...herederos.filter((p) => !conCuota.has(p.id)).map((p) => ({ codigo: 'HEREDERO_SIN_CUOTA' as const, participanteId: p.id })),
+      ...herederos.filter((p) => !conCuota.has(p.id) && !necesarias.has(p.id)).map((p) => ({ codigo: 'HEREDERO_SIN_CUOTA' as const, participanteId: p.id })),
       ...(bienes ? [] : [{ codigo: 'SIN_BIENES' as const }]),
       ...herederos.filter((p) => !p.email && !representados.has(p.id)).map((p) => ({ codigo: 'HEREDERO_SIN_CONTACTO' as const, participanteId: p.id })),
       ...choques.map((mensaje) => ({ codigo: 'CONDICIONES_CONTRADICTORIAS' as const, mensaje })),
@@ -42,7 +44,7 @@ export class FasesService {
   async alegacionesPendientes(tx: Tx, procesoId: string) {
     const [xs, personas] = await Promise.all([
       tx.alegacion.findMany({ where: { procesoId, estado: { not: 'RETIRADA' } }, select: { id: true, bienId: true, estado: true, porAplicar: true, herencias: true } }),
-      tx.participante.findMany({ where: { procesoId }, include: { cuotas: { select: { herenciaId: true } } } }),
+      tx.participante.findMany({ where: { procesoId }, include: CON_HERENCIAS }),
     ]);
     return xs.filter((x) => bloquea(x, conInteres(personas, x.herencias)));
   }
@@ -53,10 +55,11 @@ export class FasesService {
       fotografiar(tx, procesoId),
       tx.bien.findMany({ where: { procesoId, valorCent: null }, select: { id: true } }),
       this.alegacionesPendientes(tx, procesoId),
-      tx.participante.findMany({ where: { procesoId }, include: { _count: { select: { cuotas: true } } } }),
+      tx.participante.findMany({ where: { procesoId }, include: { _count: { select: { cuotas: true, necesariaEn: true } } } }),
       tx.bien.findMany({ where: { procesoId, gravamenCent: 0, condiciones: { some: { condicion: { tipo: 'USUFRUCTO' } } } }, select: { id: true } }),
     ]);
     const vistoPor = new Set(participantes.filter((p) => p.inventarioVistoEn).flatMap((p) => [p.id, p.representaAId]));
+    const cuenta = (p: (typeof participantes)[number]) => p._count.cuotas + p._count.necesariaEn > 0;
     return [
       ...(foto.bienes.length ? [] : [{ codigo: 'SIN_BIENES' as const }]),
       ...sinValor.map((b) => ({ codigo: 'BIEN_SIN_VALOR' as const, bienId: b.id })),
@@ -67,20 +70,20 @@ export class FasesService {
       ...foto.herencias.filter((h) => h.territorio !== 'COMUN' && h.territorio !== 'GALICIA').map((h) => ({ codigo: 'TERRITORIO_SIN_REPARTO' as const, herenciaId: h.id })),
       // Nadie puede decidir por alguien contra quien tiene intereses propios
       ...participantes
-        .filter((p) => p._count.cuotas && !p.email)
+        .filter((p) => cuenta(p) && !p.email)
         .filter((p) => !participantes.some((r) => r.representaAId === p.id && !r.interesPropio))
         .map((p) => ({ codigo: 'REPRESENTANTE_CON_INTERES' as const, participanteId: p.id })),
       // Quien coordina ha preparado el inventario: no tiene que confirmarse a sí mismo
       ...participantes
-        .filter((p) => p._count.cuotas && p.rol !== 'COORDINADOR' && !vistoPor.has(p.id))
+        .filter((p) => cuenta(p) && p.rol !== 'COORDINADOR' && !vistoPor.has(p.id))
         .map((p) => ({ codigo: 'SIN_CONFIRMAR' as const, participanteId: p.id })),
     ];
   }
 
   /** Quien ya confirmó debe volver a mirar si cambia algo de lo que vio. */
   async pedirNuevaConfirmacion(tx: Tx, herencias: string[]) {
-    const afectados = await tx.cuota.findMany({ where: { herenciaId: { in: herencias } }, select: { participanteId: true } });
-    const ids = afectados.map((c) => c.participanteId);
+    const donde = { where: { herenciaId: { in: herencias } }, select: { participanteId: true } };
+    const ids = (await Promise.all([tx.cuota.findMany(donde), tx.conformidadNecesaria.findMany(donde)])).flat().map((c) => c.participanteId);
     await tx.participante.updateMany({ where: { inventarioVistoEn: { not: null }, OR: [{ id: { in: ids } }, { representaAId: { in: ids } }] }, data: { inventarioVistoEn: null } });
   }
 
@@ -107,14 +110,14 @@ export class FasesService {
   async cambiar(a: Acceso, d: CambiarFase) {
     return this.prisma.$transaction(async (tx) => {
       const id = a.proceso.id;
-      await this.exigir(tx, id, 'BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA');
+      await this.exigir(tx, id, 'BORRADOR', ...FASES_ABIERTAS);
       const { fase } = await tx.proceso.findUniqueOrThrow({ where: { id }, select: { fase: true } });
       const plazoFase = new Date(Date.now() + d.plazoDias * 86_400_000);
-      const poner = (siguiente: Fase) => tx.proceso.update({ where: { id }, data: { fase: siguiente, plazoFase, version: { increment: 1 } } });
+      const poner = (siguiente: Fase) => tx.proceso.update({ where: { id }, data: { fase: siguiente, plazoFase, notaFase: null, version: { increment: 1 } } });
 
       if (fase === 'BORRADOR' && d.a === 'INVENTARIO') {
         const [herencias, participantes, bienes] = await Promise.all([
-          tx.herencia.findMany({ where: { procesoId: id }, include: { cuotas: true } }),
+          tx.herencia.findMany({ where: { procesoId: id }, include: { cuotas: true, necesarias: true } }),
           tx.participante.findMany({ where: { procesoId: id } }),
           tx.bien.count({ where: { procesoId: id } }),
         ]);
@@ -136,7 +139,19 @@ export class FasesService {
         if (faltan.some((p) => !p.sePuedeSeguir)) throw conflicto('FALTAN_RESPUESTAS', 'Falta alguien por responder. Puedes seguir sin esa persona si la has avisado dos veces y han pasado tres días.');
         await poner('PROPUESTA');
         await registrar(tx, id, a.yo.id, faltan.length ? 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA' : 'PREFERENCIAS_CERRADAS');
-      } else if ((fase === 'PREFERENCIAS' || fase === 'PROPUESTA') && d.a === 'INVENTARIO') {
+      } else if ((fase === 'RECLAMACIONES' || fase === 'PROPUESTA') && d.a === 'ACEPTACION') {
+        if (!(await propuestaVigente(tx, { id, fase }))) throw conflicto('SIN_PROPUESTA', 'Antes hay que publicar una propuesta.');
+        if ((await this.alegacionesPendientes(tx, id)).length) throw conflicto('FALTAN_DATOS', 'Quedan alegaciones pendientes.');
+        await poner('ACEPTACION');
+        await registrar(tx, id, a.yo.id, 'ACEPTACION_ABIERTA');
+      } else if (fase === 'ACEPTACION' && d.a === 'RECLAMACIONES') {
+        await poner('RECLAMACIONES');
+        await registrar(tx, id, a.yo.id, 'ALEGACIONES_REABIERTAS');
+      } else if (fase !== 'BORRADOR' && (d.a === 'PAUSADO' || d.a === 'SIN_ACUERDO')) {
+        if (!d.motivo) throw conflicto('FALTA_MOTIVO', 'Explica el motivo. Lo leerán todas las personas.');
+        await tx.proceso.update({ where: { id }, data: { fase: d.a, fasePrevia: fase, plazoFase: null, notaFase: d.motivo, version: { increment: 1 } } });
+        await registrar(tx, id, a.yo.id, d.a === 'PAUSADO' ? 'PROCESO_PAUSADO' : 'PROCESO_SIN_ACUERDO');
+      } else if ((fase === 'PREFERENCIAS' || FASES_DE_PROPUESTA.some((f) => f === fase)) && d.a === 'INVENTARIO') {
         await poner('INVENTARIO');
         // Lo publicado se conserva; el borrador ya no sirve
         await tx.propuesta.deleteMany({ where: { procesoId: id, publicadaEn: null } });
@@ -144,6 +159,38 @@ export class FasesService {
       } else throw conflicto('FASE', 'No se puede pasar a esa fase desde la actual.');
       return { desde: fase, a: d.a };
     });
+  }
+
+  /** Cada versión nueva abre otro plazo para alegar. Quien publica escribe el evento, en la misma transacción. */
+  async abrirAlegaciones(tx: Tx, procesoId: string) {
+    await this.exigir(tx, procesoId, ...FASES_DE_PROPUESTA);
+    await tx.proceso.update({ where: { id: procesoId }, data: { fase: 'RECLAMACIONES', plazoFase: new Date(Date.now() + DIAS_PARA_ALEGAR * 86_400_000), notaFase: null, version: { increment: 1 } } });
+  }
+
+  /** Vuelve a donde estaba antes de la pausa o de terminar sin acuerdo, con un plazo nuevo. */
+  async retomar(a: Acceso, plazoDias: number) {
+    await this.prisma.$transaction(async (tx) => {
+      const id = a.proceso.id;
+      await this.exigir(tx, id, 'PAUSADO', 'SIN_ACUERDO');
+      const { fasePrevia } = await tx.proceso.findUniqueOrThrow({ where: { id }, select: { fasePrevia: true } });
+      await tx.proceso.update({ where: { id }, data: { fase: fasePrevia!, fasePrevia: null, plazoFase: new Date(Date.now() + plazoDias * 86_400_000), notaFase: null, version: { increment: 1 } } });
+      await registrar(tx, id, a.yo.id, 'PROCESO_RETOMADO');
+    });
+  }
+
+  /** El final. `comprobar` prepara el documento: si algo no cuadra, no se cierra. */
+  async cerrar(a: Acceso, confirmacion: string | null, comprobar: (tx: Tx) => Promise<unknown>) {
+    await this.prisma.$transaction(async (tx) => {
+      const id = a.proceso.id;
+      await this.exigir(tx, id, 'ACEPTACION');
+      if ((await this.alegacionesPendientes(tx, id)).length) throw conflicto('FALTAN_DATOS', 'Quedan alegaciones pendientes.');
+      const c = await leerCierre(tx, await tx.proceso.findUniqueOrThrow({ where: { id } }));
+      if (!c.propuesta || c.herencias.some((h) => !h.cumplida)) throw conflicto('FALTA_ACUERDO', 'Todavía no se cumple la regla de cierre.');
+      if (!confirmacion && c.herencias.some((h) => h.pideConfirmacion)) throw conflicto('FALTA_CONFIRMACION', 'Indica qué ha confirmado quien decide el reparto.');
+      await tx.proceso.update({ where: { id }, data: { fase: 'CERRADO', plazoFase: null, notaFase: confirmacion, version: { increment: 1 } } });
+      await registrar(tx, id, a.yo.id, 'PROCESO_CERRADO');
+      await comprobar(tx);
+    }, { timeout: 30_000 });
   }
 
   /** Copia completa del inventario: lo que se decida después se apoya en ella, no en los datos vivos. */
