@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@coherencia/comun": "workspace:*",
+    "@coherencia/motor": "workspace:*",
     "@coherencia/ui": "workspace:*",
     "@fontsource-variable/figtree": "^6.0.1",
     "@tanstack/react-query": "^5.109.0",

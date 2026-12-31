@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { nombreDispositivo } from '../src/acceso/dispositivo.ts';
 import { huella } from '../src/comun/secretos.ts';
+import { Almacen } from '../src/patrimonio/almacen.ts';
 import { familia } from './ayuda-familia.ts';
 import { arrancar, buzon, crearProceso, type Entorno, type Persona, secretoDe, ultimo } from './ayuda.ts';
 
@@ -281,5 +285,44 @@ describe('descargar mis datos', () => {
     expect(texto).toContain('motivo de Ana');
     expect(texto).toContain('1/3');
     expect(texto).not.toMatch(/Bruno|Marta|hash/);
+  });
+});
+
+describe('foto', () => {
+  const imagen = (color: string) => sharp({ create: { width: 900, height: 600, channels: 3, background: color } }).withExif({ IFD0: { Artist: 'secreto' } }).jpeg().toBuffer();
+  const poner = async (p: Persona, color = '#884422') => p.agente.post(`${api}/yo/foto`).attach('archivo', await imagen(color), 'yo.jpg').expect(204);
+
+  it('la ven quienes comparten una herencia, y nadie más', async () => {
+    const f = await familia(e);
+    const [ana, extrana] = [await f.unir('Ana'), await e.entrar('extrana')];
+    const url = `${f.url}/participantes/${ana.id}/foto`;
+    await f.marta.agente.get(url).expect(404);
+    await poner(ana);
+    const { body } = await f.marta.agente.get(url).expect(200).expect('Content-Type', 'image/jpeg');
+    expect(await sharp(body).metadata()).toMatchObject({ width: 480, height: 480 });
+    expect(Buffer.from(body).includes('secreto')).toBe(false);
+    await extrana.agente.get(url).expect(404);
+    // En borrador, quien no coordina no sabe quién más participa
+    await ana.agente.get(`${f.url}/participantes/${f.marta.id}/foto`).expect(403);
+    expect((await f.detalle()).participantes.map((x: { foto: string | null }) => !!x.foto)).toEqual([false, true]);
+  });
+
+  it('al cambiarla o eliminar la cuenta se borra el archivo anterior, y va en la descarga', async () => {
+    const ana = await e.entrar('ana');
+    const almacen = e.app.get(Almacen);
+    const clave = async () => (await usuario(ana.email))!.fotoClave!;
+    await poner(ana);
+    const [primera, v1] = [await clave(), (await ana.agente.get(`${api}/yo`)).body.foto];
+    // En el almacén está cifrada
+    expect((await readFile(join(process.env.ARCHIVOS_DIR!, primera))).subarray(0, 4).toString()).toBe('CHA1');
+    await poner(ana, '#224488');
+    const segunda = await clave();
+    expect((await ana.agente.get(`${api}/yo`)).body.foto).not.toBe(v1);
+    await expect(almacen.leer(primera)).rejects.toThrow();
+    expect((await ana.agente.get(`${api}/yo/datos`)).body.cuenta.foto).toMatch(/^data:image\/jpeg;base64,/);
+    await ana.agente.post(`${api}/yo/foto`).attach('archivo', Buffer.from('no es una foto'), 'x.jpg').expect(400);
+    expect(await clave()).toBe(segunda);
+    await eliminar(ana);
+    await expect(almacen.leer(segunda)).rejects.toThrow();
   });
 });

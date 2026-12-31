@@ -40,9 +40,10 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/web/vercel.json`: cabeceras de seguridad. Un origen nuevo se añade ahí, y el recorrido las usa
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
+- `apps/api/src/simulador` y `apps/web/src/simulador`: la rueda para probar repartos (SI-1 a SI-6). Las cuentas están en `packages/motor/src/simular.ts` y se hacen en el navegador, que importa `@coherencia/motor/simular` y nunca el motor entero. Ninguna simulación llega al servidor
 - `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
-- `apps/web`: React y Vite. El menú y los módulos están en `src/marco.tsx`; una página con `data-ancho` ocupa todo el ancho. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
+- `apps/web`: React y Vite. El menú y los módulos están en `src/marco.tsx`, y las piezas de la cabecera (recorrido, buscador, cambio de herencia, menú personal), en `src/armazon`. Donde salga una persona, `src/personas/Persona.tsx` pone su foto o sus iniciales; un módulo con varias pantallas las lleva en `secciones`, y `Vistas` alterna dos vistas de la misma pantalla. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
 - `docs/`: decisiones, planes, ampliación y prototipos
 
 ## Reglas que no se pueden romper

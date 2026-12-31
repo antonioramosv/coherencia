@@ -1,22 +1,47 @@
-import { Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res } from '@nestjs/common';
+import { applyDecorators, BadRequestException, Body, Controller, Delete, Get, Header, HttpCode, Param, ParseUUIDPipe, Patch, Post, Req, Res, StreamableFile, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiConsumes } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ZodResponse } from 'nestjs-zod';
 import { LimitarAcceso } from '../acceso/acceso.service.ts';
 import { CambiarCorreoDto, CambiarPerfilDto, ConTokenDto, HerenciaDeCuentaDto, SesionAbiertaDto, YoDto } from '../comun/dto.ts';
 import { Limitar } from '../comun/limite.ts';
-import { cookieSesion, nombreCookie, type Peticion, Publico, UsuarioActual } from '../comun/permisos.ts';
+import { type Acceso, AccesoActual, cookieSesion, nombreCookie, type Peticion, Publico, UsuarioActual } from '../comun/permisos.ts';
 import type { Usuario } from '../generado/client.ts';
 import { CuentaService } from './cuenta.service.ts';
+import { LimitarSubidas, MAX_BYTES } from '../patrimonio/archivos.ts';
 import { DatosService } from './datos.service.ts';
+import { RetratoService, versionDeFoto } from './retrato.service.ts';
+
+const ConFoto = () => applyDecorators(UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 0 } })), ApiConsumes('multipart/form-data'));
+const enJpeg = (datos: Buffer) => new StreamableFile(datos, { type: 'image/jpeg', length: datos.length, disposition: 'inline' });
 
 /** Lo público llega desde un enlace del correo, que puede abrirse en otro dispositivo sin sesión. */
 @Controller()
 export class CuentaController {
-  constructor(private readonly cuenta: CuentaService, private readonly datos: DatosService) {}
+  constructor(private readonly cuenta: CuentaService, private readonly datos: DatosService, private readonly retrato: RetratoService) {}
 
   @Patch('yo') @ZodResponse({ type: YoDto })
-  cambiar(@UsuarioActual() u: Usuario, @Body() d: CambiarPerfilDto) {
-    return this.cuenta.cambiar(u, d);
+  async cambiar(@UsuarioActual() u: Usuario, @Body() d: CambiarPerfilDto) {
+    return { ...(await this.cuenta.cambiar(u, d)), foto: versionDeFoto(u.fotoClave) };
+  }
+
+  @LimitarSubidas() @Post('yo/foto') @HttpCode(204) @ConFoto()
+  ponerFoto(@UsuarioActual() u: Usuario, @UploadedFile() archivo?: Express.Multer.File) {
+    if (!archivo?.size) throw new BadRequestException('Falta el archivo');
+    return this.retrato.poner(u, archivo.buffer);
+  }
+  @Delete('yo/foto') @HttpCode(204)
+  quitarFoto(@UsuarioActual() u: Usuario) {
+    return this.retrato.quitar(u);
+  }
+  @Get('yo/foto')
+  async miFoto(@UsuarioActual() u: Usuario) {
+    return enJpeg(await this.retrato.mia(u));
+  }
+  @Get('procesos/:procesoId/participantes/:participanteId/foto')
+  async fotoDe(@AccesoActual() a: Acceso, @Param('participanteId') id: string) {
+    return enJpeg(await this.retrato.de(a, id));
   }
 
   @Get('yo/sesiones') @ZodResponse({ type: [SesionAbiertaDto] })

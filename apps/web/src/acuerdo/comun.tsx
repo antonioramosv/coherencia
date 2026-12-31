@@ -46,3 +46,9 @@ export const Casillas = ({ titulo, ayuda, opciones, marcadas, cambiar }: { titul
     </div>
   </fieldset>
 );
+
+/** Lo que hay además de la respuesta. Lo usan el menú y la propia pantalla. */
+export const vistasDeAcuerdo = (p: DetalleProceso, c: Cierre): { id: 'intercambios' | 'encuentro'; texto: string; avisos?: number }[] => [
+  ...(enAcuerdo(p) && c.numero !== null && (c.mia || c.intercambios.length > 0) ? [{ id: 'intercambios' as const, texto: t('int.titulo'), avisos: c.intercambios.filter((x) => x.meToca).length }] : []),
+  ...((enAcuerdo(p) && p.miRol === 'COORDINADOR') || c.encuentros.length > 0 ? [{ id: 'encuentro' as const, texto: t('enc.titulo') }] : []),
+];

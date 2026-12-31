@@ -63,7 +63,7 @@ export class PreferenciasService {
     const bienes = this.pedibles(v.foto, persona.id);
     const ids = new Set(bienes.map((b) => b.id));
     const [envios, fotos, coordinaYHereda] = await Promise.all([
-      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id, creadoEn: { gte: persona.accesoDesde ?? new Date(0) } }, include: { preferencias: true }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
+      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id, creadoEn: { gte: persona.accesoDesde ?? new Date(0) } }, include: { preferencias: { orderBy: { bien: { creadoEn: 'asc' } } } }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
       this.prisma.adjunto.findMany({ where: { bienId: { in: [...ids] }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'asc' }, select: { id: true, bienId: true } }),
       this.prisma.participante.count({ where: { procesoId: a.proceso.id, rol: 'COORDINADOR', cuotas: { some: {} } } }),
     ]);
@@ -170,7 +170,7 @@ export class PreferenciasService {
   }
 
   private enviadas(tx: Tx, inventarioVersionId: string) {
-    return tx.envioPreferencias.findMany({ where: { inventarioVersionId, enviadoEn: { not: null } }, include: { preferencias: true } });
+    return tx.envioPreferencias.findMany({ where: { inventarioVersionId, enviadoEn: { not: null } }, include: { preferencias: { orderBy: { bien: { creadoEn: 'asc' } } } } });
   }
 
   /** Lo que el motor necesita de cada persona. No sale por la API. */

@@ -8,7 +8,7 @@ import { AreaTexto, Boton, Campo, Cargando, Encabezado, Enlace, Fallo, nombreDe,
 import { FormularioHerencia, NuevaPersona } from '../paginas/personas.tsx';
 import { fecha, t } from '../textos/index.ts';
 import { SelectorHerencia } from './Campos.tsx';
-import { Pestanas } from '../marco.tsx';
+import { Vistas } from '../marco.tsx';
 import { Miniatura } from './Miniatura.tsx';
 import { interpretar, type Importacion } from './csv.ts';
 import { MapaBienes } from './MapaBienes.tsx';
@@ -218,6 +218,8 @@ export const AbrirInventario = ({ p }: { p: DetalleProceso }) => {
   );
 };
 
+export const VistasDeBienes = ({ ver }: { ver: string }) => <Vistas etiqueta={t('pat.verComo')} actual={ver} vistas={[{ id: '', texto: t('pat.lista') }, { id: 'mapa', texto: t('mapa.titulo') }]} />;
+
 const DONDE = ['bancos', 'seguros', 'testamento', 'inmuebles', 'vehiculos', 'otros'] as const;
 /** Todo el patrimonio, para quien coordina. Sirve también sin llegar a iniciar un reparto. */
 export const Gestion = ({ p }: { p: DetalleProceso }) => {
@@ -227,30 +229,26 @@ export const Gestion = ({ p }: { p: DetalleProceso }) => {
   if (!inv) return error ? <Fallo error={error} /> : <Cargando />;
   const puede = editable(p);
   const conCierre = FASES_ABIERTAS.some((f) => f === p.fase);
-  const vistas = [
-    { id: '', texto: t('pat.bienes') }, { id: 'mapa', texto: t('mapa.titulo') }, { id: 'deudas', texto: t('deudas.titulo') },
-    ...(conCierre ? [{ id: 'cierre', texto: <>{t('pat.cierre')}{p.fase === 'INVENTARIO' && inv.pendientes.length > 0 && <span className="min-w-7 rounded-full bg-verde-claro px-2 text-center text-base">{inv.pendientes.length}</span>}</> }] : []),
-  ];
-  const ver = vistas.find((x) => x.id === consulta.get('ver'))?.id ?? '';
+  const pedida = consulta.get('ver') ?? '';
+  const ver = pedida === 'cierre' && !conCierre ? '' : pedida;
   return (
-    <div className="grid gap-7">
-      <Encabezado titulo={t('pat.titulo')}>
-        <p className="sm:text-right">
-          <span className="block text-base text-suave">{[t('pat.total'), inv.sinValor > 0 && t('pat.sinValor', { n: inv.sinValor })].filter(Boolean).join(' · ')}</span>
-          <strong className="text-[2rem] leading-tight tracking-tight">{euros(inv.totalCent)}</strong>
+    <div className="grid gap-8">
+      <Encabezado titulo={t(ver === 'deudas' ? 'deudas.titulo' : ver === 'cierre' ? 'pat.cierre' : 'pat.bienes')} nota={(ver === '' || ver === 'mapa') && (
+        <p>
+          <strong className="block text-[2.3rem] leading-tight tracking-tight">{euros(inv.totalCent)}</strong>
+          <span className="text-suave">{[t('pat.total'), inv.sinValor > 0 && t('pat.sinValor', { n: inv.sinValor })].filter(Boolean).join(' · ')}</span>
         </p>
-      </Encabezado>
-      <Pestanas etiqueta={t('pat.titulo')} actual={ver} vistas={vistas} />
-      {ver === '' && (
+      )} />
+      {(ver === '' || ver === 'mapa') && (
         <>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
             {puede && <Enlace a={`/procesos/${p.id}/bienes/nuevo/inmueble`}>{t('pat.inmueble')}</Enlace>}
             {puede && <Enlace a={`/procesos/${p.id}/bienes/nuevo/otro`} estilo="secundario">{t('pat.otro')}</Enlace>}
             {puede && <Boton estilo="discreto" aria-expanded={importando} onClick={() => setImportando(!importando)}>{t('pat.importar')}</Boton>}
-            {inv.bienes.length > 0 && <a href={`/api/procesos/${p.id}/inventario/pdf`} className="inline-flex min-h-12 items-center lg:ml-auto">{t('pat.pdf')}</a>}
+            {inv.bienes.length > 0 && <div className="flex flex-wrap items-center gap-x-6 gap-y-3 lg:ml-auto"><a href={`/api/procesos/${p.id}/inventario/pdf`} className="inline-flex min-h-12 items-center">{t('pat.pdf')}</a><VistasDeBienes ver={ver} /></div>}
           </div>
           {importando && <Importar p={p} cerrar={() => setImportando(false)} />}
-          {inv.bienes.length ? <Bienes p={p} inv={inv} /> : <p className="rounded-2xl border border-linea bg-papel px-6 py-10 text-center">{t('pat.vacio')}</p>}
+          {ver === 'mapa' ? <MapaBienes procesoId={p.id} bienes={inv.bienes} abrir={(b) => <Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/bienes/${b.id}`}>{t('pat.abrir', { nombre: b.nombre })}</Link>} /> : inv.bienes.length ? <Bienes p={p} inv={inv} /> : <p className="rounded-2xl border border-linea bg-papel px-6 py-10 text-center">{t('pat.vacio')}</p>}
           {puede && (
             <details>
               <summary className="inline-flex min-h-12 cursor-pointer items-center underline underline-offset-4">{t('pat.donde')}</summary>
@@ -259,7 +257,6 @@ export const Gestion = ({ p }: { p: DetalleProceso }) => {
           )}
         </>
       )}
-      {ver === 'mapa' && <MapaBienes procesoId={p.id} bienes={inv.bienes} abrir={(b) => <Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/bienes/${b.id}`}>{t('pat.abrir', { nombre: b.nombre })}</Link>} />}
       {ver === 'deudas' && <Deudas p={p} inv={inv} puede={puede} />}
       {ver === 'cierre' && (p.fase === 'INVENTARIO' ? <Seguimiento p={p} inv={inv} /> : <Reabrir p={p} inv={inv} />)}
     </div>

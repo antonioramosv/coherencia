@@ -3,6 +3,7 @@ import type { Response } from 'express';
 import { ZodResponse } from 'nestjs-zod';
 import { ConTokenDto, EntrarDto, PedirEnlaceDto, YoDto } from '../comun/dto.ts';
 import { cookieSesion, nombreCookie, type Peticion, ponerCookie, Publico, UsuarioActual } from '../comun/permisos.ts';
+import { versionDeFoto } from '../cuenta/retrato.service.ts';
 import type { Usuario } from '../generado/client.ts';
 import { AccesoService, LimitarAcceso } from './acceso.service.ts';
 
@@ -42,6 +43,6 @@ export class AccesoController {
 
   @Get('yo') @ZodResponse({ type: YoDto })
   yo(@UsuarioActual() u: Usuario) {
-    return u;
+    return { ...u, foto: versionDeFoto(u.fotoClave) };
   }
 }

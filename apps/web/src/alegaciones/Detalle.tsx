@@ -6,6 +6,7 @@ import { consultas, llamar, subirDocumentoDeAlegacion, useCambio } from '../api.
 import { AreaTexto, Boton, Campo, Cargando, Fallo, Opciones, Tarjeta, Titulo } from '../componentes.tsx';
 import { NoExiste } from '../paginas/noExiste.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
+import { RetratoDe } from '../personas/Persona.tsx';
 import { ElegirArchivo } from '../patrimonio/Nuevo.tsx';
 import { fecha, momento, t } from '../textos/index.ts';
 import { estadoDe, nombreDeAlegacion, PRINCIPALES } from './comun.tsx';
@@ -118,20 +119,23 @@ const Partes = ({ k, veTodas }: { k: Acuerdo; veTodas: boolean }) => {
   );
 };
 
-const Historia = ({ x }: { x: Alegacion }) => (
+const Historia = ({ p, x }: { p: DetalleProceso; x: Alegacion }) => (
   <section className="grid gap-3">
     <h2>{t('ale.historia')}</h2>
     {x.hayReservados && <p className="text-suave">{t('ale.hayReservados', { autor: x.autor })}</p>}
-    <ol className="grid gap-5 border-l-2 border-linea pl-5">
+    <ol>
       {x.pasos.map((s) => {
         const cerrado = s.tipo === 'ACUERDO_ALCANZADO' || s.tipo === 'ACUERDO_NO_ALCANZADO' ? x.acuerdos.find((k) => k.id === s.acuerdoId) : undefined;
         return (
-          <li key={s.id} className="grid gap-1">
+          <li key={s.id} className="relative flex gap-4 pb-6 not-last:before:absolute not-last:before:left-5 not-last:before:h-full not-last:before:w-0.5 not-last:before:bg-linea">
+            <RetratoDe p={p} nombre={s.autor} className="relative size-10 text-base ring-4 ring-crudo" />
+            <div className="grid min-w-0 flex-1 gap-1">
             <p className="font-semibold">{t(`ale.paso.${s.tipo}`, { autor: s.autor, resultado: s.resultado ? t(`ale.resultado.${s.resultado}`).toLowerCase() : t('ale.respondida').toLowerCase() })}</p>
             {s.texto && <p className="whitespace-pre-line wrap-anywhere">{s.texto}</p>}
             {s.valorCent !== null && <p>{t('ale.quedo', { valor: euros(s.valorCent) })}</p>}
             {cerrado && <Partes k={cerrado} veTodas />}
             <p className="text-base text-suave"><time dateTime={s.creadoEn}>{momento(s.creadoEn)}</time>{s.reservado && ` · ${t('ale.soloEntre', { autor: x.autor })}`}</p>
+            </div>
           </li>
         );
       })}
@@ -211,7 +215,7 @@ const Ficha = ({ p, x }: P) => {
           {principales.map((a) => <div key={a} className="grid gap-3"><Accion que={a} p={p} x={x} /></div>)}
         </section>
       )}
-      {x.pasos.length > 0 && <Historia x={x} />}
+      {x.pasos.length > 0 && <Historia p={p} x={x} />}
       </div>
       <div className="grid gap-6 lg:col-start-2">
       {(x.documentos.length > 0 || x.puedo.includes('ADJUNTAR')) && (

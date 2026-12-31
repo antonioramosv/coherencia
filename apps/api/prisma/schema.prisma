@@ -89,6 +89,8 @@ model Usuario {
   idioma            String         @default("es")
   /// Las novedades posteriores salen como nuevas en la campana.
   novedadesVistasEn DateTime?      @map("novedades_vistas_en") @db.Timestamptz
+  /// Archivo en el almacén privado. Se borra al cambiarla y al eliminar la cuenta.
+  fotoClave         String?        @map("foto_clave")
   sesiones          Sesion[]
   confirmaciones    Confirmacion[]
   participantes     Participante[]

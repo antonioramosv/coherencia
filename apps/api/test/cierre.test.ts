@@ -424,7 +424,7 @@ describe('puesta en común', () => {
     await terminar({ cambios: [mover('Joyas', ana)] }).expect(204);
     expect((await deQuien(bruno)).Joyas).toBe('Ana');
     expect(await ver(bruno)).toMatchObject({ numero: 2, encuentros: [{ terminado: true, resumen: 'Ana se queda las joyas', asistentes: ['Ana', 'Bruno'], propuesta: 2 }] });
-    expect((await f.ver(bruno, 'propuesta')).publicada.motivoAjuste).toBe('Se acordó en la puesta en común del 15 de enero de 2027.');
+    expect((await f.ver(bruno, 'propuesta')).publicada.motivoAjuste).toBe('Se acordó en la reunión del 15 de enero de 2027.');
     expect(await codigo(terminar({}))).toBe('409 NO_AHORA');
     await expect(e.prisma.encuentro.update({ where: { id }, data: { resumen: 'otra cosa' } })).rejects.toThrow();
   });

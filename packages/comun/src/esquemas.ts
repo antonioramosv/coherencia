@@ -75,7 +75,9 @@ export const CambiarCuotas = z.object({
 export const CambiarNecesarias = z.object({ version, participantes: z.array(id).max(50).refine((xs) => new Set(xs).size === xs.length, 'Hay personas repetidas') });
 
 // Respuestas
-export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string() });
+/** Versión de su foto, para pedirla sin que valga la anterior. Nula si no tiene. */
+const foto = z.string().nullable();
+export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string(), foto });
 export const SesionAbierta = z.object({ id, dispositivo: z.string().nullable(), usadaEn: z.string(), estaMisma: z.boolean() });
 const persona = z.object({ id, nombre: z.string() });
 /** Qué pasa con cada herencia si se elimina la cuenta. */
@@ -108,6 +110,8 @@ export const ResumenProceso = z.object({
   /** Falta su respuesta a la propuesta, o a un intercambio. */
   faltaTuRespuesta: z.boolean(),
 });
+/** En la lista, con las primeras fotos de su inventario que puede ver quien pregunta. */
+export const ProcesoEnLista = ResumenProceso.extend({ fotos: z.array(id) });
 export const Participante = z.object({
   id,
   nombre: z.string(),
@@ -119,6 +123,7 @@ export const Participante = z.object({
   interesPropio: z.boolean(),
   estadoInvitacion: z.enum(ESTADOS_INVITACION),
   soyYo: z.boolean(),
+  foto,
   /** Solo para quien coordina y para la propia persona. */
   email: z.string().nullable(),
   version,
@@ -179,6 +184,7 @@ export type CambiarPerfil = z.infer<typeof CambiarPerfil>;
 export type SesionAbierta = z.infer<typeof SesionAbierta>;
 export type HerenciaDeCuenta = z.infer<typeof HerenciaDeCuenta>;
 export type Yo = z.infer<typeof Yo>;
+export type ProcesoEnLista = z.infer<typeof ProcesoEnLista>;
 export type ResumenProceso = z.infer<typeof ResumenProceso>;
 export type DetalleProceso = z.infer<typeof DetalleProceso>;
 export type Participante = z.infer<typeof Participante>;

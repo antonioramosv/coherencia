@@ -39,7 +39,7 @@ export const CIFRADOS: Partial<Record<Prisma.ModelName, Record<string, Modo>>> =
 export const EN_CLARO: Partial<Record<Prisma.ModelName, string[]>> = {
   ClaveDatos: ['envuelta'],
   Limite: ['clave'],
-  Usuario: ['idioma'],
+  Usuario: ['idioma', 'fotoClave'],
   EnlaceAcceso: ['hash'],
   Sesion: ['hash'],
   Confirmacion: ['hash', 'hashAnular'],

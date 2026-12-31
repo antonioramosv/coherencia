@@ -25,9 +25,9 @@ test('de cuestionar una tasación a un acuerdo de todas las personas', async ({ 
     await boton(ana, 'Piso de América').first().click();
     await revisar(ana);
     await ana.getByRole('link', { name: 'Alegar sobre este bien' }).click();
-    await ana.getByLabel('¿Sobre qué quieres alegar?').selectOption('Valor');
-    await ana.getByLabel('Explica qué ocurre').fill('Es el valor de hace años. Pisos iguales en la misma calle se venden por más.');
-    await ana.getByLabel(/^¿Cuánto crees que vale\?/).fill('190.000');
+    await ana.getByLabel('Asunto').selectOption('Valor');
+    await ana.getByLabel('Descripción').fill('Es el valor de hace años. Pisos iguales en la misma calle se venden por más.');
+    await ana.getByLabel(/^Valor que propones/).fill('190.000');
     await expect(ana.getByLabel(/^De momento, solo tú y Marta/)).toBeChecked();
     await revisar(ana);
     await boton(ana, 'Enviar la alegación').click();
@@ -39,7 +39,7 @@ test('de cuestionar una tasación a un acuerdo de todas las personas', async ({ 
 
   await test.step('Bruno todavía no sabe nada', async () => {
     await bruno.goto(lista);
-    await expect(bruno.getByText('No hay ninguna alegación que puedas ver.')).toBeVisible();
+    await expect(bruno.getByText('No hay alegaciones.')).toBeVisible();
     await boton(bruno, /^Avisos/).click();
     const avisos = bruno.getByRole('region', { name: 'Avisos' });
     await expect(avisos.getByRole('link', { name: /^Revisar y confirmar el inventario/ })).toBeVisible();
@@ -60,22 +60,22 @@ test('de cuestionar una tasación a un acuerdo de todas las personas', async ({ 
     await page.getByRole('link', { name: `Responder a una alegación ${ASUNTO}` }).click();
     await expect(page.getByRole('region', { name: 'Avisos' })).toBeHidden();
     await page.getByLabel('No aceptarla').check();
-    await page.getByLabel('Explica los motivos').fill('La estimación es del mes pasado.');
+    await page.getByLabel('Motivos').fill('La estimación es del mes pasado.');
     await revisar(page);
     await boton(page, 'Enviar la respuesta').click();
     await expect(page.getByText('Marta respondió: no aceptada')).toBeVisible();
     await ana.reload();
     await ana.getByLabel('No, no estoy conforme').check();
-    await ana.getByLabel('¿Por qué no?').fill('No se ha visto la tasación que he subido.');
+    await ana.getByLabel('Motivo').fill('No se ha visto la tasación que he subido.');
     await revisar(ana);
     await boton(ana, 'Enviar', ).click();
     await expect(ana.getByText('Ana no está conforme con la respuesta')).toBeVisible();
   });
 
   await test.step('Ana pide un acuerdo y se abre a todas las personas', async () => {
-    await ana.getByText('Pedir un acuerdo').click();
-    await ana.getByLabel('¿Qué propones exactamente?').fill('Usar el valor de la tasación: 190.000 €.');
-    await boton(ana, 'Pedir el acuerdo').click();
+    await ana.getByText('Solicitar un acuerdo').click();
+    await ana.getByLabel('Propuesta concreta').fill('Usar el valor de la tasación: 190.000 €.');
+    await boton(ana, 'Solicitar el acuerdo').click();
     await expect(ana.getByText('Han respondido 1 de 2.')).toBeVisible();
     await bruno.goto(`/procesos/${id}`);
     await bruno.getByRole('link', { name: 'Ver alegaciones' }).click();
@@ -93,21 +93,21 @@ test('de cuestionar una tasación a un acuerdo de todas las personas', async ({ 
 
   await test.step('Marta hace el cambio y ya se puede cerrar el inventario', async () => {
     await page.goto(`/procesos/${id}/patrimonio?ver=cierre`);
-    await expect(page.getByText('Antes hay que resolver lo pendiente.')).toBeVisible();
+    await expect(page.getByText('Hay asuntos pendientes de resolver.')).toBeVisible();
     await page.getByRole('link', { name: ASUNTO }).click();
     await page.getByRole('link', { name: 'Ir a Piso de América' }).click();
     await page.getByLabel(/^Valor en euros/).fill('190.000');
     await boton(page, 'Guardar').click();
     await expect(page.getByText('Guardado', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: ASUNTO }).click();
-    await page.getByLabel('¿Qué has cambiado?').fill('He puesto el valor de la tasación.');
-    await boton(page, 'Ya está hecho').click();
-    await expect(page.getByText(/El valor quedó en 190\.000/)).toBeVisible();
+    await page.getByLabel('Cambio realizado').fill('He puesto el valor de la tasación.');
+    await boton(page, 'Registrar el cambio').click();
+    await expect(page.getByText(/Valor resultante: 190\.000/)).toBeVisible();
     await revisar(page);
     await page.goto(`/procesos/${id}/patrimonio?ver=cierre`);
     await expect(boton(page, 'Cerrar el inventario')).toBeVisible();
     await page.goto(`/procesos/${id}/actividad`);
-    await expect(page.getByText('Hubo acuerdo sobre «Piso de América»')).toBeVisible();
+    await expect(page.getByText('Acuerdo alcanzado sobre «Piso de América»')).toBeVisible();
   });
 
   await test.step('cualquiera de ellas se lleva el historial', async () => {

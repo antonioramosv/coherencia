@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { apiDe, aceptar, boton, conCorreo, enlaceDe, entrar, otraPersona, revisar } from './ayuda.ts';
+import { apiDe, aceptar, boton, conCorreo, enlaceDe, entrar, foto, otraPersona, revisar } from './ayuda.ts';
 
 conCorreo();
 
@@ -26,7 +26,8 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
 
   await test.step('cambia su nombre y su correo', async () => {
     await page.goto('/');
-    await page.getByRole('link', { name: 'Rosa', exact: true }).click();
+    await boton(page, 'Rosa').click();
+    await page.getByRole('link', { name: 'Tu cuenta' }).click();
     await expect(page.getByRole('heading', { name: 'Tu cuenta' })).toBeFocused();
     await revisar(page);
     await page.getByLabel('Nombre').fill('Rosa Vidal');
@@ -43,12 +44,21 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await expect(page.getByText('rosa.vidal@ejemplo.es')).toBeVisible();
   });
 
+  await test.step('pone su foto y la quita', async () => {
+    await page.locator('input[type=file]').setInputFiles(foto);
+    await expect(boton(page, 'Cambiar foto')).toBeVisible();
+    await revisar(page);
+    await expect.poll(() => page.locator('header button img').evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
+    await boton(page, 'Quitar foto').click();
+    await expect(boton(page, 'Añadir foto')).toBeVisible();
+  });
+
   await test.step('en un dispositivo compartido la sesión no se queda, y se cierra desde otro', async () => {
     const tableta = await otraPersona(browser);
     await tableta.goto('/entrar');
     await tableta.getByLabel('Tu correo').fill('rosa.vidal@ejemplo.es');
     await boton(tableta, 'Recibir enlace').click();
-    await expect(tableta.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+    await expect(tableta.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
     await tableta.goto(await enlaceDe('rosa.vidal@ejemplo.es', '/entrar/confirmar'));
     await tableta.getByLabel('Es un dispositivo compartido').check();
     await revisar(tableta);
