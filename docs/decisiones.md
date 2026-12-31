@@ -242,3 +242,16 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | PU-5 | 2026-12-31 | `GET /api/tareas/diarias` revisa los plazos. La llama el programador del alojamiento con `CRON_SECRET`; sin ese secreto configurado, no la puede lanzar nadie. | En el alojamiento gratuito no hay un proceso siempre encendido. |
 | PU-6 | 2026-12-31 | `pnpm seed` crea la familia Vidal a través de la propia API, con correos de `vidal.example`. Repetirlo sustituye solo lo que coordina esa familia, y únicamente funciona con una base de datos local. | Los datos cumplen las mismas reglas que un caso real, y no puede tocar datos de verdad. |
 | PU-7 | 2026-12-31 | Los correos llevan el enlace como botón y el mismo texto sin formato. No cargan imágenes ni registran si se abren. | Se entienden mejor sin perder privacidad. |
+
+## Simulador
+
+Lo pidió Antonio el 2026-12-31: ir colocando los bienes en la rueda y ver al momento cuánto le toca a cada persona.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| SI-1 | 2026-12-31 | Lo usan todas las personas del proceso, desde que se abre el inventario hasta el cierre. Con varias herencias, cada una simula solo las que ve. | Sale de datos que ya tienen delante. |
+| SI-2 | 2026-12-31 | La simulación se hace en el navegador: no se envía, no se guarda y se borra al recargar o salir. | Saber qué prueba alguien daría pistas de lo que quiere. |
+| SI-3 | 2026-12-31 | No usa preferencias, límites de aportación ni lo que se ha decidido sobre lo que nadie quiere, y no avisa de que falten. No se puede llevar a la propuesta. | No debe servir para saltarse PR-5 ni PR-6. |
+| SI-4 | 2026-12-31 | Las cuentas las hace el motor (`simular.ts`), con las condiciones, las deudas y las donaciones, y un test las compara con las del reparto definitivo. | Dos cálculos distintos acabarían dando dos resultados. |
+| SI-5 | 2026-12-31 | «Completar por valor» coloca lo que falta para que se aporte el menor dinero posible y, después, para que cada persona reciba una proporción parecida de bienes. Es una aproximación. | Mira solo el valor, no lo que quiere cada persona: el reparto lo calcula la propuesta. |
+| SI-6 | 2026-12-31 | Se puede probar a vender un bien, pero no a compartirlo ni a donarlo. Al partir de la propuesta, lo compartido y lo donado queda por repartir. | Compartir es voluntario (MC-1), y donar cambia la parte de todas las personas. |

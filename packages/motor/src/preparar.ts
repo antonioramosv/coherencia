@@ -72,7 +72,7 @@ const bloquesComunes = (herencias: Herencia[]): number[][] =>
   agrupar(herencias.map((h) => JSON.stringify(h.cuotas.map((c) => c.personaId).sort(porId))));
 
 /** Sin `conjunto`, cada persona cuadra en cada herencia con su propio dinero. */
-const alcanceDe = (personas: Persona[], herencias: Herencia[], conjunto: boolean): Alcance => {
+export const alcanceDe = (personas: Persona[], herencias: Herencia[], conjunto: boolean): Alcance => {
   if (!conjunto) return { bloques: herencias.map((_, k) => [k]), clases: personas.map((_, i) => [i]) };
   const bloques = bloquesComunes(herencias);
   const esHeredero = (i: number, b: number[]) => herencias[b[0]].cuotas.some((c) => c.personaId === personas[i].id);

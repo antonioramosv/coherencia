@@ -45,14 +45,16 @@ import { FasesService } from './procesos/fases.service.ts';
 import { ParticipantesService } from './procesos/participantes.service.ts';
 import { ProcesosController } from './procesos/procesos.controller.ts';
 import { ProcesosService } from './procesos/procesos.service.ts';
+import { SimuladorController } from './simulador/simulador.controller.ts';
+import { SimuladorService } from './simulador/simulador.service.ts';
 import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, CierreController, MapaController, CampanaController, ConservacionController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, SimuladorController, CierreController, MapaController, CampanaController, ConservacionController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
-    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService,
+    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService, SimuladorService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
     CuentaService, BorradoService, DatosService, RelevoService, CampanaService, ConservacionService,
     { provide: Almacen, useClass: AlmacenEnDisco },
