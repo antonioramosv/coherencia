@@ -6,15 +6,21 @@ export const decidePor = (yo: Pick<Participante, 'id' | 'representaAId' | 'inter
 
 /** Preguntas abiertas para una persona mientras se prepara la propuesta. */
 export const preguntasPara = async (tx: Tx, proceso: Pick<Proceso, 'id' | 'fase'>, personaId: string | null) => {
-  if (!personaId || proceso.fase !== 'PROPUESTA') return { aportacion: false, ofertas: [] };
+  if (!personaId || proceso.fase !== 'PROPUESTA') return { aportacion: false, faltaAportacion: false, ofertas: [], faltaCompartir: false };
   const v = await tx.inventarioVersion.findFirst({ where: { procesoId: proceso.id }, orderBy: { numero: 'desc' }, select: { id: true } });
-  const [borradores, ofertas] = await Promise.all([
-    tx.propuesta.count({ where: { procesoId: proceso.id, publicadaEn: null, aportacionPedidaEn: { not: null } } }),
+  const [borrador, ofertas] = await Promise.all([
+    tx.propuesta.findFirst({ where: { procesoId: proceso.id, publicadaEn: null, aportacionPedidaEn: { not: null } }, select: { aportacionPedidaEn: true } }),
     tx.ofertaCompartir.findMany({
       where: { inventarioVersionId: v?.id, estado: 'PENDIENTE', respuestas: { some: { participanteId: personaId } } },
       include: { bien: true, respuestas: { include: { participante: { select: { nombre: true } } } } }, orderBy: { creadoEn: 'asc' },
     }),
   ]);
-  const hereda = borradores > 0 && (await tx.cuota.count({ where: { participanteId: personaId } })) > 0;
-  return { aportacion: hereda, ofertas };
+  const persona = borrador && (await tx.participante.findFirst({ where: { id: personaId, cuotas: { some: {} } }, select: { aportacionRevisadaEn: true } }));
+  return {
+    aportacion: !!persona,
+    /** Todavía no ha contestado a la última pregunta. */
+    faltaAportacion: !!persona && !(persona.aportacionRevisadaEn && persona.aportacionRevisadaEn >= borrador!.aportacionPedidaEn!),
+    ofertas,
+    faltaCompartir: ofertas.some((o) => o.respuestas.some((r) => r.participanteId === personaId && r.acepta === null)),
+  };
 };

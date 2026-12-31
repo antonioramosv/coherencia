@@ -113,7 +113,7 @@ test('caso A: calcular, ajustar, publicar y verlo', async ({ page, browser }) =>
     await revisar(ana);
     await bruno.setViewportSize({ width: 1280, height: 800 });
     await bruno.goto(`/procesos/${id}/propuesta`);
-    await expect(bruno.getByRole('heading', { name: /^Recibes (Finca y Reloj|Reloj y Finca) y 44\.000/ })).toBeVisible();
+    await expect(bruno.getByRole('heading', { name: /^Recibes Finca y Reloj y 44\.000/ })).toBeVisible();
     await revisar(bruno);
   });
 });
@@ -134,7 +134,7 @@ test('caso B: faltan 20.000 €, y hay salida', async ({ page, browser }) => {
   await ana.getByLabel('Hasta cuánto podrías aportar').fill('40.000');
   await revisar(ana);
   await boton(ana, 'Guardar').click();
-  await expect(ana.getByText('Guardado.')).toBeVisible();
+  await expect(ana.getByText(/^Has respondido/)).toBeVisible();
 
   await page.reload();
   await expect(page.getByText(/^Algo ha cambiado/)).toBeVisible();

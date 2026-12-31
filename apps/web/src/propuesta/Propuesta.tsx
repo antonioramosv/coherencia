@@ -20,18 +20,22 @@ const Aportacion = ({ p, a }: P & { a: NonNullable<MiPropuesta['aportacion']> })
   const cambio = useCambio(p.id);
   const cent = leerEuros(valor);
   const [error, setError] = useState(false);
+  const guardar = (aportacionMaxCent: number) => cambio.mutate({ metodo: 'PUT', ruta: '/propuesta/aportacion', cuerpo: { aportacionMaxCent } }, { onSuccess: () => { setValor(''); setError(false); } });
   return (
     <Tarjeta>
       <form className="grid max-w-xl gap-4" onSubmit={(e) => {
         e.preventDefault();
         setError(cent === null);
-        if (cent !== null) cambio.mutate({ metodo: 'PUT', ruta: '/propuesta/aportacion', cuerpo: { aportacionMaxCent: cent } }, { onSuccess: () => setValor('') });
+        if (cent !== null) guardar(cent);
       }}>
         <h2>{t('prop.aportarTitulo')}</h2>
         <p>{t('prop.aportarAyuda', { actual: euros(a.actualCent) })}</p>
         <Campo etiqueta={t('prop.aportarCuanto')} ayuda={t('prop.aportarSecreto')} inputMode="decimal" required value={valor} onChange={(e) => setValor(e.target.value)} error={error && cent === null ? t('prop.aportarError') : null} />
-        <p><Boton type="submit" disabled={cambio.isPending}>{t('prop.aportarGuardar')}</Boton></p>
-        <p role="status">{cambio.isSuccess && t('prop.aportarHecho')}</p>
+        <div className="flex flex-wrap gap-3">
+          <Boton type="submit" disabled={cambio.isPending}>{t('prop.aportarGuardar')}</Boton>
+          {!a.revisada && <Boton type="button" estilo="secundario" disabled={cambio.isPending} onClick={() => guardar(a.actualCent)}>{t('prop.aportarIgual')}</Boton>}
+        </div>
+        <p role="status">{a.revisada && t('prop.aportarHecho')}</p>
         <Fallo error={cambio.error} />
       </form>
     </Tarjeta>

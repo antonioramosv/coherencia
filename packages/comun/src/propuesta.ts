@@ -55,7 +55,7 @@ export const MiPropuesta = z.object({
   versiones: z.array(z.object({ numero: z.number(), publicadaEn: z.string() })),
   publicada: PropuestaPublicada.nullable(),
   /** No hay reparto posible y se pide revisar cuánto podría aportar cada persona. */
-  aportacion: z.object({ actualCent: importe, parteCent: importe }).nullable(),
+  aportacion: z.object({ actualCent: importe, parteCent: importe, revisada: z.boolean() }).nullable(),
   /** Bienes que se podrían compartir, a la espera de su respuesta. */
   compartir: z.array(z.object({ id, bien: z.string(), valorCent: importe, num: z.number(), den: z.number(), con: z.array(z.string()), respuesta: z.boolean().nullable() })),
 });

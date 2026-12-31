@@ -144,7 +144,9 @@ export class PropuestaService {
       const persona = await this.preferencias.persona(tx, a);
       if (!(await preguntasPara(tx, a.proceso, persona.id)).aportacion) throw conflicto('NO_HACE_FALTA', 'Ahora no hace falta revisar las aportaciones.');
       const v = (await this.preferencias.congelado(tx, a.proceso.id))!;
-      await this.preferencias.subirAportacion(tx, persona.id, v.id, aportacionMaxCent);
+      // Dejarla igual no cambia nada que otros puedan notar
+      if (aportacionMaxCent !== (await this.preferencias.aportacion(tx, persona.id, v.id))) await this.preferencias.subirAportacion(tx, persona.id, v.id, aportacionMaxCent);
+      await tx.participante.update({ where: { id: persona.id }, data: { aportacionRevisadaEn: new Date() } });
     });
   }
 
@@ -210,7 +212,7 @@ export class PropuestaService {
     let aportacion: MiPropuesta['aportacion'] = null;
     if (persona && preguntas.aportacion) {
       const v = (await this.preferencias.congelado(tx, a.proceso.id))!;
-      aportacion = { actualCent: await this.preferencias.aportacion(tx, persona, v.id), parteCent: Math.max(0, calcularPartes(aEntrada(v.foto))[persona] ?? 0) };
+      aportacion = { revisada: !preguntas.faltaAportacion, actualCent: await this.preferencias.aportacion(tx, persona, v.id), parteCent: Math.max(0, calcularPartes(aEntrada(v.foto))[persona] ?? 0) };
     }
     return {
       versiones: versiones.map(version),

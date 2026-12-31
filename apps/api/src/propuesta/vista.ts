@@ -32,6 +32,7 @@ const enOrden = <T extends { participanteId: string }>(g: Guardada, xs: T[]) => 
 export const personas = (g: Guardada, r: ResultadoReparto, ve: ReadonlySet<string>): ParteDePersona[] => {
   const nombre = new Map(g.foto.personas.map((p) => [p.id, p.nombre]));
   const obligadas = new Set(g.entrada.obligatorias!.map((o) => o.bienId));
+  const puesto = (id: string) => g.foto.bienes.findIndex((b) => b.id === id);
   return enOrden(g, r.saldos.flatMap((s) => {
     const suyas = s.porHerencia.filter((h) => ve.has(h.herenciaId));
     if (!suyas.length) return [];
@@ -41,7 +42,7 @@ export const personas = (g: Guardada, r: ResultadoReparto, ve: ReadonlySet<strin
       parteCent: suma(suyas.map((h) => h.parteCent)),
       valorBienesCent: suma(suyas.map((h) => h.valorBienesCent)),
       importeCent: suma(suyas.map((h) => h.importeCent)),
-      bienes: r.asignaciones.filter((a) => a.personaId === s.personaId && seVe(g, ve, a.bienId)).map((a) => {
+      bienes: r.asignaciones.filter((a) => a.personaId === s.personaId && seVe(g, ve, a.bienId)).sort((x, y) => puesto(x.bienId) - puesto(y.bienId)).map((a) => {
         const b = g.foto.bienes.find((x) => x.id === a.bienId)!;
         const paga = !a.aparte || g.entrada.obligatorias!.some((o) => o.bienId === a.bienId && o.pagaCarga);
         return {
