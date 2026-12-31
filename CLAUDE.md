@@ -4,7 +4,7 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta), 6 (acuerdo y cierre) y 7 (pulido y datos de demostración) terminados. Es el último de la especificación. Falta publicar (`docs/publicar.md`), cuando Antonio lo pida.
+Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta), 6 (acuerdo y cierre) y 7 (pulido y datos de demostración) terminados. Es el último de la especificación. Publicada en https://coherencia-one.vercel.app (`docs/publicar.md`): lo que entra en la rama por defecto se publica solo.
 
 ## Comandos
 
