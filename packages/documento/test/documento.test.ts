@@ -1,0 +1,134 @@
+import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { casoA, casoC, sinAcuerdo } from '../demo/datos.ts';
+import { DocumentoInvalido, documentoAcuerdo, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
+
+const leer = async (pdf: Uint8Array) => {
+  const doc = await getDocument({ data: pdf.slice(), verbosity: 0 }).promise;
+  const paginas: string[] = [];
+  const enlaces: string[] = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const p = await doc.getPage(i);
+    paginas.push((await p.getTextContent()).items.map((x) => ('str' in x ? x.str + (x.hasEOL ? ' ' : '') : '')).join(' ').replace(/\s+/g, ' '));
+    enlaces.push(...(await p.getAnnotations()).flatMap((a) => a.url ?? []));
+  }
+  return { texto: paginas.join(' '), paginas, enlaces };
+};
+const falla = async (p: Promise<unknown>, mensaje: RegExp) => {
+  const e = await p.then(() => null, (x: unknown) => x);
+  expect(e).toBeInstanceOf(DocumentoInvalido);
+  expect((e as Error).message).toMatch(mensaje);
+};
+let a: DatosAcuerdo;
+let c: DatosAcuerdo;
+let s: DatosSinAcuerdo;
+beforeAll(async () => {
+  a = await casoA();
+  c = await casoC();
+  s = sinAcuerdo();
+});
+
+describe('con acuerdo', () => {
+  it('lleva inventario, reparto, compensaciones, aceptaciones y fechas del caso A', async () => {
+    const { texto, enlaces } = await leer(await documentoAcuerdo(a));
+    for (const t of ['Reparto acordado', 'Bienes: Piso, por 150.000 €', 'aporta 40.000 €', 'recibe 44.000 €', 'recibe 86.000 €', 'Total 330.000 € 240.000 € 90.000 €', 'Acepta 18 de diciembre de 2026', 'Inventario cerrado 9 de octubre de 2026', 'no presta asesoramiento jurídico ni fiscal', 'como base para formalizarla', 'no se acepta la herencia', 'Fuente: Dirección General del Catastro'])
+      expect(texto).toContain(t);
+    expect(enlaces).toContain('https://www1.sedecatastro.gob.es/CYCBienInmueble/OVCListaBienes.aspx?rc1=0000001&rc2=AA0000A');
+  });
+
+  it('con dos herencias detalla cuota, bienes y diferencia en cada una', async () => {
+    const { texto } = await leer(await documentoAcuerdo(c));
+    expect(texto).toContain('Ana Rey 1/2 100.000 € 200.000 € −100.000 €');
+    expect(texto).toContain('Bruno Rey 1/2 100.000 € 180.000 € −80.000 €');
+    expect(texto).toContain('Hacienda puede mirar cada herencia por separado');
+  });
+
+  it('con los mismos datos produce el mismo archivo', async () => {
+    expect(Buffer.from(await documentoAcuerdo(a)).equals(Buffer.from(await documentoAcuerdo(a)))).toBe(true);
+  });
+
+  it('no se genera si falta una aceptación, alguien alega o aceptó otra versión', async () => {
+    await falla(documentoAcuerdo({ ...a, respuestas: a.respuestas.slice(1) }), /Falta la aceptación de Ana/);
+    await falla(documentoAcuerdo({ ...a, respuestas: a.respuestas.map((r, i) => (i ? r : { ...r, decision: 'ALEGA' as const })) }), /Falta la aceptación/);
+    await falla(documentoAcuerdo({ ...a, respuestas: a.respuestas.map((r, i) => (i ? r : { ...r, propuestaVersion: 1 })) }), /otra versión/);
+  });
+
+  it('exige también el acuerdo de quien no tiene cuota', async () => {
+    const personas = [...a.personas, { id: 'luis', nombre: 'Luis Soto', acuerdoSinCuota: ['h'] }];
+    await falla(documentoAcuerdo({ ...a, personas }), /Falta la aceptación de Luis/);
+    const { texto } = await leer(await documentoAcuerdo({ ...a, personas, respuestas: [...a.respuestas, { personaId: 'luis', propuestaVersion: 2, decision: 'ACEPTA', fecha: '2026-12-12' }] }));
+    expect(texto).toContain('Luis Soto Sin cuota Su acuerdo es necesario');
+  });
+
+  it('sin unanimidad dice quién decide y quién no está conforme', async () => {
+    const herencias = a.herencias.map((h) => ({ ...h, regla: { tipo: 'CONTADOR_PARTIDOR' as const, decide: 'Rosa Vega' } }));
+    const { texto } = await leer(await documentoAcuerdo({ ...a, herencias, respuestas: [{ ...a.respuestas[0], decision: 'ALEGA' }, a.respuestas[1]] }));
+    for (const t of ['Reparto propuesto', 'No todas están conformes', 'Decide Rosa Vega', 'No está conforme y ha alegado', 'Carla Soto Rey No ha respondido']) expect(texto).toContain(t);
+    expect(texto).not.toContain('Reparto acordado');
+  });
+
+  it('se detiene si las cuentas no cuadran', async () => {
+    const cambiar = (n: number, x: Partial<DatosAcuerdo['saldos'][number]['porHerencia'][number]>) => a.saldos.map((q, i) => (i === n ? { ...q, porHerencia: [{ ...q.porHerencia[0], ...x }] } : q));
+    await falla(documentoAcuerdo({ ...a, saldos: cambiar(0, { importeCent: -3_999_999 }) }), /no coincide con su parte/);
+    await falla(documentoAcuerdo({ ...a, saldos: cambiar(1, { importeCent: 4_400_001, parteCent: 11_000_001 }) }), /no suman el dinero disponible/);
+    await falla(documentoAcuerdo({ ...a, asignaciones: a.asignaciones.slice(1) }), /no está asignado por completo/);
+    await falla(documentoAcuerdo({ ...a, asignaciones: a.asignaciones.map((x) => (x.bienId === 'reloj' ? { ...x, personaId: 'ana' } : x)) }), /no coincide con los asignados/);
+    // Suma lo correcto, pero no respeta las cuotas
+    const [x, y, z] = a.saldos;
+    const mover = (q: typeof x, n: number) => ({ ...q, porHerencia: [{ ...q.porHerencia[0], parteCent: q.porHerencia[0].parteCent + n, importeCent: q.porHerencia[0].importeCent + n }] });
+    await falla(documentoAcuerdo({ ...a, saldos: [mover(x, 100), mover(y, -100), z] }), /no corresponde a su cuota/);
+  });
+
+  it('un legado aparte no cuenta en su parte y cita la cláusula', async () => {
+    const bienes = [...a.bienes, { ...a.bienes[2], id: 'cuadro', nombre: 'Cuadro' }];
+    const asignaciones = [...a.asignaciones, { bienId: 'cuadro', personaId: 'bruno', aparte: true, clausula: 'cláusula tercera' }];
+    const { texto } = await leer(await documentoAcuerdo({ ...a, bienes, asignaciones }));
+    expect(texto).toContain('Además de su parte: Cuadro, 12.000 €');
+    expect(texto).toContain('Testamento: cláusula tercera');
+  });
+
+  it('un inventario largo pasa de página sin cortar el pie', async () => {
+    const extra = Array.from({ length: 60 }, (_, i) => ({ ...a.bienes[2], id: `x${i}`, nombre: `Libro ${i}`, valorCent: 0, descripcion: 'Texto largo. '.repeat(20) }));
+    const { paginas } = await leer(await documentoAcuerdo({ ...a, bienes: [...a.bienes, ...extra], asignaciones: [...a.asignaciones, ...extra.map((b) => ({ bienId: b.id, personaId: 'ana' }))] }));
+    expect(paginas.length).toBeGreaterThan(8);
+    paginas.forEach((p, i) => expect(p).toContain(`Página ${i + 1} de ${paginas.length}`));
+  });
+});
+
+describe('sin acuerdo', () => {
+  it('separa lo acordado de lo pendiente', async () => {
+    const { texto } = await leer(await documentoSinAcuerdo(s));
+    const [antes, despues] = texto.split('Puntos pendientes');
+    expect(antes).toContain('Coche Es para Carla Soto Rey');
+    expect(antes).toContain('Piso Vale 150.000 €');
+    expect(despues).toContain('Finca Cuánto vale. En el inventario constan 60.000 € 2 de 3');
+    expect(despues).toContain('Valor pendiente de acuerdo');
+  });
+
+  it('no revela qué se propuso ni quién no está conforme', async () => {
+    const { texto } = await leer(await documentoSinAcuerdo(s));
+    expect(texto).toContain('Joyas Para quién es 2 de 3');
+    expect(texto).not.toMatch(/Joyas Es para|aporta \d|recibe \d/);
+  });
+
+  it('el silencio no cuenta como conformidad', async () => {
+    const { texto } = await leer(await documentoSinAcuerdo({ ...s, puntos: [{ tipo: 'INVENTARIO', conformes: [] }] }));
+    expect(texto).toContain('No hay ningún punto con la conformidad expresa de todos');
+    expect(texto).toContain('0 de 3');
+  });
+});
+
+describe('privacidad', () => {
+  it('rechaza cualquier dato de más, sin repetirlo en el error', async () => {
+    const colar = async (datos: unknown, campo: RegExp) => {
+      const e: Error = await documentoAcuerdo(datos as DatosAcuerdo).then(() => { throw new Error('no falló'); }, (x) => x);
+      expect(e).toBeInstanceOf(DocumentoInvalido);
+      expect(e.message).toMatch(campo);
+      expect(e.message).not.toContain('secreto');
+    };
+    await colar({ ...a, preferencias: 'secreto' }, /no válidos/);
+    await colar({ ...a, personas: a.personas.map((p) => ({ ...p, aportacionMaxCent: 1, motivo: 'secreto' })) }, /personas\.0/);
+    await colar({ ...a, saldos: a.saldos.map((x) => ({ ...x, satisfaccion: 50, explicacion: ['secreto'] })) }, /saldos\.0/);
+    await colar({ ...a, respuestas: a.respuestas.map((r) => ({ ...r, motivo: 'secreto' })) }, /respuestas\.0/);
+  });
+});

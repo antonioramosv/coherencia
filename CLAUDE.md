@@ -23,6 +23,7 @@ Hitos 1 (motor de reparto), 2 (base) y 3 (patrimonio) terminados. El Hito 4 (vol
 - `packages/motor`: motor de reparto, puro (Hito 1)
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
 - `packages/catastro`: consultas al Catastro. Pocas y espaciadas: bloquea la IP. Los tests usan respuestas grabadas
+- `packages/documento`: PDF final, con acuerdo o sin él, sin conexión a la API
 - `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa la del inventario
 - `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
 - `apps/web`: React y Vite. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
