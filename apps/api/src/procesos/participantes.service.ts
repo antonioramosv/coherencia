@@ -90,8 +90,8 @@ export class ParticipantesService {
     });
     this.correo.enviar({
       para: email,
-      asunto: 'Te han invitado a Coherencia',
-      texto: `Hola:\n\n${a.yo.nombre} te invita a participar en un reparto familiar con Coherencia.\n\nAbre la invitación aquí:\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.\n\n${a.yo.nombre} nos ha dado tu nombre y tu correo. Cómo los usamos: ${config.appUrl}/privacidad`,
+      asunto: 'Te han invitado a Coherencia', boton: 'Abrir la invitación',
+      texto: `Hola:\n\n${a.yo.nombre} te invita a participar en un reparto familiar con Coherencia.\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.\n\n${a.yo.nombre} nos ha dado tu nombre y tu correo. Cómo los usamos: ${config.appUrl}/privacidad`,
     });
   }
 

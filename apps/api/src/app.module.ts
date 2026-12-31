@@ -39,6 +39,8 @@ import { CuentaService } from './cuenta/cuenta.service.ts';
 import { DatosService } from './cuenta/datos.service.ts';
 import { RelevoController } from './cuenta/relevo.controller.ts';
 import { RelevoService } from './cuenta/relevo.service.ts';
+import { ConservacionController } from './conservacion/conservacion.controller.ts';
+import { ConservacionService } from './conservacion/conservacion.service.ts';
 import { FasesService } from './procesos/fases.service.ts';
 import { ParticipantesService } from './procesos/participantes.service.ts';
 import { ProcesosController } from './procesos/procesos.controller.ts';
@@ -47,12 +49,12 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, CierreController, MapaController, CampanaController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, PropuestaController, CierreController, MapaController, CampanaController, ConservacionController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService, PropuestaService,
     CambiosService, IntercambiosService, EncuentrosService, DocumentoService, CierreService,
-    CuentaService, BorradoService, DatosService, RelevoService, CampanaService,
+    CuentaService, BorradoService, DatosService, RelevoService, CampanaService, ConservacionService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa

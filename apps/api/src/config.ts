@@ -24,6 +24,10 @@ export const config = {
       'https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseTodo&style=default&tilematrixset=GoogleMapsCompatible&format=image/jpeg&tilematrix={z}&tilerow={y}&tilecol={x}'
     );
   },
+  /** Sin él, nadie puede lanzar las tareas diarias. */
+  get secretoTareas() {
+    return process.env.CRON_SECRET;
+  },
   get proxies() {
     return Number(process.env.PROXIES ?? 0);
   },

@@ -78,9 +78,9 @@ export class CuentaService {
     // A quien pregunta no se le dice si el correo ya tiene cuenta; al dueño de ese correo, sí
     this.correo.enviar(ocupado
       ? { para: email, asunto: 'Ya tienes una cuenta en Coherencia', texto: `Hola:\n\nAlguien ha querido usar este correo en otra cuenta de Coherencia. No se ha cambiado nada.\n\nSi has sido tú, elimina antes la cuenta de este correo o elige otro.` }
-      : { para: email, asunto: 'Confirma tu nuevo correo', texto: `Hola:\n\nConfirma que quieres entrar en Coherencia con este correo:\n\n${config.appUrl}/cuenta/correo#${secreto}\n\nCaduca en ${MINUTOS} minutos. Si no lo has pedido, ignora este mensaje.` });
+      : { para: email, asunto: 'Confirma tu nuevo correo', boton: 'Confirmar', texto: `Hola:\n\nConfirma que quieres entrar en Coherencia con este correo:\n\n${config.appUrl}/cuenta/correo#${secreto}\n\nCaduca en ${MINUTOS} minutos. Si no lo has pedido, ignora este mensaje.` });
     this.correo.enviar({
-      para: u.email, asunto: 'Han pedido cambiar tu correo',
+      para: u.email, asunto: 'Han pedido cambiar tu correo', boton: 'Deshacer el cambio',
       texto: `Hola:\n\nHan pedido cambiar el correo de tu cuenta de Coherencia. Si has sido tú, no tienes que hacer nada.\n\nSi no has sido tú, deshazlo aquí. También se cerrarán todas las sesiones:\n\n${config.appUrl}/cuenta/deshacer#${anular}\n\nTienes ${DIAS_PARA_ANULAR} días.`,
     });
   }
@@ -173,7 +173,7 @@ export class CuentaService {
     const secreto = nuevoSecreto();
     await this.prisma.confirmacion.create({ data: { usuarioId: u.id, tipo: 'ELIMINAR', hash: huella(secreto), caducaEn: dentroDe(MINUTOS) } });
     this.correo.enviar({
-      para: u.email, asunto: 'Confirma que quieres eliminar tu cuenta',
+      para: u.email, asunto: 'Confirma que quieres eliminar tu cuenta', boton: 'Eliminar mi cuenta',
       texto: `Hola:\n\nElimina tu cuenta de Coherencia desde este enlace:\n\n${config.appUrl}/cuenta/eliminar#${secreto}\n\nNo se puede deshacer. Caduca en ${MINUTOS} minutos. Si no lo has pedido, ignora este mensaje y cierra las sesiones que no conozcas.`,
     });
   }

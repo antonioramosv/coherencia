@@ -34,7 +34,7 @@ export class AccesoService {
     await this.prisma.enlaceAcceso.create({ data: { email, invitacionId, hash: huella(secreto), caducaEn: dentroDe(MINUTOS_ENLACE) } });
     this.correo.enviar({
       para: email,
-      asunto: 'Tu enlace para entrar en Coherencia',
+      asunto: 'Tu enlace para entrar en Coherencia', boton: 'Entrar',
       // El secreto va tras # para que no llegue a los registros del servidor
       texto: `Hola:\n\nEntra en Coherencia con este enlace:\n\n${config.appUrl}/entrar/confirmar#${secreto}\n\nSirve una sola vez y caduca en ${MINUTOS_ENLACE} minutos. Si no lo has pedido, puedes ignorar este mensaje.`,
     });

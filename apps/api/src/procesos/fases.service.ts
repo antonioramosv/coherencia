@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { type CambiarFase, DIAS_PARA_ALEGAR, FASES_ABIERTAS, FASES_DE_PROPUESTA, type Inventario, type Pendiente, sumanUno } from '@coherencia/comun';
 import { bloquea, CON_HERENCIAS, conInteres } from '../alegaciones/reglas.ts';
 import { leerCierre, propuestaVigente } from '../cierre/estado.ts';
+import { fechaDeBorrado } from '../conservacion/plazos.ts';
 import { conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
@@ -187,7 +188,9 @@ export class FasesService {
       const c = await leerCierre(tx, await tx.proceso.findUniqueOrThrow({ where: { id } }));
       if (!c.propuesta || c.herencias.some((h) => !h.cumplida)) throw conflicto('FALTA_ACUERDO', 'Todavía no se cumple la regla de cierre.');
       if (!confirmacion && c.herencias.some((h) => h.pideConfirmacion)) throw conflicto('FALTA_CONFIRMACION', 'Indica qué ha confirmado quien decide el reparto.');
-      await tx.proceso.update({ where: { id }, data: { fase: 'CERRADO', plazoFase: null, notaFase: confirmacion, version: { increment: 1 } } });
+      const { conservarMeses } = await tx.proceso.findUniqueOrThrow({ where: { id }, select: { conservarMeses: true } });
+      const cerradoEn = new Date();
+      await tx.proceso.update({ where: { id }, data: { fase: 'CERRADO', cerradoEn, borrarEl: fechaDeBorrado(cerradoEn, conservarMeses), plazoFase: null, notaFase: confirmacion, version: { increment: 1 } } });
       await registrar(tx, id, a.yo.id, 'PROCESO_CERRADO');
       await comprobar(tx);
     }, { timeout: 30_000 });

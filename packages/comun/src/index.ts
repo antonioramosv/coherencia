@@ -10,3 +10,4 @@ export * from './propuesta.js';
 export * from './avisos.js';
 export * from './reglas.js';
 export * from './cierre.js';
+export * from './conservacion.js';

@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "pnpm -r build",
+    "seed": "pnpm --filter @coherencia/api seed",
     "test": "pnpm -r --workspace-concurrency=1 test",
     "typecheck": "pnpm -r typecheck",
     "dev": "pnpm --filter @coherencia/comun build && pnpm --parallel --filter @coherencia/api --filter @coherencia/web dev"

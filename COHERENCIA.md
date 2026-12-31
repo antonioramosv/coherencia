@@ -376,7 +376,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 - Adjuntos en almacenamiento privado. Cada descarga comprueba la sesión y el permiso. Eliminar los metadatos de ubicación de las fotos.
 - Las consultas al Catastro salen del servidor y solo llevan la referencia, la dirección o las coordenadas.
 - Alojamiento en la UE, cifrado en tránsito y en reposo, y sin analítica de terceros en el MVP.
-- Exportación y borrado de datos personales desde la cuenta (CU-1 a CU-12 de `docs/decisiones.md`). Conservación de expedientes cerrados: 12 meses **[DECIDIR]**.
+- Exportación y borrado de datos personales desde la cuenta (CU-1 a CU-12 de `docs/decisiones.md`). Conservación de expedientes cerrados: 12 meses por defecto, y quien coordina puede elegir otro plazo o ninguno. Antes de borrar se avisa cuatro veces por correo (CI-14 y PU-1 a PU-5).
 - Los correos nunca incluyen importes, bienes ni preferencias: solo avisan y enlazan.
 
 ---

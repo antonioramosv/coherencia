@@ -57,7 +57,7 @@ export class ProcesosService {
 
   async crear(u: Usuario, d: CrearProceso): Promise<ResumenProceso> {
     return this.prisma.$transaction(async (tx) => {
-      const p = await tx.proceso.create({ data: { nombre: d.nombre, herencias: { create: { ...conFecha(d.herencia), ...conRegla({ regla: 'ACUERDO_DE_TODOS', ...d.herencia }) } } } });
+      const p = await tx.proceso.create({ data: { nombre: d.nombre, conservarMeses: d.conservarMeses, herencias: { create: { ...conFecha(d.herencia), ...conRegla({ regla: 'ACUERDO_DE_TODOS', ...d.herencia }) } } } });
       const yo = await tx.participante.create({
         data: { procesoId: p.id, usuarioId: u.id, nombre: d.miNombre, email: u.email, rol: 'COORDINADOR', estadoInvitacion: 'ACEPTADA' },
       });
@@ -68,7 +68,7 @@ export class ProcesosService {
   }
 
   async detalle({ proceso, yo, coordina, abierto }: Acceso): Promise<DetalleProceso> {
-    const base = { ...resumen(proceso, yo.rol, await this.toca(proceso, yo)), version: proceso.version };
+    const base = { ...resumen(proceso, yo.rol, await this.toca(proceso, yo)), version: proceso.version, conservarMeses: proceso.conservarMeses, borrarEl: proceso.borrarEl?.toISOString() ?? null };
     if (!abierto) return { ...base, herencias: [], participantes: [], pendientes: [] };
     const [herencias, participantes, bienes] = await Promise.all([
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONSERVAR_POR_DEFECTO, Meses } from './conservacion.js';
 import { REGLAS_CIERRE } from './reglas.js';
 
 export const FASES = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO', 'PAUSADO', 'SIN_ACUERDO'] as const;
@@ -38,7 +39,7 @@ const herencia = {
 };
 export const CrearHerencia = z.object(herencia);
 export const CambiarHerencia = z.object(herencia).partial().extend({ version });
-export const CrearProceso = z.object({ nombre: texto(120), miNombre: texto(80), herencia: CrearHerencia });
+export const CrearProceso = z.object({ nombre: texto(120), miNombre: texto(80), herencia: CrearHerencia, conservarMeses: Meses.default(CONSERVAR_POR_DEFECTO) });
 export const CambiarProceso = z.object({ nombre: texto(120), version });
 
 const participante = {
@@ -140,6 +141,10 @@ export const PENDIENTES = ['FALTAN_HEREDEROS', 'CUOTAS_NO_SUMAN_UNO', 'HEREDERO_
 export const Pendiente = z.object({ codigo: z.enum(PENDIENTES), herenciaId: id.optional(), participanteId: id.optional(), mensaje: z.string().optional() });
 export const DetalleProceso = ResumenProceso.extend({
   version,
+  /** Cuánto se guarda desde el cierre. Nulo: siempre. */
+  conservarMeses: z.number().nullable(),
+  /** Con el reparto cerrado, cuándo se borra. */
+  borrarEl: z.string().nullable(),
   herencias: z.array(Herencia),
   participantes: z.array(Participante),
   /** Solo para quien coordina, en borrador. */
@@ -155,7 +160,7 @@ export const ACCIONES = [
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'PREFERENCIAS_ENVIADAS', 'RECORDATORIO_ENVIADO', 'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
   'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA', 'APORTACION_PEDIDA', 'COMPARTIR_PREGUNTADO', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO',
   'ACUERDO_NECESARIO_CAMBIADO', 'ACEPTACION_ABIERTA', 'ALEGACIONES_REABIERTAS', 'PROPUESTA_ACEPTADA', 'INTERCAMBIO_ACORDADO',
-  'ENCUENTRO_CONVOCADO', 'ENCUENTRO_ANULADO', 'ENCUENTRO_TERMINADO', 'PROCESO_PAUSADO', 'PROCESO_RETOMADO', 'PROCESO_SIN_ACUERDO', 'PROCESO_CERRADO',
+  'ENCUENTRO_CONVOCADO', 'ENCUENTRO_ANULADO', 'ENCUENTRO_TERMINADO', 'PROCESO_PAUSADO', 'PROCESO_RETOMADO', 'PROCESO_SIN_ACUERDO', 'PROCESO_CERRADO', 'CONSERVACION_CAMBIADA',
   'CUENTA_ELIMINADA', 'COORDINACION_OFRECIDA', 'COORDINACION_CAMBIADA',
   'ACUERDO_LANZADO', 'ACUERDO_RESPONDIDO', 'ACUERDO_ALCANZADO', 'ACUERDO_NO_ALCANZADO',
 ] as const;

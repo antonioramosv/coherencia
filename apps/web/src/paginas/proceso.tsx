@@ -9,6 +9,7 @@ import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titu
 import { PASO_DE } from '../marco.tsx';
 import { type Clave, fecha, momento, t } from '../textos/index.ts';
 import { SinAcceso } from '../cuenta/SinAcceso.tsx';
+import { Conservacion } from './conservacion.tsx';
 import { NoExiste } from './noExiste.tsx';
 
 /** Carga el proceso de la URL y se ocupa de la espera y de los errores. */
@@ -103,6 +104,7 @@ const Portada = ({ p }: { p: DetalleProceso }) => {
               {h.necesarias.length > 0 && <p>{t('regla.necesarias', { nombres: new Intl.ListFormat('es').format(h.necesarias.map((x) => nombreDe(p, x))) })}</p>}
             </Tarjeta>
           ))}
+          <Conservacion p={p} />
           {p.miRol === 'COORDINADOR' && FASES_ABIERTAS.some((f) => f === p.fase) && <Parar p={p} />}
         </div>
       </div>

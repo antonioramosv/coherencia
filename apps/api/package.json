@@ -9,6 +9,7 @@
     "build": "tsc -p tsconfig.build.json",
     "dev": "tsc -p tsconfig.build.json && node --watch --env-file=.env dist/main.js",
     "start": "node --env-file-if-exists=.env dist/main.js",
+    "seed": "tsc -p tsconfig.build.json && node --env-file-if-exists=.env dist/demo/seed.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

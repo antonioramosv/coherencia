@@ -149,6 +149,12 @@ model Proceso {
   plazoFase      DateTime?           @map("plazo_fase") @db.Timestamptz
   /// Por qué se pausó o terminó sin acuerdo, o qué confirmó quien decide el reparto. La leen todos.
   notaFase       String?             @map("nota_fase")
+  cerradoEn      DateTime?           @map("cerrado_en") @db.Timestamptz
+  /// Meses que se guarda desde el cierre. Nulo: siempre.
+  conservarMeses Int?                @default(12) @map("conservar_meses")
+  borrarEl       DateTime?           @map("borrar_el") @db.Timestamptz
+  /// Cuántos avisos de borrado se han enviado.
+  avisosBorrado  Int                 @default(0) @map("avisos_borrado")
   dineroConjunto Boolean             @default(false) @map("dinero_conjunto")
   version        Int                 @default(0)
   herencias      Herencia[]

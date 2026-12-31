@@ -4,13 +4,14 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta) y 6 (acuerdo y cierre) terminados. El Hito 7 (pulido y datos de demostración) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta), 6 (acuerdo y cierre) y 7 (pulido y datos de demostración) terminados. Es el último de la especificación. Falta publicar (`docs/publicar.md`), cuando Antonio lo pida.
 
 ## Comandos
 
 - `pnpm install`
 - `docker compose up -d`: PostgreSQL y Mailpit (los correos se ven en http://localhost:8025)
 - `cp apps/api/.env.example apps/api/.env`, `pnpm --filter @coherencia/api generate` y `pnpm --filter @coherencia/api migrate`: la primera vez
+- `pnpm seed`: datos de demostración, la familia Vidal con un reparto en cada fase. Después de `pnpm build`. Repetirlo los deja como al principio
 - `pnpm dev`: API en el puerto 3000 y web en http://localhost:5173
 - `pnpm build` y después `pnpm typecheck`: los paquetes se usan compilados
 - `pnpm test`: todos los tests. Los de la API necesitan PostgreSQL y crean su propia base
@@ -31,6 +32,8 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
 - `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
+- `apps/api/src/conservacion`: cuánto se guarda un reparto cerrado, avisos y borrado (CI-14, PU-1 a PU-5). La tarea diaria nunca borra sin los cuatro avisos entregados
+- `apps/api/src/demo`: datos de `pnpm seed`. Los usa también `e2e/teclado.spec.ts`, que recorre las tareas de quien hereda solo con teclado
 - `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/propuesta`: cálculo, versiones y taller (PR-1 a PR-14). Todo lo que sale de `entrada` y `resultado`, que llevan puntos y límites, pasa por `vista.ts`
 - `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
