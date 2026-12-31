@@ -27,7 +27,7 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 21 | 2026-12-30 | Solo quien coordina hace cambios, salvo que una operación indique lo contrario. Los permisos se comprueban en todas las rutas de un proceso. | Olvidar un permiso cierra el acceso en lugar de abrirlo. |
 | 22 | 2026-12-30 | El correo de cada persona solo lo ven ella y quien coordina. | Los demás no lo necesitan. |
 | 23 | 2026-12-30 | Si dos personas cambian lo mismo a la vez, el segundo cambio se rechaza y se muestran los datos nuevos. | Nadie pisa el trabajo de otro sin saberlo. |
-| 24 | 2026-12-30 | La sesión dura 30 días. Se envían como máximo 3 enlaces por correo cada 15 minutos, sin avisar del límite, y se aceptan 20 peticiones por IP. | La especificación no lo define. Avisar del límite revelaría si se ha usado ese correo. |
+| 24 | 2026-12-30 | La duración de la sesión la fija ahora CU-1. Se envían como máximo 3 enlaces por correo cada 15 minutos, sin avisar del límite, y se aceptan 20 peticiones por IP. | La especificación no lo define. Avisar del límite revelaría si se ha usado ese correo. |
 | 25 | 2026-12-30 | El almacén de fotos y documentos se añade en el Hito 3. | Hasta entonces no se usa. |
 | 26 | 2026-12-30 | Prisma queda fijado en 7.10.1. | La versión 8 del comando todavía no tiene cliente a juego. |
 | 27 | 2026-12-30 | Se explica cada bien no recibido que tenga más de la mitad de los puntos del favorito, agrupados por motivo. | Antes, quien recibía uno de dos bienes igual de importantes no veía nada sobre el otro. |
@@ -126,6 +126,23 @@ Con prefijo propio, como las pantallas. Falta conectarlo a la API en el Hito 6.
 | PDF-6 | 2026-12-31 | La foto y el plano del Catastro se enlazan a la Sede. Las fotos son de la familia. | Su licencia no permite copiarlos (punto 21). |
 | PDF-7 | 2026-12-31 | Los avisos finales salen de los datos: valores antiguos, representantes, deudas, excesos por herencia o ventas previstas. | Ayudan a quien lo formaliza sin interpretar el testamento ni calcular impuestos. |
 | PDF-8 | 2026-12-31 | Las partes de un bien compartido son fracciones, y la hipoteca de un legado cuenta como deuda de la herencia salvo `pagaCarga`. | Sigue al motor 0.2.0 (ML-2 y MC-6). Con las cuentas antiguas, el documento rechazaría esos repartos. |
+
+## Cuenta de usuario
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| CU-1 | 2026-12-31 | Sin contraseña. La sesión se mantiene en el dispositivo y se cierra tras 90 días sin uso. En uno compartido, al cerrar el navegador o a las 12 horas. | Decisión de Antonio, salvo los plazos. |
+| CU-2 | 2026-12-31 | De cada sesión se guarda el navegador y el sistema, no la IP. | Basta para reconocerla. |
+| CU-3 | 2026-12-31 | Quien elimina su cuenta conserva en las herencias compartidas su nombre, su cuota y sus alegaciones. Se borran el acceso, el correo, los comentarios, los motivos privados y las preferencias que la propuesta no use. | Decisión de Antonio. Art. 17.3.e del RGPD: los demás pueden necesitar ese registro. |
+| CU-4 | 2026-12-31 | Una herencia en la que nadie más ha entrado se borra entera, con su registro y sus archivos. Los disparadores solo lo permiten a `BorradoService`, para ese proceso y dentro de su transacción. | Completa AL-12. Servirá para borrar expedientes cerrados al vencer su plazo (Hito 6). |
+| CU-5 | 2026-12-31 | Quien coordina con más personas dentro tiene que pasar antes la coordinación, y la otra persona aceptarla. No puede recibirla quien representa a alguien. | Nadie queda bloqueado, y nadie coordina sin quererlo. |
+| CU-6 | 2026-12-31 | Quien recibe la coordinación no lee las alegaciones reservadas ni los mensajes reservados anteriores. No se puede pasar mientras haya alguna reservada sin terminar. | Quien escribió en reserva contaba con otra persona (AL-1). |
+| CU-7 | 2026-12-31 | Si quien coordina hereda, desde que hay preferencias solo puede pasar la coordinación a alguien que también herede. | Se prometió que nadie las leería (VP-1). |
+| CU-8 | 2026-12-31 | El cambio de correo se confirma desde el nuevo, y el anterior puede deshacerlo durante 7 días. Mientras tanto, la cuenta no se puede eliminar. | El correo es la única llave: sin esto, una sesión olvidada bastaría para quedarse con la cuenta. |
+| CU-9 | 2026-12-31 | Eliminar la cuenta se confirma desde el correo. | No se puede deshacer. |
+| CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
+| CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
+| CU-12 | 2026-12-31 | El responsable y el contacto se indican al compilar la web (`VITE_RESPONSABLE` y `VITE_CONTACTO`). | El repositorio es público. |
 
 ## Motor: cambios por la ley
 

@@ -3,12 +3,21 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Rol } from '@coherencia/comun';
-import type { Request } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
 import type { Participante, Proceso, Usuario } from '../generado/client.ts';
 import { PrismaService } from './prisma.service.ts';
-import { huella } from './secretos.ts';
+import { config } from '../config.ts';
+import { dentroDe, huella } from './secretos.ts';
 
 export const COOKIE = 'sesion';
+/** Días sin usarla tras los que se cierra una sesión recordada. Cada uso vuelve a contar. */
+const DIAS_SIN_USO = 90;
+const HORAS_COMPARTIDO = 12;
+export const caducidad = (recordar: boolean) => dentroDe(60 * (recordar ? DIAS_SIN_USO * 24 : HORAS_COMPARTIDO));
+export const cookieSesion = (): CookieOptions => ({ httpOnly: true, sameSite: 'lax', secure: config.cookieSegura, path: '/' });
+/** Sin caducidad, el navegador la olvida al cerrarse. */
+export const ponerCookie = (res: Response, secreto: string, recordar: boolean) =>
+  res.cookie(COOKIE, secreto, { ...cookieSesion(), ...(recordar ? { maxAge: DIAS_SIN_USO * 86_400_000 } : {}) });
 
 export interface Acceso {
   proceso: Proceso;
@@ -50,6 +59,11 @@ export class SesionGuard implements CanActivate {
       if (s && s.caducaEn > new Date()) {
         req.usuario = s.usuario;
         req.sesionId = s.id;
+        // Como mucho una escritura por hora y sesión
+        if (s.usadaEn < dentroDe(-60)) {
+          await this.prisma.sesion.updateMany({ where: { id: s.id }, data: { usadaEn: new Date(), ...(s.recordar ? { caducaEn: caducidad(true) } : {}) } });
+          if (s.recordar) ponerCookie(c.switchToHttp().getResponse<Response>(), cookie, true);
+        }
       }
     }
     if (req.usuario || this.reflector.getAllAndOverride<boolean>(PUBLICO, [c.getHandler(), c.getClass()])) return true;

@@ -28,6 +28,8 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio) y 4 (voluntad y preferencia
 - `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
 - `apps/api/src/alegaciones`: circuito único de alegaciones y acuerdos para todas las fases (AL-1 a AL-15). Las reglas están en `reglas.ts`
 - `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
+- `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
+- `docs/publicar.md`: qué falta para publicar
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
 - `apps/web`: React y Vite. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
 - `docs/`: decisiones, planes, ampliación y prototipos

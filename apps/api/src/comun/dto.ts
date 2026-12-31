@@ -3,6 +3,11 @@ import { createZodDto } from 'nestjs-zod';
 
 export class PedirEnlaceDto extends createZodDto(c.PedirEnlace) {}
 export class ConTokenDto extends createZodDto(c.ConToken) {}
+export class EntrarDto extends createZodDto(c.Entrar) {}
+export class CambiarCorreoDto extends createZodDto(c.CambiarCorreo) {}
+export class OfrecerRelevoDto extends createZodDto(c.OfrecerRelevo) {}
+export class SesionAbiertaDto extends createZodDto(c.SesionAbierta) {}
+export class HerenciaDeCuentaDto extends createZodDto(c.HerenciaDeCuenta) {}
 export class CambiarPerfilDto extends createZodDto(c.CambiarPerfil) {}
 export class CrearProcesoDto extends createZodDto(c.CrearProceso) {}
 export class CambiarProcesoDto extends createZodDto(c.CambiarProceso) {}

@@ -23,14 +23,16 @@ const hereda = (personas: Persona[], persona: string, herencias: string[]) => !!
 /** Quien coordina también hereda en lo que se discute: es parte, y no puede cerrarlo en solitario. */
 export const conInteres = (personas: Persona[], herencias: string[]) => personas.some((p) => p.rol === 'COORDINADOR' && hereda(personas, p.id, herencias));
 
-type Minima = { autorId: string; abierta: boolean; herencias: string[] };
+type Minima = { autorId: string; abierta: boolean; herencias: string[]; creadoEn: Date };
+/** Quien recibe la coordinación no lee lo que se contó en reserva a quien coordinaba antes. */
+export const leeReservado = (yo: Persona, creadoEn: Date) => yo.rol === 'COORDINADOR' && (!yo.coordinaDesde || creadoEn >= yo.coordinaDesde);
 export const esSuya = (x: Pick<Minima, 'autorId'>, yo: Persona, personas: Persona[]) => {
   const autor = personas.find((p) => p.id === x.autorId);
   return !!autor && personaDe(autor) === personaDe(yo);
 };
 /** Reservada: su autor y quien coordina. Abierta: además, quien puede ver alguna de las herencias afectadas. */
 export const puedeVer = (x: Minima, yo: Persona, personas: Persona[]) =>
-  yo.rol === 'COORDINADOR' || esSuya(x, yo, personas) || (x.abierta && (yo.rol === 'OBSERVADOR' || hereda(personas, personaDe(yo), x.herencias)));
+  leeReservado(yo, x.creadoEn) || esSuya(x, yo, personas) || (x.abierta && (yo.rol === 'COORDINADOR' || yo.rol === 'OBSERVADOR' || hereda(personas, personaDe(yo), x.herencias)));
 
 /** Impide pasar de fase: espera respuesta, un acuerdo, el visto bueno de alguien imparcial o que se haga el cambio. */
 export const bloquea = (x: { estado: Completa['estado']; porAplicar: boolean }, interes: boolean) =>
