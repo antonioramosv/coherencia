@@ -26,7 +26,7 @@ export const Recorrido = ({ p }: { p: DetalleProceso }) => {
           const a = i <= n && p.abierto ? destinoDe(p, f) : null;
           const hecha = i < n;
           const actual = i === n;
-          const clase = `group flex min-h-16 flex-col items-center justify-center gap-1.5 rounded-lg text-base leading-none no-underline ${actual ? 'font-bold text-white' : hecha ? 'text-[#e4dcec]' : 'text-[#b9adc6]'}`;
+          const clase = `group flex min-h-16 flex-col items-center justify-center gap-2 rounded-lg text-base leading-none no-underline ${actual ? 'font-bold text-white' : hecha ? 'text-[#e4dcec]' : 'text-[#b9adc6]'}`;
           const dentro = <>
             <span aria-hidden="true" className={`relative z-1 grid size-5 place-items-center rounded-full border-2 ${actual ? 'border-white bg-acento ring-4 ring-white/20' : hecha ? 'border-acento bg-acento' : 'border-[#8b7c9d] bg-verde'}`}>
               {hecha && <svg viewBox="0 0 24 24" className="size-3.5 fill-none stroke-verde" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5 10 17.5 19.5 7" /></svg>}

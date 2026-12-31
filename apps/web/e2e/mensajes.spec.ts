@@ -23,7 +23,7 @@ test('mensajes en grupo e individuales, con bloqueo y paso a una alegación', as
     await irA(page, 'Mensajes');
     await revisar(page);
     await page.getByRole('link', { name: 'Todas las personas' }).click();
-    await expect(page.getByText('También la leen: Ana y Bruno.')).toBeVisible();
+    await expect(page.getByText('Visible también para Ana y Bruno.')).toBeVisible();
     await page.getByLabel('Escribe al grupo').fill('He subido las escrituras del piso. Si falta algún papel, decídmelo por aquí.');
     await boton(page, 'Enviar').click();
     await expect(page.getByRole('log')).toContainText('He subido las escrituras');
@@ -55,14 +55,14 @@ test('mensajes en grupo e individuales, con bloqueo y paso a una alegación', as
 
   await test.step('Ana escribe a Bruno, y Bruno la bloquea', async () => {
     await ana.getByRole('link', { name: /^Bruno/ }).click();
-    await expect(ana.getByText('Solo la leéis Bruno y tú.')).toBeVisible();
+    await expect(ana.getByText('Conversación privada con Bruno.')).toBeVisible();
     await ana.getByLabel('Escribe a Bruno').fill('El piso vale más de lo que pone.');
     await boton(ana, 'Enviar').click();
     await expect(ana.getByRole('log')).toContainText('vale más');
     await bruno.goto(`/procesos/${id}/mensajes`);
     await bruno.getByRole('link', { name: /^Ana/ }).click();
     await boton(bruno, 'Bloquear').click();
-    await expect(bruno.getByText('Has bloqueado esta conversación')).toBeVisible();
+    await expect(bruno.getByText('Conversación bloqueada')).toBeVisible();
     await revisar(bruno);
     await ana.reload();
     await expect(ana.getByText('Bruno no recibe mensajes individuales tuyos.')).toBeVisible();
@@ -70,7 +70,7 @@ test('mensajes en grupo e individuales, con bloqueo y paso a una alegación', as
 
   await test.step('Ana lo convierte en una alegación', async () => {
     await ana.getByRole('link', { name: 'Convertir en alegación' }).click();
-    await expect(ana.getByLabel('Explica qué ocurre')).toHaveValue('El piso vale más de lo que pone.');
+    await expect(ana.getByLabel('Descripción')).toHaveValue('El piso vale más de lo que pone.');
   });
 
   await test.step('y se descarga la conversación', async () => {

@@ -35,7 +35,7 @@ export class RelevoService {
       return p;
     });
     if (nuevo.email)
-      this.correo.enviar({ para: nuevo.email, asunto: 'Te ofrecen coordinar una herencia', texto: `Hola:\n\n${a.yo.nombre} te pide que coordines la herencia en su lugar. Puedes aceptar o no desde tu cuenta:\n\n${config.appUrl}/cuenta\n` });
+      this.correo.enviar({ para: nuevo.email, asunto: 'Solicitud para coordinar una herencia', texto: `Hola:\n\n${a.yo.nombre} te propone coordinar la herencia en su lugar. Puedes aceptar o rechazar desde tu cuenta:\n\n${config.appUrl}/cuenta\n` });
   }
 
   /** La retira quien la ofreció o la rechaza quien la recibe. */
@@ -58,6 +58,6 @@ export class RelevoService {
       return personas.flatMap((p) => (p.id !== a.yo.id && p.usuarioId && p.email ? [p.email] : []));
     });
     for (const para of correos)
-      this.correo.enviar({ para, asunto: 'Cambia quien coordina', texto: `Hola:\n\n${a.yo.nombre} coordina ahora la herencia. No puede leer lo que contaste en reserva a quien coordinaba antes.\n\n${config.appUrl}/procesos/${a.proceso.id}\n` });
+      this.correo.enviar({ para, asunto: 'Cambio en la coordinación', texto: `Hola:\n\n${a.yo.nombre} coordina ahora la herencia. No puede leer lo comunicado de forma reservada a la coordinación anterior.\n\n${config.appUrl}/procesos/${a.proceso.id}\n` });
   }
 }

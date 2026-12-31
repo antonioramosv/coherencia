@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { consultas, urlAdjunto, useCambio } from '../api.ts';
 import { Boton, Campo, Cargando, Fallo, Nota, Tarjeta, Titulo } from '../componentes.tsx';
-import { Pestanas } from '../marco.tsx';
+import { Vistas } from '../marco.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { t } from '../textos/index.ts';
 import { ZonaTaller } from './Taller.tsx';
@@ -106,6 +106,7 @@ const Vista = ({ p }: P) => {
   if (!d) return error ? <Fallo error={error} /> : <Cargando />;
   const coordina = p.miRol === 'COORDINADOR' && FASES_DE_PROPUESTA.some((f) => f === p.fase);
   const ver = coordina && q.get('ver') !== 'publicada' ? '' : 'publicada';
+  const vistas = coordina && d.publicada && <Vistas etiqueta={t('fase.PROPUESTA')} actual={ver} vistas={[{ id: '', texto: t('prop.preparar') }, { id: 'publicada', texto: t('prop.publicada') }]} />;
   return (
     <div className="grid gap-8">
       {(d.aportacion || d.compartir.length > 0) && (
@@ -114,8 +115,8 @@ const Vista = ({ p }: P) => {
           {d.compartir.map((o) => <Compartir key={o.id} p={p} o={o} />)}
         </section>
       )}
-      {coordina && d.publicada && <Pestanas etiqueta={t('fase.PROPUESTA')} actual={ver} vistas={[{ id: '', texto: t('prop.preparar') }, { id: 'publicada', texto: t('prop.publicada') }]} />}
-      {ver === '' ? <ZonaTaller p={p} /> : d.publicada ? (
+      {ver !== '' && vistas}
+      {ver === '' ? <ZonaTaller p={p} sobre={vistas} /> : d.publicada ? (
         <Publicada p={p} x={d.publicada} d={d} elegir={(n) => setQ({ ...(coordina ? { ver } : {}), version: String(n) })} />
       ) : (
         <><Titulo>{t('fase.PROPUESTA')}</Titulo><p>{t('prop.preparandose')}</p>{p.misPreferencias && <p><Link to={`/procesos/${p.id}/preferencias`}>{t('pref.verMias')}</Link></p>}</>

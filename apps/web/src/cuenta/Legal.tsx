@@ -38,8 +38,8 @@ export const Condiciones = () => (
   ]} />
 );
 
-export const PieLegal = () => (
-  <footer className="flex flex-wrap gap-x-6 border-t border-linea px-5 py-1 text-base lg:px-10">
+export const PieLegal = ({ className = 'max-w-6xl' }: { className?: string }) => (
+  <footer className={`mx-auto flex w-full flex-wrap gap-x-6 px-5 pb-4 text-base ${className}`}>
     <Link to="/privacidad" className="inline-flex min-h-12 items-center text-suave">{t('legal.privacidad')}</Link>
     <Link to="/condiciones" className="inline-flex min-h-12 items-center text-suave">{t('legal.condiciones')}</Link>
   </footer>

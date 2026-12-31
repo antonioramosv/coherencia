@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router';
 import { nombreDeAlegacion } from '../alegaciones/comun.tsx';
 import { consultas, urlAdjunto } from '../api.ts';
 import { papelDe } from '../componentes.tsx';
-import { Icono, useModulos } from '../marco.tsx';
+import { Icono, rutaDe, useModulos } from '../marco.tsx';
 import { Miniatura } from '../patrimonio/Miniatura.tsx';
 import { RetratoDe } from '../personas/Persona.tsx';
 import { t } from '../textos/index.ts';
@@ -20,7 +20,7 @@ const useResultados = (p: DetalleProceso, texto: string): Resultado[] => {
   const dentro = p.abierto && p.fase !== 'BORRADOR';
   const inv = useQuery({ ...consultas.inventario(p.id), enabled: p.abierto }).data;
   const alegaciones = useQuery({ ...consultas.alegaciones(p.id), enabled: dentro }).data ?? [];
-  const modulos = useModulos(p).map((m): Resultado => ({ a: `${base}${m.a && `/${m.a}`}`, texto: m.texto, dibujo: <Icono de={m.icono} /> }));
+  const modulos = useModulos(p).flatMap((m) => m.secciones.map((s): Resultado => ({ a: rutaDe(p, s), texto: s.texto, nota: m.secciones.length > 1 && s.texto !== m.texto ? m.texto : undefined, dibujo: <Icono de={m.icono} /> })));
   const q = llano(texto.trim());
   if (!q) return modulos;
   const bienes = (inv?.bienes ?? []).map((b): Resultado => {

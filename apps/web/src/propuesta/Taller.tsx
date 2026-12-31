@@ -188,7 +188,7 @@ const Tablero = ({ p, d, b, r }: P & { d: Taller; b: Borrador; r: Reparto }) => 
     <>
       <p role="status" className="sr-only">{dicho}</p>
       {cambio.error && <Fallo error={cambio.error} />}
-      <div data-ancho className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
+      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
         {r.personas.map((x, i) => <Columna key={x.participanteId} p={p} x={x} i={i} personas={r.personas} mover={mover} />)}
       </div>
       <div className="grid items-start gap-5 lg:grid-cols-2">
@@ -202,7 +202,7 @@ const Tablero = ({ p, d, b, r }: P & { d: Taller; b: Borrador; r: Reparto }) => 
 };
 
 /** Quien coordina calcula, ajusta y publica. */
-export const ZonaTaller = ({ p }: P) => {
+export const ZonaTaller = ({ p, sobre }: P & { sobre?: ReactNode }) => {
   const { data: d, error } = useQuery(consultas.taller(p.id));
   const cambio = useCambio(p.id);
   if (!d) return error ? <Fallo error={error} /> : <Cargando />;
@@ -212,7 +212,7 @@ export const ZonaTaller = ({ p }: P) => {
   const calcular = (preferirConjunto: boolean) => cambio.mutate({ metodo: 'POST', ruta: '/propuesta/calcular', cuerpo: { preferirConjunto } });
   return (
     <div className="grid gap-6">
-      <Encabezado titulo={t('prop.titulo')}>
+      <Encabezado titulo={t('fase.PROPUESTA')} sobre={sobre}>
         {!d.faltanDecisiones && <Boton estilo={b?.alDia ? 'secundario' : 'principal'} disabled={cambio.isPending} onClick={() => calcular(conjunto?.elegido ?? false)}>{t(cambio.isPending ? 'prop.calculando' : b ? 'prop.recalcular' : 'prop.calcular')}</Boton>}
       </Encabezado>
       {cambio.error && <Fallo error={cambio.error} />}

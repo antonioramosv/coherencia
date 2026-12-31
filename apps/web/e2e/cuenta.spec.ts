@@ -46,11 +46,11 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
 
   await test.step('pone su foto y la quita', async () => {
     await page.locator('input[type=file]').setInputFiles(foto);
-    await expect(boton(page, 'Cambiar la foto')).toBeVisible();
+    await expect(boton(page, 'Cambiar foto')).toBeVisible();
     await revisar(page);
     await expect.poll(() => page.locator('header button img').evaluate((x: HTMLImageElement) => x.naturalWidth)).toBeGreaterThan(0);
-    await boton(page, 'Quitarla').click();
-    await expect(boton(page, 'Añadir una foto')).toBeVisible();
+    await boton(page, 'Quitar foto').click();
+    await expect(boton(page, 'Añadir foto')).toBeVisible();
   });
 
   await test.step('en un dispositivo compartido la sesión no se queda, y se cierra desde otro', async () => {
@@ -58,7 +58,7 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await tableta.goto('/entrar');
     await tableta.getByLabel('Tu correo').fill('rosa.vidal@ejemplo.es');
     await boton(tableta, 'Recibir enlace').click();
-    await expect(tableta.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+    await expect(tableta.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
     await tableta.goto(await enlaceDe('rosa.vidal@ejemplo.es', '/entrar/confirmar'));
     await tableta.getByLabel('Es un dispositivo compartido').check();
     await revisar(tableta);

@@ -40,7 +40,7 @@ test('preferencias: no se puede pasar del cupo, y se explica por qué', async ()
   expect(actual.niveles).toEqual({ piso: 'mucho', joyas: 'mucho' });
   expect(screen.getByRole('alert').textContent).toContain('Piso y Joyas');
   await u.click(screen.getByText('Continuar'));
-  expect(screen.getByText(/Piso no podrá ser para ti/).textContent).toContain('40.000');
+  expect(screen.getByText(/No puedes recibir Piso/).textContent).toContain('40.000');
   await u.click(screen.getByRole('button', { name: 'Aportar 1.000 € más' }));
   expect(actual.aportacionMaxCent).toBe(100_000);
   await u.click(screen.getByText('Continuar'));

@@ -60,7 +60,7 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
     await carla.goto('/entrar');
     await escribir(carla, carla.getByLabel('Tu correo'), 'carla@vidal.example');
     await carla.keyboard.press('Enter');
-    await expect(carla.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+    await expect(carla.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
     await carla.goto(await enlaceDe('carla@vidal.example', '/entrar/confirmar'));
     await pulsar(carla, boton(carla, 'Entrar'));
     await expect(carla.getByRole('heading', { name: 'Mis herencias' })).toBeVisible();
@@ -75,22 +75,22 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
     await carla.keyboard.press('Escape');
     await expect(carla.getByRole('dialog')).toHaveCount(0);
     await pulsar(carla, carla.getByRole('link', { name: 'Presentar una alegación' }));
-    const asunto = carla.getByLabel('¿Sobre qué quieres alegar?');
+    const asunto = carla.getByLabel('Asunto');
     await llegar(carla, asunto);
     await carla.keyboard.type('Falta');
     await expect(asunto).toHaveValue('BIEN_QUE_FALTA');
-    await escribir(carla, carla.getByLabel('Explica qué ocurre'), 'Falta la barca.');
+    await escribir(carla, carla.getByLabel('Descripción'), 'Falta la barca.');
     await pulsar(carla, boton(carla, 'Enviar la alegación'));
     await expect(carla.getByText('Alegación enviada')).toBeVisible();
     await pulsar(carla, boton(carla, 'Menú'));
     await pulsar(carla, carla.getByRole('navigation', { name: /^Familia/ }).getByRole('link', { name: /^Inventario/ }));
-    await pulsar(carla, boton(carla, 'He visto el inventario'));
-    await expect(carla.getByText('Has confirmado que has visto el inventario')).toBeVisible();
+    await pulsar(carla, boton(carla, 'Confirmar la revisión'));
+    await expect(carla.getByText('Revisión del inventario confirmada')).toBeVisible();
   });
 
   await test.step('elige lo que le importa y lo envía', async () => {
     await abrir(carla, 'Familia Vidal · Preferencias');
-    await pulsar(carla, carla.getByRole('link', { name: 'Elegir', exact: true }));
+    await pulsar(carla, carla.getByRole('link', { name: 'Indicar mis preferencias', exact: true }));
     await elegir(carla, carla.getByRole('group', { name: 'Coche' }), 'Me importa mucho');
     await elegir(carla, carla.getByRole('group', { name: 'Piano' }), 'Me gustaría');
     await elegir(carla, carla.getByRole('group', { name: 'Finca' }), 'No lo quiero');
@@ -98,15 +98,15 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
     await pulsar(carla, boton(carla, 'Aportar 1.000 € más'));
     await pulsar(carla, boton(carla, 'Continuar'));
     await pulsar(carla, boton(carla, 'Enviar mis preferencias'));
-    await expect(carla.getByText('Has enviado tus preferencias')).toBeVisible();
+    await expect(carla.getByText('Preferencias enviadas')).toBeVisible();
   });
 
   await test.step('responde a un intercambio desde los avisos', async () => {
     await abrir(carla, 'Familia Vidal · Alegaciones');
     await pulsar(carla, boton(carla, /^Avisos/));
     await pulsar(carla, carla.getByRole('link', { name: 'Responder a un intercambio' }).first());
-    await expect(carla.getByRole('heading', { name: 'Bruno da Reloj y Carla da Piano' })).toBeVisible();
-    await pulsar(carla, boton(carla, 'Sí, de acuerdo'));
+    await expect(carla.getByRole('heading', { name: 'Bruno entrega Reloj y Carla entrega Piano' })).toBeVisible();
+    await pulsar(carla, carla.getByRole('button', { name: 'Aceptar', exact: true }));
     await expect(carla.getByText('Acordado')).toBeVisible();
   });
 
@@ -115,13 +115,13 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
     await pulsar(carla, carla.getByRole('link', { name: 'Responder' }));
     await pulsar(carla, boton(carla, 'Aceptar la propuesta'));
     await marcar(carla, carla.getByLabel('Acepto esta propuesta como base para formalizarla'));
-    await pulsar(carla, boton(carla, /^Aceptar$/));
+    await pulsar(carla, boton(carla, /^Confirmar$/));
     await expect(carla.getByText('Has aceptado esta propuesta.')).toBeVisible();
   });
 
   await test.step('en una cerrada, sabe cuándo se borra y puede descargarla', async () => {
     await abrir(carla, 'Familia Vidal · Cerrado');
-    await expect(carla.getByRole('heading', { name: /^Se borra el \d+ de \w+ de \d{4}$/ })).toBeVisible();
+    await expect(carla.getByRole('heading', { name: /^Se eliminará el \d+ de \w+ de \d{4}$/ })).toBeVisible();
     await expect(carla.getByRole('button', { name: 'Cambiar', exact: true })).toHaveCount(0);
     await llegar(carla, carla.getByRole('link', { name: 'Descargar el documento' }));
     await revisar(carla);
@@ -138,11 +138,11 @@ test('quien coordina cambia cuánto se guarda un reparto cerrado', async ({ page
   await revisar(page);
   await page.getByRole('link', { name: 'Familia Vidal · Cerrado' }).click();
   await page.getByRole('button', { name: 'Cambiar', exact: true }).click();
-  await page.getByLabel('Cuánto se guarda tras el cierre').selectOption('Siempre');
+  await page.getByLabel('Conservación tras el cierre').selectOption('Siempre');
   await revisar(page);
   await boton(page, 'Guardar').click();
-  await expect(page.getByRole('heading', { name: 'Tras el cierre se guarda: Siempre' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Conservación tras el cierre: Siempre' })).toBeVisible();
   await page.goto('/nueva');
-  await expect(page.getByLabel('Cuánto se guarda tras el cierre')).toHaveValue('12');
+  await expect(page.getByLabel('Conservación tras el cierre')).toHaveValue('12');
   await revisar(page);
 });

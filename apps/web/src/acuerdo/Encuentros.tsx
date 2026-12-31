@@ -82,7 +82,7 @@ const Mesa = ({ p, c, x, e }: PC & { x: PropuestaPublicada; e: Encuentro }) => {
       </div>
       <Fallo error={error} />
       {d && !d.posible && <Nota>{t('int.noPosible')}</Nota>}
-      <div data-ancho className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
+      <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,17.5rem),1fr))]">
         {partes.map((y, i) => <Columna key={y.participanteId} p={p} x={y} i={i} todas={partes} movidos={new Set(Object.keys(cambios))} mover={mover} />)}
       </div>
       <Tarjeta className="grid gap-5 lg:grid-cols-2">

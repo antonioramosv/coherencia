@@ -43,12 +43,14 @@ export const revisar = async (page: Page) => {
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${String(++captura).padStart(2, '0')}.png`, fullPage: true });
 };
 let captura = 0;
-/** El menú de una herencia. En el móvil hay que desplegarlo. */
-export const irA = async (page: Page, modulo: string) => {
+/** El menú de una herencia y, dentro del módulo, sus pantallas. En el móvil hay que desplegar el menú. */
+export const irA = async (page: Page, modulo: string, pantalla?: string) => {
   const menu = boton(page, 'Menú');
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('navigation', { name: /^Familia/ }).getByRole('link', { name: new RegExp(`^${modulo}`) }).click();
+  if (pantalla) await secciones(page).getByRole('link', { name: new RegExp(`^${pantalla}`) }).click();
 };
+export const secciones = (page: Page) => page.getByRole('navigation', { name: /^Secciones de/ });
 /** Cada persona entra desde su propia dirección: el límite de enlaces por IP sigue activo en las pruebas. */
 let ip = 0;
 const cabeceras = () => ({ 'X-Forwarded-For': `10.0.0.${++ip}` });
@@ -60,7 +62,7 @@ export const entrar = async (page: Page, correo: string) => {
   await page.goto('/entrar');
   await page.getByLabel('Tu correo').fill(correo);
   await boton(page, 'Recibir enlace').click();
-  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
   await page.goto(await enlaceDe(correo, '/entrar/confirmar'));
   await boton(page, 'Entrar').click();
   await expect(page).toHaveURL(/\/$/);
@@ -78,7 +80,7 @@ export const apiDe = (page: Page) => async (metodo: 'GET' | 'POST' | 'PUT', ruta
 export const aceptar = async (page: Page, correo: string) => {
   await page.goto(await enlaceDe(correo, '/invitacion'));
   await boton(page, 'Continuar').click();
-  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Revisa tu correo' })).toBeVisible();
   await page.goto(await enlaceDe(correo, '/entrar/confirmar'));
   await boton(page, 'Entrar').click();
   await expect(page).not.toHaveURL(/entrar|invitacion/);

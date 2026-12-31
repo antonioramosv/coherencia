@@ -122,6 +122,9 @@ importers:
       '@coherencia/comun':
         specifier: workspace:*
         version: link:../../packages/comun
+      '@coherencia/motor':
+        specifier: workspace:*
+        version: link:../../packages/motor
       '@coherencia/ui':
         specifier: workspace:*
         version: link:../../packages/ui
