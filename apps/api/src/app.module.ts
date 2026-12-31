@@ -10,6 +10,8 @@ import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
 import { PrismaService } from './comun/prisma.service.ts';
+import { MensajesController } from './mensajes/mensajes.controller.ts';
+import { MensajesService } from './mensajes/mensajes.service.ts';
 import { AdjuntosService } from './patrimonio/adjuntos.service.ts';
 import { Almacen, AlmacenEnDisco } from './patrimonio/almacen.ts';
 import { AvisosService } from './patrimonio/avisos.service.ts';
@@ -35,10 +37,10 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, VoluntadController, PreferenciasController, MapaController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, MensajesController, VoluntadController, PreferenciasController, MapaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
-    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, VoluntadService, PreferenciasService,
+    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, MensajesService, VoluntadService, PreferenciasService,
     CuentaService, BorradoService, DatosService, RelevoService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },

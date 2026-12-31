@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router';
 import { meToca } from './alegaciones/comun.tsx';
-import { consultas, llamar } from './api.ts';
+import { consultas, llamar, useEnUso } from './api.ts';
 import { PieLegal } from './cuenta/Legal.tsx';
 import { fecha, t, usarIdioma } from './textos/index.ts';
 
@@ -17,6 +17,7 @@ const TRAZOS = {
   voluntad: 'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',
   preferencias: 'M12 20S4 15 4 9a4 4 0 0 1 8-1.5A4 4 0 0 1 20 9c0 6-8 11-8 11z',
   alegaciones: 'M4 5h16v11h-9l-4 4v-4H4zM8 9.5h8M8 12.5h5',
+  mensajes: 'M3.5 6h17v12.5h-17zM4 7l8 6.5L20 7',
   actividad: 'M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zM12 7v5l3.5 2',
   revision: 'M4 12.5 9.5 18 20 6.5',
 };
@@ -50,12 +51,14 @@ export const Marco = () => {
 /** Páginas que no son de un proceso. */
 export const Pagina = () => <main id="contenido" className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 lg:py-12"><Outlet /></main>;
 
-type Modulo = { a: string; icono: keyof typeof TRAZOS; texto: string; avisos?: number; falta?: boolean };
+type Modulo = { a: string; icono: keyof typeof TRAZOS; texto: string; avisos?: number; avisosSon?: string; falta?: boolean };
 /** A qué paso de la preparación lleva cada cosa que falta. */
 export const PASO_DE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes', CONDICIONES_CONTRADICTORIAS: 'voluntad' } as const;
 
 const useModulos = (p: DetalleProceso): Modulo[] => {
   const alegaciones = useQuery({ ...consultas.alegaciones(p.id), enabled: p.abierto && p.fase !== 'BORRADOR' }).data;
+  const enUso = useEnUso();
+  const sinLeer = useQuery({ ...consultas.sinLeer(p.id), enabled: p.abierto && p.fase !== 'BORRADOR', refetchInterval: enUso && 60_000 }).data;
   const resumen: Modulo = { a: '', icono: 'resumen', texto: t('menu.resumen') };
   if (!p.abierto) return [resumen];
   if (p.fase === 'BORRADOR') {
@@ -73,6 +76,7 @@ const useModulos = (p: DetalleProceso): Modulo[] => {
     ...(conPreferencias ? [{ a: p.misPreferencias ? 'preferencias' : 'preferencias/seguimiento', icono: 'preferencias' as const, texto: t('fase.PREFERENCIAS'), falta: p.misPreferencias === 'PENDIENTES' }] : []),
     ...(conPreferencias && p.misPreferencias ? [{ a: 'preferencias/seguimiento', icono: 'personas' as const, texto: t('pref.quien') }] : []),
     { a: 'alegaciones', icono: 'alegaciones', texto: t('ale.titulo'), avisos: alegaciones?.filter(meToca).length },
+    { a: 'mensajes', icono: 'mensajes', texto: t('men.titulo'), avisos: sinLeer?.total, avisosSon: t('men.sinLeer') },
     { a: 'actividad', icono: 'actividad', texto: t('actividad.titulo') },
   ];
 };
@@ -99,7 +103,7 @@ const Menu = ({ p }: { p: DetalleProceso }) => {
               <NavLink end={m.a === '' || m.a === 'preferencias'} to={`/procesos/${p.id}${m.a && `/${m.a}`}`} className={({ isActive }) => `flex min-h-12 items-center gap-3 rounded-lg px-3 py-1.5 no-underline ${isActive || (m.a === 'patrimonio' && pathname.includes('/bienes/')) ? 'bg-verde font-semibold text-white' : 'hover:bg-verde-claro'}`}>
                 <Icono de={m.icono} />
                 {m.texto}
-                {!!m.avisos && <span className="ml-auto min-w-7 rounded-full bg-[#9a5637] px-2 text-center text-base font-bold text-white">{m.avisos}<span className="sr-only"> {t('menu.esperan')}</span></span>}
+                {!!m.avisos && <span className="ml-auto min-w-7 rounded-full bg-[#9a5637] px-2 text-center text-base font-bold text-white">{m.avisos}<span className="sr-only"> {m.avisosSon ?? t('menu.esperan')}</span></span>}
                 {m.falta && <span className="ml-auto size-2.5 rounded-full bg-barro"><span className="sr-only">{t('menu.falta')}</span></span>}
               </NavLink>
             </li>

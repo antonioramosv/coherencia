@@ -8,6 +8,7 @@ import './estilos.css';
 import { DetalleAlegacion } from './alegaciones/Detalle.tsx';
 import { ListaAlegaciones } from './alegaciones/Lista.tsx';
 import { NuevaAlegacion } from './alegaciones/Nueva.tsx';
+import { PaginaMensajes } from './mensajes/Mensajes.tsx';
 import { Marco, MarcoProceso, Pagina } from './marco.tsx';
 import { Confirmar, Entrar, Invitacion } from './paginas/acceso.tsx';
 import { Lista, Nueva } from './paginas/lista.tsx';
@@ -55,6 +56,8 @@ createRoot(document.getElementById('raiz')!).render(
                 <Route path="alegaciones" element={<ListaAlegaciones />} />
                 <Route path="alegaciones/nueva" element={<NuevaAlegacion />} />
                 <Route path="alegaciones/:alegacionId" element={<DetalleAlegacion />} />
+                <Route path="mensajes" element={<PaginaMensajes />} />
+                <Route path="mensajes/:conversacionId" element={<PaginaMensajes />} />
                 <Route path="actividad" element={<Actividad />} />
                 <Route path="preparar/:paso" element={<Preparar />} />
               </Route>

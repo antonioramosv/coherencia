@@ -53,3 +53,10 @@ export class DarConformidadDto extends createZodDto(c.DarConformidad) {}
 export class PedirAcuerdoDto extends createZodDto(c.PedirAcuerdo) {}
 export class ResponderAcuerdoDto extends createZodDto(c.ResponderAcuerdo) {}
 export class SubirDocumentoDto extends createZodDto(c.SubirDocumento) {}
+export class ConversacionDto extends createZodDto(c.Conversacion) {}
+export class ConversacionAbiertaDto extends createZodDto(c.ConversacionAbierta) {}
+export class SinLeerDto extends createZodDto(c.SinLeer) {}
+export class VerMensajesDto extends createZodDto(c.VerMensajes) {}
+export class EscribirMensajeDto extends createZodDto(c.EscribirMensaje) {}
+export class MarcarLeidoDto extends createZodDto(c.MarcarLeido) {}
+export class AjustarConversacionDto extends createZodDto(c.AjustarConversacion) {}

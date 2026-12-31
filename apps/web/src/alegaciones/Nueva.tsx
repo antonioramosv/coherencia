@@ -1,7 +1,7 @@
 import { type Alegacion, ASUNTOS_DE_BIEN, asuntosEn, type CrearAlegacion, type DetalleProceso, leerEuros } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { consultas, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Campo, Fallo, Nota, Opciones, Selector, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
@@ -24,7 +24,8 @@ const Formulario = ({ p }: { p: DetalleProceso }) => {
   const [asunto, setAsunto] = useState<Alegacion['asunto'] | ''>(asuntos.find((a) => a === consulta.get('asunto')) ?? '');
   const [bienId, setBien] = useState(fijo ?? '');
   const [herenciaId, setHerencia] = useState(p.herencias.length === 1 ? p.herencias[0].id : (p.herencias.find((h) => h.id === consulta.get('herencia'))?.id ?? ''));
-  const [texto, setTexto] = useState('');
+  // Puede venir de un mensaje
+  const [texto, setTexto] = useState((useLocation().state as { texto?: string } | null)?.texto ?? '');
   const [valor, setValor] = useState('');
   const [mal, setMal] = useState(false);
   const [quien, setQuien] = useState<'reservada' | 'todos'>('reservada');

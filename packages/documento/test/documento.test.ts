@@ -3,7 +3,7 @@ import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entrada } from '@coherencia/motor';
 import { casoA, casoC, repartir, sinAcuerdo } from '../demo/datos.ts';
-import { DocumentoInvalido, documentoAcuerdo, documentoHistorial, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
+import { DocumentoInvalido, documentoAcuerdo, documentoConversacion, documentoHistorial, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
 
 const leer = async (pdf: Uint8Array) => {
   const doc = await getDocument({ data: pdf.slice(), verbosity: 0 }).promise;
@@ -201,4 +201,14 @@ describe('historial de alegaciones', () => {
     expect(await documentoHistorial(datos(xs))).toEqual(pdf);
   });
   it('sin alegaciones también se genera', async () => expect((await leer(await documentoHistorial(datos([])))).texto).toContain('No hay ninguna alegación.'));
+});
+
+describe('conversación', () => {
+  it('dice quién la lee, qué valor tiene y todo lo escrito', async () => {
+    const { texto } = await leer(await documentoConversacion({
+      proceso: 'Familia Vidal', nombre: 'Bruno', tipo: 'INDIVIDUAL', personas: ['Ana', 'Bruno'], generadoEl: '2026-12-31T10:00:00.000Z',
+      mensajes: [{ autor: 'Ana', texto: 'El piso vale más.', creadoEn: '2026-12-30T10:00:00.000Z' }],
+    }));
+    for (const t of ['Mensajes entre Ana y Bruno', 'La pueden leer: Ana y Bruno', 'Ninguno vale como aceptación', 'El piso vale más.']) expect(texto).toContain(t);
+  });
 });
