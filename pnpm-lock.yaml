@@ -16,12 +16,9 @@ importers:
       '@coherencia/comun':
         specifier: workspace:*
         version: link:../../packages/comun
-      '@expo-google-fonts/source-sans-3':
-        specifier: ^0.4.2
-        version: 0.4.2
-      '@expo-google-fonts/source-serif-4':
-        specifier: ^0.4.2
-        version: 0.4.2
+      '@expo-google-fonts/figtree':
+        specifier: ^0.4.1
+        version: 0.4.1
       '@nestjs/common':
         specifier: ^12.8.0
         version: 12.8.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -383,12 +380,6 @@ packages:
 
   '@expo-google-fonts/figtree@0.4.1':
     resolution: {integrity: sha512-6IQQddGeR3yZBSwiIjy2kd1gA+5s2esF8JAFw6M1qqU4RUlj4Zxkw9J+gixAtZFgd+QIS875EPHqeYlpaRcCRw==}
-
-  '@expo-google-fonts/source-sans-3@0.4.2':
-    resolution: {integrity: sha512-pqnxji7ox1jwLGnX5xSGDpk7C5F6VjyQnBe4NT0xrcBFTW+oxxF4ug6eol3y7ucCk/bYjgg3GFLeKvKbFlHnHA==}
-
-  '@expo-google-fonts/source-serif-4@0.4.2':
-    resolution: {integrity: sha512-7X2w5KT0n/pxRXr5Ogv6W35D004IbCXUouTCr9VCh9bSlSWbryyvk8/ovXNOaJLOJV8QeIDnX0hIppgH0UZ8sA==}
 
   '@fontsource-variable/figtree@6.0.1':
     resolution: {integrity: sha512-F85BdAajd8zdEcFGm+98Po8N64bls9ME7SfFD+YJzi983zN0Kzps5r8oiQTqpq5hmOHMVIet4wKMUwpPVtzUiw==}
@@ -2948,10 +2939,6 @@ snapshots:
       '@noble/hashes': 2.5.1
 
   '@expo-google-fonts/figtree@0.4.1': {}
-
-  '@expo-google-fonts/source-sans-3@0.4.2': {}
-
-  '@expo-google-fonts/source-serif-4@0.4.2': {}
 
   '@fontsource-variable/figtree@6.0.1': {}
 

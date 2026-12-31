@@ -1,11 +1,11 @@
 import {
-  BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, StreamableFile, UploadedFile, UseInterceptors,
+  applyDecorators, BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, StreamableFile, UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import {
-  AvisarDeBienDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
+  AvisarDeBienDto, CambiarAdjuntoDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
   CrearComentarioDto, CrearDeudaDto, ImportarBienesDto, InventarioDto, ResolverAvisoDto, RespuestaCatastroDto, SubirAdjuntoDto,
 } from '../comun/dto.ts';
 import { type Acceso, AccesoActual, Permitir } from '../comun/permisos.ts';
@@ -20,6 +20,14 @@ import { PdfService } from './pdf.service.ts';
 
 /** Quien participa con voz: todos menos quien observa. */
 const ConVoz = () => Permitir('COORDINADOR', 'HEREDERO', 'REPRESENTANTE');
+
+const ConArchivo = () => applyDecorators(
+  UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } })), ApiConsumes('multipart/form-data'), ApiBody({ type: SubirAdjuntoDto }),
+);
+const subida = (d: SubirAdjuntoDto, archivo?: Express.Multer.File) => {
+  if (!archivo?.size) throw new BadRequestException('Falta el archivo');
+  return { tipo: d.tipo, paraTodos: d.paraTodos === 'true', datos: archivo.buffer, nombre: archivo.originalname };
+};
 
 /** ProcesoGuard protege todas las rutas. Sin @Permitir, los cambios son solo de quien coordina. */
 @Controller('procesos/:procesoId')
@@ -77,11 +85,17 @@ export class PatrimonioController {
     return this.bienes.eliminarDeuda(a, id);
   }
 
-  @Post('bienes/:bienId/adjuntos') @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } }))
-  @ApiConsumes('multipart/form-data') @ApiBody({ type: SubirAdjuntoDto })
-  subir(@AccesoActual() a: Acceso, @Param('bienId') id: string, @Body() d: SubirAdjuntoDto, @UploadedFile() archivo?: Express.Multer.File) {
-    if (!archivo?.size) throw new BadRequestException('Falta el archivo');
-    return this.adjuntos.subir(a, id, { tipo: d.tipo, paraTodos: d.paraTodos === 'true', datos: archivo.buffer }, archivo.originalname);
+  @Post('bienes/:bienId/adjuntos') @ConArchivo()
+  subir(@AccesoActual() a: Acceso, @Param('bienId') bienId: string, @Body() d: SubirAdjuntoDto, @UploadedFile() archivo?: Express.Multer.File) {
+    return this.adjuntos.subir(a, { bienId }, subida(d, archivo));
+  }
+  @Post('herencias/:herenciaId/documentos') @ConArchivo()
+  subirDocumento(@AccesoActual() a: Acceso, @Param('herenciaId') herenciaId: string, @Body() d: SubirAdjuntoDto, @UploadedFile() archivo?: Express.Multer.File) {
+    return this.adjuntos.subir(a, { herenciaId }, subida(d, archivo));
+  }
+  @Patch('adjuntos/:adjuntoId') @HttpCode(204)
+  cambiarAdjunto(@AccesoActual() a: Acceso, @Param('adjuntoId') id: string, @Body() d: CambiarAdjuntoDto) {
+    return this.adjuntos.cambiarVisibilidad(a, id, d.paraTodos);
   }
   /** Cada descarga comprueba el permiso: no hay enlaces que se puedan reenviar. */
   @Get('adjuntos/:adjuntoId')

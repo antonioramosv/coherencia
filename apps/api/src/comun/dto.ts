@@ -23,6 +23,7 @@ export class CambiarDeudaDto extends createZodDto(c.CambiarDeuda) {}
 export class CrearComentarioDto extends createZodDto(c.CrearComentario) {}
 export class AvisarDeBienDto extends createZodDto(c.AvisarDeBien) {}
 export class ResolverAvisoDto extends createZodDto(c.ResolverAviso) {}
+export class CambiarAdjuntoDto extends createZodDto(c.CambiarAdjunto) {}
 export class SubirAdjuntoDto extends createZodDto(c.SubirAdjunto) {}
 export class CambiarFaseDto extends createZodDto(c.CambiarFase) {}
 export class BuscarDireccionDto extends createZodDto(c.BuscarDireccion) {}

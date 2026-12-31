@@ -28,7 +28,14 @@ export const Proceso = () => (
             <Tarjeta><h2>{t('proceso.preparando')}</h2><p className="mt-2">{t('proceso.preparandoAyuda')}</p></Tarjeta>
           ) : (
             <>
-              {p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' && <p><Enlace a="preparar/personas">{t('proceso.seguir')}</Enlace></p>}
+              {p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? (
+                <div className="flex flex-wrap gap-3"><Enlace a="preparar/personas">{t('proceso.seguir')}</Enlace><Enlace a="patrimonio" estilo="secundario">{t('proceso.verInventario')}</Enlace></div>
+              ) : (
+                <div className="grid gap-3">
+                  {p.fase === 'PREFERENCIAS' && <p>{t('proceso.preferenciasPronto')}</p>}
+                  <p><Enlace a="patrimonio">{t(p.miRol === 'COORDINADOR' && p.fase === 'INVENTARIO' ? 'proceso.gestionar' : 'proceso.verInventario')}</Enlace></p>
+                </div>
+              )}
               <div className="grid items-start gap-5 md:grid-cols-2">
                 <Tarjeta>
                   <h2>{t('proceso.personas')}</h2>
@@ -47,7 +54,7 @@ export const Proceso = () => (
                   {p.herencias.map((h) => (
                     <Tarjeta key={h.id}>
                       <h3>{h.nombre}</h3>
-                      <p className="text-suave">{[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), h.territorio].filter(Boolean).join(' · ')}</p>
+                      <p className="text-suave">{[h.fallecidoNombre, h.fechaFallecimiento && fecha(h.fechaFallecimiento), t(`territorio.${h.territorio}`)].filter(Boolean).join(' · ')}</p>
                       <ul className="mt-2">{h.cuotas.map((c) => <li key={c.participanteId}>{t('proceso.cuota', { nombre: nombreDe(p, c.participanteId), cuota: escribirFraccion(c) })}</li>)}</ul>
                     </Tarjeta>
                   ))}

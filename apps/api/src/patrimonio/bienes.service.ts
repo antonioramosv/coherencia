@@ -5,7 +5,7 @@ import {
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
-import type { Prisma } from '../generado/client.ts';
+import type { Adjunto as AdjuntoGuardado, Prisma } from '../generado/client.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { Almacen } from './almacen.ts';
@@ -21,6 +21,7 @@ type BienCompleto = Prisma.BienGetPayload<{ include: typeof COMPLETO }>;
 const dia = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 const AVISOS = ['BIEN_QUE_FALTA', 'VALOR_CUESTIONADO', 'CONDICION_CUESTIONADA'];
 
+const adjunto = (x: AdjuntoGuardado) => ({ id: x.id, tipo: x.tipo, nombre: x.nombre, mime: x.mime, bytes: x.bytes, paraTodos: x.paraTodos, creadoEn: x.creadoEn.toISOString() });
 const salida = (b: BienCompleto, ve: Set<string>, coordina: boolean): BienSalida => {
   const herencias = b.herencias.filter((h) => ve.has(h.herenciaId)).map(({ herenciaId, num, den }) => ({ herenciaId, num, den }));
   // Lo reservado a coordinación no se enseña ni se insinúa
@@ -35,9 +36,7 @@ const salida = (b: BienCompleto, ve: Set<string>, coordina: boolean): BienSalida
     fechaValor: dia(b.fechaValor),
     herencias,
     netoCent: b.valorCent === null ? null : parteDe(Number(b.valorCent - b.cargaCent), sumarFracciones(herencias)),
-    adjuntos: adjuntos.map((x) => ({
-      id: x.id, tipo: x.tipo, nombre: x.nombre, mime: x.mime, bytes: x.bytes, paraTodos: x.paraTodos, origen: x.origen as 'PERSONA' | 'CATASTRO', creadoEn: x.creadoEn.toISOString(),
-    })),
+    adjuntos: adjuntos.map(adjunto),
     catastro: (b.datosExternos.find((d) => d.fuente === 'CATASTRO')?.contenido as DatosCatastro | undefined) ?? null,
     faltas: coordina
       ? [
@@ -59,9 +58,10 @@ export class BienesService {
     const { proceso, yo, coordina } = a;
     const ve = await herenciasVisibles(this.prisma, a);
     const vistas = { in: [...ve] };
-    const [bienes, deudas, comentarios, cuotas, congelada] = await Promise.all([
+    const [bienes, deudas, documentos, comentarios, cuotas, congelada] = await Promise.all([
       this.prisma.bien.findMany({ where: { procesoId: proceso.id, herencias: { some: { herenciaId: vistas } } }, include: COMPLETO, orderBy: { creadoEn: 'asc' } }),
       this.prisma.deuda.findMany({ where: { herenciaId: vistas }, orderBy: { creadoEn: 'asc' } }),
+      this.prisma.adjunto.findMany({ where: { herenciaId: vistas, ...(coordina ? {} : { paraTodos: true }) }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.comentario.findMany({
         where: {
           procesoId: proceso.id,
@@ -88,6 +88,7 @@ export class BienesService {
       fase: proceso.fase,
       bienes: lista,
       deudas: deudas.map((d) => ({ ...d, importeCent: Number(d.importeCent) })),
+      documentos: documentos.map((x) => ({ ...adjunto(x), herenciaId: x.herenciaId! })),
       comentarios: comentarios.map((c) => ({
         id: c.id, bienId: c.bienId, tipo: c.tipo as Inventario['comentarios'][0]['tipo'], texto: c.texto, autor: c.autor.nombre, esMio: c.autorId === yo.id,
         abierto: AVISOS.includes(c.tipo) && !c.resueltoEn, respuesta: c.respuesta, creadoEn: c.creadoEn.toISOString(),

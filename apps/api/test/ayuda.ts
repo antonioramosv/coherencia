@@ -35,7 +35,7 @@ export const arrancar = async () => {
 export type Entorno = Awaited<ReturnType<typeof arrancar>>;
 export type Persona = Awaited<ReturnType<Entorno['entrar']>>;
 
-export const HERENCIA = { nombre: 'Herencia de Rosa', fallecidoNombre: 'Rosa Vidal', fechaFallecimiento: '2026-03-02', territorio: 'Galicia', hayTestamento: true };
+export const HERENCIA = { nombre: 'Herencia de Rosa', fallecidoNombre: 'Rosa Vidal', fechaFallecimiento: '2026-03-02', territorio: 'GALICIA', hayTestamento: true };
 
 export const crearProceso = async (p: Persona, miNombre = 'Marta') => {
   const { body } = await p.agente.post('/api/procesos').send({ nombre: 'Familia Vidal', miNombre, herencia: HERENCIA }).expect(201);

@@ -7,7 +7,7 @@ import { Boton, Campo, Cargando, Enlace, Fallo, Tarjeta, Titulo } from '../compo
 import { fecha, t } from '../textos/index.ts';
 import { CamposHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
 
-const toca = (p: ResumenProceso) => t(!p.abierto ? 'lista.tocaEsperar' : p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? 'lista.tocaPreparar' : 'lista.tocaVer');
+const toca = (p: ResumenProceso) => t(!p.abierto ? 'lista.tocaEsperar' : p.fase === 'INVENTARIO' && p.miRol !== 'OBSERVADOR' ? (p.miRol === 'COORDINADOR' ? 'lista.tocaGestionar' : 'lista.tocaInventario') : p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? 'lista.tocaPreparar' : 'lista.tocaVer');
 
 export const Lista = () => {
   const { data, error } = useQuery(consultas.procesos);
