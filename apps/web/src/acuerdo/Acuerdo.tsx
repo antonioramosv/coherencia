@@ -4,12 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { consultas, useCambio } from '../api.ts';
-import { AreaTexto, Boton, Cargando, Enlace, Encabezado, Fallo, Nota, Tarjeta } from '../componentes.tsx';
-import { Pestanas } from '../marco.tsx';
+import { AreaTexto, Boton, Cargando, Enlace, Fallo, Nota, Tarjeta, Titulo } from '../componentes.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
 import { useFase } from '../patrimonio/Gestion.tsx';
+import { Persona } from '../personas/Persona.tsx';
 import { fecha, t } from '../textos/index.ts';
-import { enAcuerdo, type P, type PC } from './comun.tsx';
+import { enAcuerdo, type P, type PC, vistasDeAcuerdo } from './comun.tsx';
 import { Encuentros } from './Encuentros.tsx';
 import { Final } from './Final.tsx';
 import { Intercambios } from './Intercambios.tsx';
@@ -64,13 +64,13 @@ const Coordinar = ({ p, c }: PC) => {
   );
 };
 
-const Quienes = ({ c, coordina }: { c: PC['c']; coordina: boolean }) => (
+const Quienes = ({ p, c, coordina }: PC & { coordina: boolean }) => (
   <Tarjeta>
     <h2>{t('acu.respuestas')}</h2>
     <ul className="mt-2 divide-y divide-linea">
       {c.personas.map((x) => (
-        <li key={x.participanteId} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
-          <span><strong>{x.nombre}</strong>{x.sinCuota && <span className="block text-base text-suave">{t('acu.sinCuota')}</span>}</span>
+        <li key={x.participanteId} className="flex flex-wrap items-center justify-between gap-x-4 py-3">
+          <Persona p={p} id={x.participanteId} nombre={x.nombre}>{x.sinCuota && <span className="block text-base text-suave">{t('acu.sinCuota')}</span>}</Persona>
           <span className={x.decision === 'ACEPTA' ? 'font-semibold text-verde' : ''}>{t(x.decision ? `acu.suya.${x.decision}` : 'acu.suya.falta')}</span>
         </li>
       ))}
@@ -86,20 +86,14 @@ const Vista = ({ p }: P) => {
   const x = useQuery({ ...consultas.propuesta(p.id), enabled: p.hayPropuesta }).data?.publicada ?? null;
   if (!c) return error ? <Fallo error={error} /> : <Cargando />;
   const coordina = p.miRol === 'COORDINADOR';
-  const meToca = c.intercambios.filter((y) => y.meToca).length;
   const vigente = c.numero !== null && !!x;
   // Si a la izquierda no hay nada más, lo de coordinar pasa allí
   const alLado = !!c.mia || p.fase !== 'RECLAMACIONES';
-  const vistas = [
-    { id: '', texto: t('acu.respuesta') },
-    ...(abierto && vigente && (c.mia || c.intercambios.length > 0) ? [{ id: 'intercambios', texto: <>{t('int.titulo')}{meToca > 0 && <span className="min-w-7 rounded-full bg-[#9a5637] px-2 text-center text-base font-bold text-white">{meToca}</span>}</> }] : []),
-    ...((abierto && coordina) || c.encuentros.length > 0 ? [{ id: 'encuentro', texto: t('enc.titulo') }] : []),
-  ];
-  const ver = vistas.find((y) => y.id === q.get('ver'))?.id ?? '';
+  const vista = vistasDeAcuerdo(p, c).find((y) => y.id === q.get('ver'));
+  const ver = vista?.id ?? '';
   return (
     <div className="grid gap-7">
-      <Encabezado titulo={t('acu.titulo')} />
-      {vistas.length > 1 && <Pestanas etiqueta={t('acu.titulo')} actual={ver} vistas={vistas} />}
+      <Titulo>{vista?.texto ?? t('acu.titulo')}</Titulo>
       {ver === 'intercambios' && x && <Intercambios p={p} c={c} x={x} />}
       {ver === 'encuentro' && <Encuentros p={p} c={c} x={vigente ? x : null} abierto={abierto} />}
       {ver === '' && (
@@ -110,7 +104,7 @@ const Vista = ({ p }: P) => {
             {abierto && !vigente && <Nota>{t('acu.sinVigente')}</Nota>}
             {abierto && vigente && c.mia && <MiRespuesta key={`${c.numero}${p.fase}`} p={p} c={c} x={x} />}
             {abierto && vigente && !c.mia && !coordina && <Tarjeta className="grid gap-4"><p>{t('acu.soloMiras')}</p><p><Enlace a={`/procesos/${p.id}/propuesta`} estilo="secundario">{t('proceso.verPropuesta')}</Enlace></p></Tarjeta>}
-            {c.personas.length > 0 && p.fase !== 'RECLAMACIONES' && <Quienes c={c} coordina={coordina && p.fase !== 'CERRADO'} />}
+            {c.personas.length > 0 && p.fase !== 'RECLAMACIONES' && <Quienes p={p} c={c} coordina={coordina && p.fase !== 'CERRADO'} />}
           </div>
           <div className="grid gap-5">
             {alLado && abierto && coordina && <Coordinar p={p} c={c} />}

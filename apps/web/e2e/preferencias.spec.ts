@@ -21,23 +21,23 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
 
   await test.step('Marta añade una condición del testamento y una donación', async () => {
     await page.goto(`/procesos/${id}/preparar/voluntad`);
-    await expect(page.getByText('No hay ninguna condición.')).toBeVisible();
+    await expect(page.getByText('No hay condiciones registradas.')).toBeVisible();
     await boton(page, 'Añadir una condición').click();
-    await page.getByLabel('¿Qué dice?').selectOption('Un bien es para una persona');
-    await page.getByLabel('¿Qué bien?').selectOption('Reloj del abuelo');
-    await page.getByLabel('¿Para quién es?').selectOption('Bruno');
-    await page.getByLabel('No, lo recibe además de su parte').check();
-    await page.getByLabel('¿Dónde lo dice?').fill('Cláusula tercera: lego el reloj a mi hijo Bruno.');
+    await page.getByLabel('Tipo de condición').selectOption('Bien asignado a una persona');
+    await page.getByLabel('Bien').selectOption('Reloj del abuelo');
+    await page.getByLabel('Persona que lo recibe').selectOption('Bruno');
+    await page.getByLabel('Se suma a su parte').check();
+    await page.getByLabel('Referencia').fill('Cláusula tercera: lego el reloj a mi hijo Bruno.');
     await revisar(page);
     await boton(page, 'Guardar').click();
     await expect(page.getByRole('heading', { name: '«Reloj del abuelo» es para Bruno, además de su parte' })).toBeVisible();
     await boton(page, 'Añadir una condición').click();
-    await page.getByLabel('¿Qué dice?').selectOption('Alguien recibió algo en vida');
-    await page.getByLabel('¿Quién lo recibió?').selectOption('Ana');
-    await page.getByLabel('¿Cuánto vale hoy?').fill('10.000');
+    await page.getByLabel('Tipo de condición').selectOption('Donación en vida');
+    await page.getByLabel('Persona que la recibió').selectOption('Ana');
+    await page.getByLabel('Valor actual').fill('10.000');
     await page.getByLabel('Solo Elena Soto').check();
-    await page.getByLabel('No, o no lo sé').check();
-    await page.getByLabel('¿Dónde lo dice?').fill('Escritura de donación de 2015.');
+    await page.getByLabel('No, o sin confirmar').check();
+    await page.getByLabel('Referencia').fill('Escritura de donación de 2015.');
     await revisar(page);
     await boton(page, 'Guardar').click();
     await expect(page.getByRole('heading', { name: /^Ana recibió en vida 10\.000/ })).toBeVisible();
@@ -45,10 +45,10 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
 
   await test.step('una condición que contradice a otra se avisa y se quita', async () => {
     await boton(page, 'Añadir una condición').click();
-    await page.getByLabel('¿Qué dice?').selectOption('Un bien no puede ser para una persona');
-    await page.getByLabel('¿Qué bien?').selectOption('Reloj del abuelo');
-    await page.getByLabel('¿Para quién no puede ser?').selectOption('Bruno');
-    await page.getByLabel('¿Dónde lo dice?').fill('Error');
+    await page.getByLabel('Tipo de condición').selectOption('Bien que no puede recibir una persona');
+    await page.getByLabel('Bien').selectOption('Reloj del abuelo');
+    await page.getByLabel('Persona excluida').selectOption('Bruno');
+    await page.getByLabel('Referencia').fill('Error');
     await boton(page, 'Guardar').click();
     await expect(aviso(page)).toContainText('no se pueden cumplir a la vez');
     await revisar(page);
@@ -70,16 +70,16 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await expect(boton(ana, 'Añadir una condición')).toHaveCount(0);
     await revisar(ana);
     await ana.getByRole('link', { name: /^Alegar sobre esta condición: «Reloj/ }).click();
-    await expect(ana.getByLabel('¿Sobre qué quieres alegar?')).toHaveValue('TESTAMENTO');
+    await expect(ana.getByLabel('Asunto')).toHaveValue('TESTAMENTO');
   });
 
   await test.step('se cierra el inventario y Ana elige con el teclado', async () => {
     await api('POST', `procesos/${id}/fase`, { a: 'PREFERENCIAS', motivo: 'Lo han visto en casa.' });
     await ana.goto('/');
-    await expect(ana.getByText('Elegir tus preferencias')).toBeVisible();
+    await expect(ana.getByText('Indicar tus preferencias')).toBeVisible();
     await ana.goto(`/procesos/${id}`);
     await revisar(ana);
-    await ana.getByRole('link', { name: 'Elegir', exact: true }).press('Enter');
+    await ana.getByRole('link', { name: 'Indicar mis preferencias', exact: true }).press('Enter');
     // El reloj ya tiene destinatario y el dinero no se elige
     await expect(ana.getByRole('group', { name: 'Piso de Vigo' })).toBeVisible();
     await expect(ana.getByRole('group', { name: 'Reloj del abuelo' })).toHaveCount(0);
@@ -91,7 +91,10 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await ana.getByRole('group', { name: 'Coche' }).getByLabel('Me gustaría').check();
     await ana.getByRole('group', { name: 'Enciclopedia' }).getByLabel('No lo quiero').check();
     await piso.getByText('Añadir un motivo').click();
+    // El borrador se guarda varias veces: hay que esperar al que ya lleva el motivo
+    const conMotivo = ana.waitForResponse((r) => r.request().method() !== 'GET' && !!r.request().postData()?.includes('Vivo al lado y cuidé allí de mamá.'));
     await piso.getByRole('textbox').fill('Vivo al lado y cuidé allí de mamá.');
+    await conMotivo;
     await guardada(ana);
     await revisar(ana);
     await ana.reload();
@@ -103,7 +106,7 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await boton(ana, 'Continuar').click();
     await revisar(ana);
     await boton(ana, 'Enviar mis preferencias').click();
-    await expect(ana.getByText('Has enviado tus preferencias')).toBeVisible();
+    await expect(ana.getByText('Preferencias enviadas')).toBeVisible();
     await revisar(ana);
   });
 
@@ -125,13 +128,13 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await boton(bruno, 'Continuar').click();
     await boton(bruno, 'Continuar').click();
     await boton(bruno, 'Enviar mis preferencias').click();
-    await expect(bruno.getByText('Has enviado tus preferencias')).toBeVisible();
+    await expect(bruno.getByText('Preferencias enviadas')).toBeVisible();
     await bruno.goto(`/procesos/${id}/preferencias/seguimiento`);
     await expect(bruno.getByText('Enviado', { exact: true })).toHaveCount(2);
     await revisar(bruno);
     await page.reload();
     await boton(page, 'Cerrar las preferencias').click();
-    await expect(page.getByRole('heading', { name: 'Preparar la propuesta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Propuesta', exact: true })).toBeVisible();
     await page.goto(`/procesos/${id}/preferencias/seguimiento`);
     await expect(page.getByText('Vivo al lado')).toBeVisible();
   });
@@ -139,17 +142,17 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
   await test.step('Marta decide qué se hace con lo que nadie quiere', async () => {
     await page.goto(`/procesos/${id}/propuesta`);
     await expect(page.getByText('Se vende', { exact: true })).toBeVisible();
-    await boton(page, 'Cambiar qué se hace con Enciclopedia').click();
-    await page.getByLabel('Donarlo').check();
-    await page.getByLabel('¿Por qué?').fill('La biblioteca del barrio la acepta.');
+    await boton(page, 'Cambiar el destino de Enciclopedia').click();
+    await page.getByLabel('Donar').check();
+    await page.getByLabel('Motivo').fill('La biblioteca del barrio la acepta.');
     await revisar(page);
     await boton(page, 'Guardar la decisión').click();
     await expect(page.getByText('Se dona: La biblioteca')).toBeVisible();
     await ana.goto(`/procesos/${id}/preferencias`);
-    await expect(ana.getByText('La fase está cerrada')).toBeVisible();
+    await expect(ana.getByText('Fase cerrada')).toBeVisible();
     await expect(boton(ana, 'Cambiar mis preferencias')).toHaveCount(0);
     await ana.goto(`/procesos/${id}/preferencias/seguimiento`);
-    await expect(ana.getByRole('heading', { name: 'Lo que ha respondido cada persona' })).toHaveCount(0);
+    await expect(ana.getByRole('heading', { name: 'Respuestas recibidas' })).toHaveCount(0);
   });
 });
 
@@ -168,7 +171,7 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
 
   await test.step('lo que falta se resuelve desde el inventario', async () => {
     await page.goto(`/procesos/${id}/patrimonio?ver=cierre`);
-    await expect(page.getByRole('heading', { name: 'Lo que falta por resolver' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Asuntos pendientes' })).toBeVisible();
     await revisar(page);
     await boton(page, 'Añadir a otro representante').click();
     await page.getByLabel('Nombre').fill('Nora');
@@ -178,9 +181,9 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
     await boton(page, 'Guardar').click();
     await expect(boton(page, 'Añadir a otro representante')).toHaveCount(0);
     await boton(page, /Herencia de Juan/).click();
-    await page.getByLabel(/reglas/).selectOption('Galicia');
+    await page.getByLabel(/Normativa aplicable/).selectOption('Galicia');
     await boton(page, 'Guardar').click();
-    await expect(page.getByRole('heading', { name: 'Lo que falta por resolver' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Asuntos pendientes' })).toHaveCount(0);
   });
 
   await test.step('Nora responde por Leo y sabe que Marta nunca la leerá', async () => {
@@ -191,13 +194,13 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
     await expect(nora.getByText('Respondes en nombre de Leo.')).toBeVisible();
     await nora.getByLabel('Me importa mucho').check();
     await nora.getByText('Añadir un motivo').click();
-    await expect(nora.getByText('No lo leerá nadie')).toBeVisible();
+    await expect(nora.getByText('No lo verá nadie')).toBeVisible();
     await nora.getByRole('textbox').fill('Estudia piano.');
     await revisar(nora);
     await boton(nora, 'Continuar').click();
     await boton(nora, 'Continuar').click();
     await boton(nora, 'Enviar mis preferencias').click();
-    await expect(nora.getByText('Has enviado tus preferencias')).toBeVisible();
+    await expect(nora.getByText('Preferencias enviadas')).toBeVisible();
   });
 
   await test.step('Marta cierra la fase y no ve lo que marcó Leo', async () => {
@@ -207,12 +210,12 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
     await boton(page, 'Continuar').click();
     await boton(page, 'Continuar').click();
     await boton(page, 'Enviar mis preferencias').click();
-    await expect(page.getByText('Has enviado tus preferencias')).toBeVisible();
+    await expect(page.getByText('Preferencias enviadas')).toBeVisible();
     await page.goto(`/procesos/${id}/preferencias/seguimiento`);
     await boton(page, 'Cerrar las preferencias').click();
-    await expect(page.getByRole('heading', { name: 'Preparar la propuesta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Propuesta', exact: true })).toBeVisible();
     await page.goto(`/procesos/${id}/preferencias/seguimiento`);
-    await expect(page.getByRole('heading', { name: 'Lo que ha respondido cada persona' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Respuestas recibidas' })).toHaveCount(0);
     await expect(page.getByText('Estudia piano.')).toHaveCount(0);
     await revisar(page);
   });

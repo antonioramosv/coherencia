@@ -81,7 +81,7 @@ describe('un reparto cerrado', () => {
     expect(await proceso()).toMatchObject({ conservarMeses: 24, avisosBorrado: 0, borrarEl: new Date('2029-01-10T10:00:00Z') });
     expect(await f.ver(ana, '')).toMatchObject({ conservarMeses: 24, borrarEl: '2029-01-10T10:00:00.000Z' });
     expect((await f.ver(ana, 'actividad'))[0].accion).toBe('CONSERVACION_CAMBIADA');
-    expect(buzon.filter((m) => m.para === ana.email).at(-1)!.asunto).toBe('Cambia cuánto se guarda un reparto');
+    expect(buzon.filter((m) => m.para === ana.email).at(-1)!.asunto).toBe('Cambio en el plazo de conservación');
     expect((await cambiar(null)).status).toBe(204);
     await revisar(dentro(5000, CIERRE));
     expect(await proceso()).toMatchObject({ borrarEl: null });

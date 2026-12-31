@@ -6,25 +6,32 @@ import { Link, NavLink, useParams } from 'react-router';
 import { puedeAlegar } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi, llamar, useCambio, useEnUso } from '../api.ts';
 import { AreaTexto, Boton, Cargando, Fallo, Titulo } from '../componentes.tsx';
+import { Icono } from '../marco.tsx';
 import { NoExiste } from '../paginas/noExiste.tsx';
 import { ConProceso } from '../paginas/proceso.tsx';
+import { RetratoDe } from '../personas/Persona.tsx';
 import { dia, hora, t } from '../textos/index.ts';
 
 type P = { p: DetalleProceso };
 /** Con una sola herencia, su grupo es el de todas las personas. */
 const nombreDe = (p: DetalleProceso, c: Pick<Conversacion, 'tipo' | 'nombre'>) => (c.tipo === 'GRUPO' && p.herencias.length === 1 ? t('men.todos') : c.nombre);
 
+const Grupo = () => <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-verde text-white"><Icono de="personas" /></span>;
+
 const Lista = ({ p, cs }: P & { cs: Conversacion[] }) => (
   <ul className="divide-y divide-linea">
     {cs.map((c) => (
       <li key={c.id}>
-        <NavLink to={`/procesos/${p.id}/mensajes/${c.id}`} className={({ isActive }) => `grid min-h-16 grid-cols-[1fr_auto] items-center gap-x-3 px-4 py-2.5 no-underline ${isActive ? 'bg-verde-claro' : 'hover:bg-verde-claro'}`}>
+        <NavLink to={`/procesos/${p.id}/mensajes/${c.id}`} className={({ isActive }) => `flex min-h-16 items-center gap-3 px-4 py-2.5 no-underline ${isActive ? 'bg-verde-claro' : 'hover:bg-verde-claro'}`}>
+          {c.tipo === 'GRUPO' ? <Grupo /> : <RetratoDe p={p} nombre={c.nombre} />}
+          <span className="grid min-w-0 flex-1 grid-cols-[1fr_auto] items-center gap-x-3">
           <span className={`truncate ${c.sinLeer ? 'font-bold' : 'font-semibold'}`}>{nombreDe(p, c)}</span>
           {c.ultimo && <span className="text-base text-suave">{dia(c.ultimo.creadoEn, true)}</span>}
           {c.ultimo && <span className="truncate text-base text-suave">{(c.ultimo.esMio || c.tipo === 'GRUPO') && `${c.ultimo.esMio ? t('men.tu') : c.ultimo.autor}: `}{c.ultimo.texto}</span>}
           {c.sinLeer > 0
             ? <span className={`min-w-7 justify-self-end rounded-full px-2 text-center text-base font-bold ${c.silenciada ? 'bg-linea text-tinta' : 'bg-[#9a5637] text-white'}`}>{c.sinLeer}<span className="sr-only"> {t('men.sinLeer')}</span></span>
             : c.silenciada && <span className="text-base text-suave">{t('men.silenciada')}</span>}
+          </span>
         </NavLink>
       </li>
     ))}

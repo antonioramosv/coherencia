@@ -8,6 +8,7 @@ import { PASO_DE } from '../marco.tsx';
 import { t } from '../textos/index.ts';
 import { AbrirInventario, Gestion } from '../patrimonio/Gestion.tsx';
 import { Condiciones } from '../voluntad/Condiciones.tsx';
+import { RetratoDe } from '../personas/Persona.tsx';
 import { FormularioHerencia, NuevaPersona } from './personas.tsx';
 import { ConProceso } from './proceso.tsx';
 
@@ -97,8 +98,8 @@ const Persona = ({ p, x }: P & { x: Participante }) => {
   return (
     <li className="px-5 py-4">
       <div className={modo === 'ver' ? 'sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6' : ''}>
-        <div><h3>{x.nombre}{x.soyYo && ` (${t('rol.tu')})`}</h3>
-        <p className="text-base text-suave">{papelDe(p, x)} · {t(!x.email ? 'invitado.sinCorreo' : `invitado.${x.estadoInvitacion}`)}{!x.soyYo && x.email && ` · ${x.email}`}</p></div>
+        <div className="flex min-w-0 items-center gap-3"><RetratoDe p={p} id={x.id} /><div className="min-w-0 wrap-anywhere"><h3>{x.nombre}{x.soyYo && ` (${t('rol.tu')})`}</h3>
+        <p className="text-base text-suave">{papelDe(p, x)} · {t(!x.email ? 'invitado.sinCorreo' : `invitado.${x.estadoInvitacion}`)}{!x.soyYo && x.email && ` · ${x.email}`}</p></div></div>
         <Fallo error={cambio.error} />
         {modo === 'editar' && (
           <form className="mt-3 grid gap-4" onSubmit={(e) => {

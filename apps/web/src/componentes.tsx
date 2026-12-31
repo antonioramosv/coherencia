@@ -1,5 +1,5 @@
 import type { DetalleProceso, Fase } from '@coherencia/comun';
-import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useEffect, useId, useRef } from 'react';
+import { createContext, useContext, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes, useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router';
 import { type Clave, t } from './textos/index.ts';
 
@@ -19,6 +19,9 @@ export const Enlace = ({ a, estilo = 'principal', children }: { a: string; estil
   <Link to={a} className={estilos[estilo]}>{children}</Link>
 );
 
+/** El nombre de la pantalla abierta, si ya se lee en las secciones del módulo. */
+export const EnSeccion = createContext<string | undefined>(undefined);
+
 /** Cambia el título de la pestaña y lleva el foco al encabezado, para quien usa lector de pantalla. */
 export const Titulo = ({ children }: { children: string }) => {
   const ref = useRef<HTMLHeadingElement>(null);
@@ -26,7 +29,9 @@ export const Titulo = ({ children }: { children: string }) => {
     document.title = `${children} · ${t('app.nombre')}`;
     ref.current?.focus();
   }, [children]);
-  return <h1 ref={ref} tabIndex={-1} className="outline-none">{children}</h1>;
+  // Si ya está escrito justo encima, no se repite a la vista
+  const repetido = useContext(EnSeccion) === children;
+  return <h1 ref={ref} tabIndex={-1} className={repetido ? 'sr-only' : 'outline-none'}>{children}</h1>;
 };
 
 export const Tarjeta = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
@@ -92,20 +97,13 @@ export const Fallo = ({ error }: { error: Error | null }) => (
 export const Cargando = () => <p role="status" className="text-suave">{t('app.cargando')}</p>;
 
 export const LINEA: Fase[] = ['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO'];
-export const LineaDeFases = ({ fase }: { fase: Fase }) => {
+/** Cuánto lleva hecho una herencia. Acompaña siempre al nombre de la fase. */
+export const Avance = ({ fase, claro = false }: { fase: Fase; claro?: boolean }) => {
   const n = LINEA.indexOf(fase);
-  return (
-    <nav aria-label={t('fase.linea')}>
-      <p className="font-semibold sm:hidden">{t(`fase.${fase}`)}{n >= 0 && <span className="font-normal text-suave"> · {n + 1}/{LINEA.length}</span>}</p>
-      <ol className="mt-2 flex gap-1.5">
-        {LINEA.map((f, i) => (
-          <li key={f} aria-current={f === fase ? 'step' : undefined} className="min-w-0 flex-1">
-            <span className={`block h-2.5 rounded-full ${i < n ? 'bg-verde-medio' : i === n ? 'bg-verde' : 'bg-linea'}`} />
-            <span className={`sr-only text-base leading-tight sm:not-sr-only sm:mt-2 sm:block ${i === n ? 'font-semibold' : 'text-suave'}`}>{t(`fase.${f}`)}</span>
-          </li>
-        ))}
-      </ol>
-    </nav>
+  return n < 0 ? null : (
+    <span className="flex gap-1" aria-hidden="true">
+      {LINEA.map((f, i) => <i key={f} className={`h-1.5 flex-1 rounded-full ${claro ? (i === n ? 'bg-white' : i < n ? 'bg-acento' : 'bg-white/25') : i < n || fase === 'CERRADO' ? 'bg-acento' : i === n ? 'bg-verde' : 'bg-linea'}`} />)}
+    </span>
   );
 };
 
@@ -113,12 +111,16 @@ export const LineaDeFases = ({ fase }: { fase: Fase }) => {
 export const Nota = ({ children }: { children: ReactNode }) => <p className="rounded-lg border-l-4 border-verde bg-verde-claro px-4 py-3">{children}</p>;
 
 /** Título de la pantalla con sus acciones a la derecha, o debajo si no caben. */
-export const Encabezado = ({ titulo, sobre, children }: { titulo: string; sobre?: ReactNode; children?: ReactNode }) => (
-  <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-    <div>{sobre}<Titulo>{titulo}</Titulo></div>
-    {children && <div className="flex flex-wrap items-center gap-x-4 gap-y-3">{children}</div>}
-  </div>
-);
+export const Encabezado = ({ titulo, sobre, nota, children }: { titulo: string; sobre?: ReactNode; nota?: ReactNode; children?: ReactNode }) => {
+  // Un título que no se ve no debe ocupar sitio
+  if (useContext(EnSeccion) === titulo && !sobre && !nota && !children) return <Titulo>{titulo}</Titulo>;
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="relative grid gap-2">{sobre}<Titulo>{titulo}</Titulo>{nota}</div>
+      {children && <div className="flex flex-wrap items-center gap-x-4 gap-y-3">{children}</div>}
+    </div>
+  );
+};
 
 /** Nombre por identificador, de personas y herencias del proceso. */
 export const nombreDe = (p: DetalleProceso, id?: string | null) => [...p.participantes, ...p.herencias].find((x) => x.id === id)?.nombre ?? '';

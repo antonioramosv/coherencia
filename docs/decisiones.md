@@ -92,11 +92,19 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-12 | 2026-12-31 | Cada texto se dice una vez y donde hace falta. Las pautas están en `docs/textos.md`. | Antonio encontró muchos textos redundantes. |
 | UI-13 | 2026-12-31 | El ordenador es el acceso principal: menú lateral con un módulo por apartado, y vistas en pestañas dentro del inventario. En el móvil el menú se despliega. | Lo pidió Antonio. Cambia el «móvil primero» de la especificación. |
 | UI-14 | 2026-12-31 | Las fases se llaman igual en toda la app: Inventario, Preferencias y Propuesta. | «Esto es lo que hay», «Qué te gustaría» y «Un primer reparto» daban dos nombres a lo mismo. |
-| UI-15 | 2026-12-31 | Los avisos de dinero, privacidad y efecto legal se conservan, más cortos. El aviso de que Coherencia no asesora va al pie de cada herencia. | Son los únicos textos que no se pueden deducir de la pantalla. |
+| UI-15 | 2026-12-31 | Los avisos de dinero, privacidad y efecto legal se conservan, más cortos. Que Coherencia no asesora se dice en las condiciones de uso (cambiado por UI-20). | Son los únicos textos que no se pueden deducir de la pantalla. |
 | UI-16 | 2026-12-31 | Una campana reúne lo de todas las herencias. El número cuenta solo lo que espera una decisión; las novedades, sin decisión pendiente, muestran un punto. | Que se vea lo que hace falta hacer sin crear urgencia. |
 | UI-17 | 2026-12-31 | La campana usa los mismos servicios que las pantallas y no guarda avisos: se calculan al pedirlos. Solo se guarda hasta cuándo se han visto las novedades. | Nadie se entera por ella de una alegación reservada ni de unas preferencias, y un aviso resuelto desaparece solo. |
 | UI-18 | 2026-12-31 | Son novedad los últimos 15 cambios de otras personas en 30 días, desde que cada una entró. De cada alegación, solo su último paso. | Las listas largas no se leen; el historial completo está en Actividad. |
 | UI-19 | 2026-12-31 | La campana cuenta como pendiente decir si se compartiría un bien. Revisar la aportación es solo novedad. | Es voluntario y no consta quién lo ha mirado: quedaría pendiente aunque se decida no cambiarla. |
+| UI-20 | 2026-12-31 | El pie solo enlaza la privacidad y las condiciones de uso. Se quita la frase sobre el asesoramiento, que sigue en las condiciones. | Lo pidió Antonio: es un proyecto personal y se repetía en cada pantalla. |
+| UI-21 | 2026-12-31 | Cabecera y menú forman una pieza oscura y la página es una hoja clara sobre ella; el módulo abierto se une a la hoja. El recorrido de fases va en la cabecera, siempre visible, y cada fase alcanzada lleva a su módulo. Donde no cabe, se resume junto al nombre de la herencia. | La cabecera estaba vacía y las fases solo se veían en el resumen, sin relación con el menú. |
+| UI-22 | 2026-12-31 | El nombre de la herencia, arriba del menú, permite pasar a otra. Los tres grupos de módulos se quitan en UI-25. | Muchas personas participan en más de una. |
+| UI-23 | 2026-12-31 | El resumen enseña el patrimonio en una rueda: cada tramo es un bien y lleva a su ficha. El dibujo es para el ratón; la lista de al lado da lo mismo con teclado y lector de pantalla. | Se entiende de un vistazo qué hay y cuánto pesa cada cosa. |
+| UI-24 | 2026-12-31 | Un buscador, también con Ctrl o Cmd y K, lleva a secciones, bienes, personas y alegaciones. Usa las mismas consultas que las pantallas. | No puede enseñar nada que esa persona no vea ya. |
+| UI-25 | 2026-12-31 | El menú tiene como mucho seis módulos: Resumen, Inventario, Preferencias, Reparto, Alegaciones y Mensajes. Lo demás son secciones dentro de ellos (Actividad en Resumen; Deudas, Documentos, Testamento y Cierre en Inventario; Acuerdo, Intercambios, Reunión y Simulador en Reparto). Las direcciones no cambian. Mientras no hay propuesta, el módulo Reparto se llama Simulador. | Antonio vio demasiadas pestañas para una función tan concreta. |
+| UI-26 | 2026-12-31 | Si la sección abierta ya da nombre a la pantalla, el título no se repite a la vista, pero sigue ahí para los lectores de pantalla. Todas las páginas comparten ancho máximo y márgenes. | Evita decirlo dos veces y deja la página alineada con la cabecera y el menú. |
+| UI-27 | 2026-12-31 | La «puesta en común» se llama «reunión» en la app y en los correos, y la «voluntad», «testamento». | Son las palabras habituales, y más formales. |
 
 ## Alegaciones y acuerdos
 
@@ -170,6 +178,7 @@ Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 | CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
 | CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
 | CU-12 | 2026-12-31 | El responsable y el contacto se indican al compilar la web (`VITE_RESPONSABLE` y `VITE_CONTACTO`). | El repositorio es público. |
+| CU-13 | 2026-12-31 | Cada persona puede poner una foto suya, voluntaria. La ven solo quienes comparten una herencia con ella. Se guarda recortada a 480 px, sin los metadatos del archivo, entra en la descarga de datos y se borra con la cuenta. Sin foto, sus iniciales. | En un reparto entre familiares, reconocer una cara es más rápido que leer un nombre. |
 
 ## Motor: cambios por la ley
 
@@ -242,3 +251,16 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | PU-5 | 2026-12-31 | `GET /api/tareas/diarias` revisa los plazos. La llama el programador del alojamiento con `CRON_SECRET`; sin ese secreto configurado, no la puede lanzar nadie. | En el alojamiento gratuito no hay un proceso siempre encendido. |
 | PU-6 | 2026-12-31 | `pnpm seed` crea la familia Vidal a través de la propia API, con correos de `vidal.example`. Repetirlo sustituye solo lo que coordina esa familia, y únicamente funciona con una base de datos local. | Los datos cumplen las mismas reglas que un caso real, y no puede tocar datos de verdad. |
 | PU-7 | 2026-12-31 | Los correos llevan el enlace como botón y el mismo texto sin formato. No cargan imágenes ni registran si se abren. | Se entienden mejor sin perder privacidad. |
+
+## Simulador
+
+Lo pidió Antonio el 2026-12-31: ir colocando los bienes en la rueda y ver al momento cuánto le toca a cada persona.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| SI-1 | 2026-12-31 | Lo usan todas las personas del proceso, desde que se abre el inventario hasta el cierre. Con varias herencias, cada una simula solo las que ve. | Sale de datos que ya tienen delante. |
+| SI-2 | 2026-12-31 | La simulación se hace en el navegador: no se envía, no se guarda y se borra al recargar o salir. | Saber qué prueba alguien daría pistas de lo que quiere. |
+| SI-3 | 2026-12-31 | No usa preferencias, límites de aportación ni lo que se ha decidido sobre lo que nadie quiere, y no avisa de que falten. No se puede llevar a la propuesta. | No debe servir para saltarse PR-5 ni PR-6. |
+| SI-4 | 2026-12-31 | Las cuentas las hace el motor (`simular.ts`), con las condiciones, las deudas y las donaciones, y un test las compara con las del reparto definitivo. | Dos cálculos distintos acabarían dando dos resultados. |
+| SI-5 | 2026-12-31 | «Completar por valor» coloca lo que falta para que se aporte el menor dinero posible y, después, para que cada persona reciba una proporción parecida de bienes. Es una aproximación. | Mira solo el valor, no lo que quiere cada persona: el reparto lo calcula la propuesta. |
+| SI-6 | 2026-12-31 | Se puede probar a vender un bien, pero no a compartirlo ni a donarlo. Al partir de la propuesta, lo compartido y lo donado queda por repartir. | Compartir es voluntario (MC-1), y donar cambia la parte de todas las personas. |

@@ -203,8 +203,8 @@ describe('fases', () => {
     const desde = buzon.length;
     const { ana, piso } = await abierto();
     await post(ana, 'alegaciones', { asunto: 'VALOR', bienId: piso, texto: 'El Piso vale 90.000 €' });
-    expect(ultimo(marta.email)?.asunto).toBe('Hay una alegación nueva');
-    expect(ultimo(ana.email)?.asunto).toBe('Ya puedes ver el inventario');
+    expect(ultimo(marta.email)?.asunto).toBe('Nueva alegación');
+    expect(ultimo(ana.email)?.asunto).toBe('El inventario está disponible');
     expect(JSON.stringify(buzon.slice(desde))).not.toMatch(/piso|90\.000|Rosa/i);
   });
 
