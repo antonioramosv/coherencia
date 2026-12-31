@@ -10,8 +10,9 @@ import { config } from '../config.ts';
 /** Vale igual desde src y desde dist. */
 export const FOTOS_DEMO = fileURLToPath(new URL('../../../../packages/ui/demo/fotos', import.meta.url));
 
-/** Las fotos de la demo van con el programa y son las mismas para todas las visitas. Su clave es «piso.6f1c…». */
-const deDemo = (clave: string) => /^([a-z]+)\.[0-9a-f-]{36}$/.exec(clave)?.[1];
+/** Las fotos de la demo van con el programa y son las mismas para todas las visitas. Su clave es «demo5.6f1c…»: el número es el sitio en esta lista. */
+export const FOTOS = ['casa', 'coche', 'finca', 'joyas', 'piano', 'piso', 'reloj'];
+const deDemo = (clave: string) => FOTOS[Number(/^demo(\d)\.[0-9a-f-]{36}$/.exec(clave)?.[1])];
 
 /**
  * Almacén privado. Los archivos solo salen por la API, que comprueba el permiso en cada descarga.

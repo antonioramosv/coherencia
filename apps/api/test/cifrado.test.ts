@@ -6,7 +6,7 @@ import { CIFRADOS, EN_CLARO } from '../src/cifrado/campos.ts';
 import { Cifrado } from '../src/cifrado/cifrado.ts';
 import type { Modelos } from '../src/cifrado/extension.ts';
 import { conTls } from '../src/comun/correo.ts';
-import { comprobarConfiguracion } from '../src/config.ts';
+import { config, comprobarConfiguracion } from '../src/config.ts';
 import { Almacen } from '../src/patrimonio/almacen.ts';
 import { arrancar, type Entorno } from './ayuda.ts';
 import { familia } from './ayuda-familia.ts';
@@ -133,7 +133,10 @@ describe('un servidor publicado no arranca con una configuración insegura', () 
     expect(con({ APP_URL: 'http://localhost:5173', NODE_ENV: 'production' })).toThrow('https');
     expect(con({ CLAVE_MAESTRA: '' })).toThrow('CLAVE_MAESTRA');
     expect(con({ CRON_SECRET: 'corto' })).toThrow('CRON_SECRET');
-    expect(con({ DATABASE_URL: 'postgresql://u:p@base.example/x?sslmode=require' })).toThrow('verify-full');
+    for (const q of ['', '?sslmode=disable', '?sslmode=prefer']) expect(con({ DATABASE_URL: `postgresql://u:p@base.example/x${q}` })).toThrow('verify-full');
+    // Neon la entrega así: se endurece sola
+    expect(con({ DATABASE_URL: 'postgresql://u:p@base.example/x?sslmode=require' })).not.toThrow();
+    expect(config.databaseUrl).toContain('sslmode=verify-full');
   });
   it('los correos solo salen por una conexión cifrada', () => {
     expect(conTls('smtp://u:p@correo.example:587?ignoreTLS=true')).toBe('smtp://u:p@correo.example:587?requireTLS=true');

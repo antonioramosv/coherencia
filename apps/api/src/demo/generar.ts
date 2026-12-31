@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { NestFactory } from '@nestjs/core';
 import pg from 'pg';
 import { config, enLocal, esLocal } from '../config.ts';
+import { FOTOS } from '../patrimonio/almacen.ts';
 import { NO_SE_COPIAN, type Plantilla, RUTA_PLANTILLA } from './plantilla.ts';
 
 /** Siembra la familia en una base de datos vacía, la vuelca a `demo/plantilla.json` y borra la base. */
@@ -53,7 +54,7 @@ try {
   const fechas = procesos.map((p) => p.creadoEn).reverse();
   procesos.forEach((p, i) => { p.creadoEn = fechas[i]; });
   // La foto se reconoce por su nombre: en la demo no hay almacén
-  for (const f of tablas.find(([m]) => m === 'Adjunto')![1]) f.clave = `${String(f.nombre).split('.')[0]}.${String(f.clave)}`;
+  for (const f of tablas.find(([m]) => m === 'Adjunto')![1]) f.clave = `demo${FOTOS.indexOf(String(f.nombre).split('.')[0])}.${String(f.clave)}`;
   await app.close();
   await mkdir(new URL('.', RUTA_PLANTILLA), { recursive: true });
   // Una fila por línea, para que los cambios se puedan leer. La primera línea es la fecha

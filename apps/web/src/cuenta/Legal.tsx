@@ -4,7 +4,7 @@ import { type Clave, t } from '../textos/index.ts';
 
 /** Se indican al compilar, para que no queden en un repositorio público. */
 const RESPONSABLE = import.meta.env.VITE_RESPONSABLE || t('legal.sinResponsable');
-const CONTACTO = import.meta.env.VITE_CONTACTO || t('legal.sinResponsable');
+export const CONTACTO = import.meta.env.VITE_CONTACTO || t('legal.sinResponsable');
 
 const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]][] }) => (
   <article className="mx-auto grid max-w-prose gap-6">

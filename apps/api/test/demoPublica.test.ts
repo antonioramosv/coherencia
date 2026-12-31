@@ -10,9 +10,10 @@ beforeAll(async () => { e = await arrancar(); });
 beforeEach(() => e.prisma.limite.deleteMany());
 afterAll(async () => { await e.app.close(); });
 
+const token = 'x'.repeat(43);
 const visita = async (personaje = 'Marta') => {
   const agente = request.agent(e.app.getHttpServer());
-  await agente.post('/api/demo').send({ personaje }).expect(204);
+  await agente.post('/api/demo').send({ token, personaje }).expect(204);
   const procesos = async () => (await agente.get('/api/procesos').expect(200)).body as ProcesoEnLista[];
   const estado = async () => (await agente.get('/api/demo').expect(200)).body as EstadoDemo;
   return { agente, procesos, estado, ser: (p: string, nueva = false) => agente.post('/api/demo').send({ personaje: p, nueva }).expect(204) };
@@ -20,9 +21,9 @@ const visita = async (personaje = 'Marta') => {
 const deFase = async (v: Awaited<ReturnType<typeof visita>>, nombre: string) => (await v.procesos()).find((p) => p.nombre.endsWith(nombre))!;
 
 it('entra sin registro con un reparto en cada fase, y cambia de personaje dentro de su copia', async () => {
-  expect((await e.http().get('/api/demo').expect(200)).body).toEqual({ activa: true, personaje: null, caducaEn: null });
+  expect((await e.http().get('/api/demo').expect(200)).body).toEqual({ personaje: null, caducaEn: null });
   const v = await visita();
-  expect(await v.estado()).toMatchObject({ activa: true, personaje: 'Marta' });
+  expect(await v.estado()).toMatchObject({ personaje: 'Marta' });
   const suyos = await v.procesos();
   expect(new Set(suyos.map((p) => p.fase))).toEqual(new Set(['BORRADOR', 'INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION', 'CERRADO', 'PAUSADO', 'SIN_ACUERDO']));
   const p = await deFase(v, 'Alegaciones');
@@ -30,6 +31,15 @@ it('entra sin registro con un reparto en cada fase, y cambia de personaje dentro
   expect(await v.estado()).toMatchObject({ personaje: 'Ana' });
   const { publicada } = (await v.agente.get(`/api/procesos/${p.id}/propuesta`).expect(200)).body as MiPropuesta;
   expect(publicada!.personas.map((x) => [x.nombre, x.bienes.map((b) => b.nombre).sort(), x.importeCent / 100])).toEqual([['Ana', ['Piso'], -40_000], ['Bruno', ['Finca', 'Reloj'], 44_000], ['Carla', ['Coche', 'Joyas', 'Piano'], 86_000]]);
+});
+
+it('sin un enlace que valga no se crea ninguna copia', async () => {
+  const antes = await e.prisma.demo.count();
+  await e.http().post('/api/demo').send({ personaje: 'Marta' }).expect(410);
+  await e.http().post('/api/demo').send({ personaje: 'Marta', token: `anulado${'x'.repeat(36)}` }).expect(410);
+  // Una cuenta normal tampoco entra sin él
+  await (await e.entrar('sin')).agente.post('/api/demo').send({ personaje: 'Marta', nueva: true }).expect(410);
+  expect(await e.prisma.demo.count()).toBe(antes);
 });
 
 it('cada visita tiene su copia: ninguna ve ni cambia la de otra', async () => {
@@ -78,7 +88,7 @@ it('una invitación desde la demo no manda correos, y las cuentas normales sigue
   const real = await e.entrar('real');
   await real.agente.post('/api/yo/correo').send({ email: `nuevo.${real.email}` }).expect(202);
   expect(buzon.length).toBeGreaterThan(antes + 1);
-  expect((await real.agente.get('/api/demo').expect(200)).body).toMatchObject({ activa: true, personaje: null });
+  expect((await real.agente.get('/api/demo').expect(200)).body).toMatchObject({ personaje: null });
   expect((await real.agente.get('/api/procesos').expect(200)).body).toEqual([]);
 });
 
@@ -100,11 +110,13 @@ it('al caducar se borra entera y las demás siguen', async () => {
 it('empezar de nuevo descarta la copia, y una misma red no puede abrir copias sin fin', async () => {
   const v = await visita();
   const [antes] = await v.procesos();
+  const { caducaEn } = await v.estado();
   await v.ser('Marta', true);
   expect(await e.prisma.proceso.count({ where: { id: antes.id } })).toBe(0);
   expect((await v.procesos()).length).toBeGreaterThan(8);
+  expect((await v.estado()).caducaEn).toBe(caducaEn);
   for (let i = 0; i < 8; i++) await visita();
-  await e.http().post('/api/demo').send({ personaje: 'Marta' }).expect(429);
+  await e.http().post('/api/demo').send({ token, personaje: 'Marta' }).expect(429);
 }, 60_000);
 
 it('la copia trae las fechas a hoy y no repite identificadores', () => {

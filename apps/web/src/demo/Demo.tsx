@@ -2,8 +2,10 @@ import { type EstadoDemo, PERSONAJES, type Personaje } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef } from 'react';
 import { Navigate, useMatch, useNavigate } from 'react-router';
-import { consultas, llamar } from '../api.ts';
+import { consultas, type ErrorApi, llamar } from '../api.ts';
 import { Boton, Fallo, Titulo } from '../componentes.tsx';
+import { CONTACTO } from '../cuenta/Legal.tsx';
+import { Portada, useSecreto } from '../paginas/acceso.tsx';
 import { hora, t } from '../textos/index.ts';
 
 const papel = (p: Personaje) => t(p === 'Marta' ? 'demo.coordina' : 'demo.hereda');
@@ -14,7 +16,7 @@ const useEntrar = () => {
   const ir = useNavigate();
   const actual = useMatch('/procesos/:procesoId/*')?.params.procesoId;
   return useMutation({
-    mutationFn: (d: { personaje: Personaje; nueva?: boolean }) => llamar('POST', '/demo', d),
+    mutationFn: (d: { token?: string; personaje: Personaje; nueva?: boolean }) => llamar('POST', '/demo', d),
     onSuccess: async () => {
       if (!actual) {
         await qc.resetQueries();
@@ -27,28 +29,32 @@ const useEntrar = () => {
   });
 };
 
-/** Abre una copia nueva y lleva a la lista. Es un enlace: se puede compartir. */
+/** Abre una copia con el enlace recibido y lleva a la lista. */
 export const PaginaDemo = () => {
+  const token = useSecreto();
   const yo = useQuery(consultas.yo);
-  const demo = useQuery(consultas.demo);
+  const demo = useQuery({ ...consultas.demo, enabled: !!yo.data });
   const entrar = useEntrar();
   const pedida = useRef(false);
-  const abrir = () => entrar.mutate({ personaje: 'Marta' });
-  const sinSesion = !!demo.data?.activa && yo.data === null;
+  const abrir = () => entrar.mutate({ token, personaje: 'Marta' });
+  const sinSesion = yo.data === null;
   useEffect(() => {
-    if (!sinSesion || pedida.current) return;
+    if (!token || !sinSesion || pedida.current) return;
     pedida.current = true;
     abrir();
   });
+  const estado = (entrar.error as ErrorApi | null)?.estado;
+  const fallo = yo.error ?? demo.error ?? entrar.error;
   if (demo.data?.personaje) return <Navigate to="/" replace />;
+  if (!token || estado === 410 || estado === 400)
+    return <Portada><Titulo>{t('demo.cerrada')}</Titulo><p>{t('demo.pedir', { contacto: CONTACTO })}</p></Portada>;
   return (
-    <div className="mx-auto grid max-w-md gap-5 py-6 sm:py-14">
+    <Portada>
       <Titulo>{t('demo.titulo')}</Titulo>
-      {demo.data?.activa === false ? <p>{t('demo.cerrada')}</p>
-        : demo.error || yo.error || entrar.error ? <><Fallo error={demo.error ?? yo.error ?? entrar.error} /><p><Boton onClick={() => { void demo.refetch(); void yo.refetch(); if (sinSesion) abrir(); }}>{t('demo.reintentar')}</Boton></p></>
-        : yo.data && !entrar.isPending ? <><p>{t('demo.conCuenta', { correo: yo.data.email })}</p><p><Boton onClick={abrir}>{t('demo.continuar')}</Boton></p></>
+      {fallo ? <><Fallo error={fallo} /><p><Boton onClick={() => { void yo.refetch(); if (yo.data) void demo.refetch(); if (sinSesion) abrir(); }}>{t('demo.reintentar')}</Boton></p></>
+        : yo.data && demo.data && !entrar.isPending ? <><p>{t('demo.conCuenta', { correo: yo.data.email })}</p><p><Boton onClick={abrir}>{t('demo.continuar')}</Boton></p></>
         : <p role="status">{t('demo.preparando')}</p>}
-    </div>
+    </Portada>
   );
 };
 

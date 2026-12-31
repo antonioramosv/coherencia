@@ -15,7 +15,7 @@ export class DemoController {
   }
 
   @Publico() @Post() @HttpCode(204)
-  async entrar(@Req() req: Peticion, @Body() { personaje, nueva }: EntrarEnDemoDto, @Res({ passthrough: true }) res: Response) {
-    ponerCookie(res, await this.demo.entrar(req, personaje, nueva), true);
+  async entrar(@Req() req: Peticion, @Body() d: EntrarEnDemoDto, @Res({ passthrough: true }) res: Response) {
+    ponerCookie(res, await this.demo.entrar(req, d), true);
   }
 }

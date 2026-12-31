@@ -14,10 +14,6 @@ export const comprobarConfiguracion = () => {
 };
 
 export const config = {
-  /** «Ver demo»: cada visita usa una copia de los datos de demostración, junto a las cuentas normales. */
-  get conDemo() {
-    return process.env.DEMO !== '0';
-  },
   get databaseUrl() {
     const url = process.env.DATABASE_URL;
     if (!url) throw new Error('Falta DATABASE_URL');

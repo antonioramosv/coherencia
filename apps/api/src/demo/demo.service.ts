@@ -1,13 +1,13 @@
-import { type CanActivate, type ExecutionContext, ForbiddenException, HttpException, Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { type CanActivate, type ExecutionContext, ForbiddenException, GoneException, HttpException, Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { type EstadoDemo, PERSONAJES, type Personaje } from '@coherencia/comun';
+import { type EntrarEnDemo, type EstadoDemo, PERSONAJES } from '@coherencia/comun';
+import { usarEnlaceDemo } from '../acceso/demo.ts';
 import { nombreDispositivo } from '../acceso/dispositivo.ts';
 import { marcarDemo } from '../comun/contexto.ts';
 import { LimiteService, redDe } from '../comun/limite.ts';
 import type { Peticion } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import { dentroDe, huella, nuevoSecreto } from '../comun/secretos.ts';
-import { config } from '../config.ts';
 import { BorradoService } from '../cuenta/borrado.service.ts';
 import type { Usuario } from '../generado/client.ts';
 import { copiar, correoEnDemo, guardarCopia } from './plantilla.ts';
@@ -29,15 +29,14 @@ export class DemoService {
   }
 
   async estado(u?: Usuario): Promise<EstadoDemo> {
-    const demo = config.conDemo ? await this.vigente(u) : null;
-    return { activa: config.conDemo, personaje: (demo && PERSONAJES.find((p) => correoEnDemo(p, demo.id) === u!.email)) || null, caducaEn: demo?.caducaEn.toISOString() ?? null };
+    const demo = await this.vigente(u);
+    return { personaje: (demo && PERSONAJES.find((p) => correoEnDemo(p, demo.id) === u!.email)) || null, caducaEn: demo?.caducaEn.toISOString() ?? null };
   }
 
   /** Quien ya está en una demo cambia de personaje dentro de ella. Devuelve el secreto de la sesión. */
-  async entrar(req: Peticion, personaje: Personaje, nueva: boolean): Promise<string> {
-    if (!config.conDemo) throw new NotFoundException();
+  async entrar(req: Peticion, { token, personaje, nueva }: EntrarEnDemo): Promise<string> {
     const actual = await this.vigente(req.usuario);
-    const demo = actual && !nueva ? actual : await this.crear(req.ip ?? '');
+    const demo = actual && !nueva ? actual : await this.crear(req.ip ?? '', actual ? { caducaEn: actual.caducaEn } : { token });
     if (actual && nueva) await this.borrar(actual.id);
     const usuario = await this.prisma.usuario.findUniqueOrThrow({ where: { email: correoEnDemo(personaje, demo.id) } });
     const secreto = nuevoSecreto();
@@ -47,13 +46,15 @@ export class DemoService {
     return secreto;
   }
 
-  private async crear(ip: string) {
+  /** Restablecer no alarga la visita: así, anular un enlace la termina en 24 horas. */
+  private async crear(ip: string, de: { caducaEn: Date } | { token?: string }) {
     if (!(await this.limites.cabe('demos', redDe(ip), COPIAS_POR_RED, 60))) throw new HttpException('Has abierto muchas demos seguidas. Prueba dentro de un rato.', 429);
     // Unas pocas cada vez, para no hacer esperar. La tarea diaria borra las que queden
     await this.limpiar(2);
     if ((await this.prisma.demo.count()) >= MAX_COPIAS) throw new ServiceUnavailableException({ statusCode: 503, codigo: 'DEMO_LLENA', message: 'Hay muchas visitas a la vez. Prueba dentro de un rato.' });
     return this.prisma.$transaction(async (tx) => {
-      const demo = await tx.demo.create({ data: { caducaEn: dentroDe(HORAS * 60) } });
+      if (!('caducaEn' in de) && !(de.token && (await usarEnlaceDemo(tx, de.token)))) throw new GoneException('Este enlace ya no sirve.');
+      const demo = await tx.demo.create({ data: { caducaEn: 'caducaEn' in de ? de.caducaEn : dentroDe(HORAS * 60) } });
       await guardarCopia(tx, demo.id, copiar(demo.id));
       return demo;
     }, { timeout: 30_000, maxWait: 10_000 });

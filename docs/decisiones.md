@@ -288,11 +288,11 @@ Lo pidió Antonio el 2026-12-31: ir colocando los bienes en la rueda y ver al mo
 
 | N.º | Fecha | Decisión | Motivo |
 |---|---|---|---|
-| DE-1 | 2026-12-31 | «Ver demo» (`/demo`) crea una copia de la familia Vidal para cada visita, sin registro. Se borra a las 24 horas, o a las 48 como muy tarde. | Lo que haga una visita no lo ve ni lo estropea otra. |
+| DE-1 | 2026-12-31 | `/demo#enlace` crea una copia de la familia Vidal para cada visita, sin registro. Solo con un enlace que da Antonio; no se anuncia en ninguna parte. Se borra a las 24 horas, o a las 48 como muy tarde. | Lo que haga una visita no lo ve ni lo estropea otra, y Antonio quiere evitar un uso innecesario. |
 | DE-2 | 2026-12-31 | La copia sale de `apps/api/demo/plantilla.json`, que escribe `pnpm demo:plantilla`. Se rehace cuando cambian el esquema o `familia.ts`. | Crear los repartos a través de la API tarda demasiado para hacer esperar. |
 | DE-3 | 2026-12-31 | Dentro de la demo se cambia de personaje sin salir de la herencia. | El reparto se entiende al verlo desde dos lados. |
 | DE-4 | 2026-12-31 | Desde la demo no sale ningún correo y no se suben archivos. Tampoco se cambia de correo ni se elimina la cuenta. | Cualquiera podría escribir el correo de otra persona. |
-| DE-5 | 2026-12-31 | Como máximo 300 copias a la vez, 10 por red y hora, y 200 consultas al Catastro al día entre todas. | Caben en el plan gratuito, y el Catastro bloquea a quien le pide demasiado. |
+| DE-5 | 2026-12-31 | Como máximo 300 copias a la vez, 10 por red y hora, y restablecer no alarga las 24 horas. También 200 consultas al Catastro al día entre todas. | Caben en el plan gratuito, y el Catastro bloquea a quien le pide demasiado. |
 | DE-6 | 2026-12-31 | La web y la API se publican juntas en Vercel, en Fráncfort. La base de datos y los archivos van en Neon, también en Fráncfort. | Alojamiento gratuito elegido por Antonio. |
 | DE-7 | 2026-12-31 | Un archivo no puede pasar de 4 MB. Las fotos más grandes se reducen en el navegador. | Vercel no admite peticiones de más de 4,5 MB. |
 | DE-8 | 2026-12-31 | Las cuentas normales no llevan ningún aviso sobre datos reales. | Lo decidió Antonio: se lo dice a quien invita. |

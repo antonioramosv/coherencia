@@ -31,7 +31,7 @@ it('en el almacén publicado los archivos van firmados y cifrados, y las fotos d
   await expect(almacen.leer(clave)).rejects.toThrow('404');
   expect(firmas.every((f) => f?.startsWith('AWS4-HMAC-SHA256') && f.includes('/eu-central-1/s3/'))).toBe(true);
   const n = firmas.length;
-  const foto = 'piso.6f1c0000-0000-4000-8000-000000000000';
+  const foto = 'demo5.6f1c0000-0000-4000-8000-000000000000';
   expect((await almacen.leer(foto)).subarray(0, 2)).toEqual(Buffer.from([0xff, 0xd8]));
   await almacen.borrar(foto);
   expect(firmas.length).toBe(n);
