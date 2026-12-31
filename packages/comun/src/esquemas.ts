@@ -75,6 +75,10 @@ export const ResumenProceso = z.object({
   abierto: z.boolean(),
   /** Solo lo propio, con la fase abierta. Nulo si no le toca responder. */
   misPreferencias: z.enum(['PENDIENTES', 'ENVIADAS']).nullable(),
+  /** Ya hay una propuesta publicada que se puede ver. */
+  hayPropuesta: z.boolean(),
+  /** Se le ha preguntado algo para preparar la propuesta y no ha respondido. */
+  tePreguntan: z.boolean(),
 });
 export const Participante = z.object({
   id,
@@ -118,6 +122,7 @@ export const ACCIONES = [
   'INVENTARIO_CONFIRMADO', 'INVENTARIO_ABIERTO', 'INVENTARIO_REABIERTO', 'INVENTARIO_CONGELADO', 'INVENTARIO_CONGELADO_SIN_CONFIRMAR',
   'ALEGACION_PRESENTADA', 'ALEGACION_ABIERTA', 'ALEGACION_RESPONDIDA', 'ALEGACION_NO_CONFORME', 'ALEGACION_CONFORME', 'ALEGACION_RETIRADA', 'ALEGACION_CONSTANCIA', 'ALEGACION_APLICADA',
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'PREFERENCIAS_ENVIADAS', 'RECORDATORIO_ENVIADO', 'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
+  'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA', 'APORTACION_PEDIDA', 'COMPARTIR_PREGUNTADO', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO',
   'ACUERDO_LANZADO', 'ACUERDO_RESPONDIDO', 'ACUERDO_ALCANZADO', 'ACUERDO_NO_ALCANZADO',
 ] as const;
 export const Evento = z.object({

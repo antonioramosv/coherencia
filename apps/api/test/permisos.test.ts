@@ -30,7 +30,7 @@ beforeAll(async () => {
   const alegacionId = await crear('alegaciones', { asunto: 'VALOR', bienId, texto: 'x' });
   const { id: documentoId } = await e.prisma.adjunto.create({ data: { alegacionId, tipo: 'DOCUMENTO', nombre: 'x', mime: 'application/pdf', bytes: 1, clave: 'y' } });
   const condicionId = await crear('condiciones', { herenciaId: p.herenciaId, tipo: 'NO_VENDER', bienes: [bienId], clausula: 'Cuarta' });
-  ids = { condicionId, alegacionId, documentoId, acuerdoId: alegacionId, bienId, deudaId, comentarioId, adjuntoId, z: '1', x: '0', y: '0', procesoId: p.id, herenciaId: p.herenciaId, participanteId };
+  ids = { ofertaId: alegacionId, condicionId, alegacionId, documentoId, acuerdoId: alegacionId, bienId, deudaId, comentarioId, adjuntoId, z: '1', x: '0', y: '0', procesoId: p.id, herenciaId: p.herenciaId, participanteId };
   rutas = Object.entries(documento(e.app).paths).flatMap(([ruta, metodos]) =>
     Object.keys(metodos).map((m) => ({ metodo: m as 'get', ruta, url: ruta.replace(/\{(\w+)\}/g, (_, k: string) => ids[k] ?? `falta-${k}`) })),
   );
@@ -62,7 +62,7 @@ describe('permisos en todas las rutas', () => {
 
   it('un heredero no puede hacer cambios de quien coordina', async () => {
     const suyas = [
-      'put /api/procesos/{procesoId}/preferencias',
+      'put /api/procesos/{procesoId}/preferencias', 'put /api/procesos/{procesoId}/propuesta/aportacion', 'put /api/procesos/{procesoId}/propuesta/compartir/{ofertaId}',
       'post /api/procesos/{procesoId}/inventario/confirmacion', 'post /api/procesos/{procesoId}/bienes/{bienId}/comentarios',
       'delete /api/procesos/{procesoId}/comentarios/{comentarioId}',
     ...['', '/{alegacionId}/apertura', '/{alegacionId}/mensajes', '/{alegacionId}/documentos', '/{alegacionId}/conformidad', '/{alegacionId}/retirada', '/{alegacionId}/visto',

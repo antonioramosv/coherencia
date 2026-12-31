@@ -1,6 +1,6 @@
-import { Body, Controller, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Put } from '@nestjs/common';
 import { ZodResponse } from 'nestjs-zod';
-import { DecidirSinInteresDto, GuardarPreferenciasDto, MisPreferenciasDto, PreferenciasRecibidasDto, RecordarDto, SeguimientoPreferenciasDto, SinInteresDto } from '../comun/dto.ts';
+import { GuardarPreferenciasDto, MisPreferenciasDto, PreferenciasRecibidasDto, RecordarDto, SeguimientoPreferenciasDto, SinInteresDto } from '../comun/dto.ts';
 import { type Acceso, AccesoActual, ConVoz } from '../comun/permisos.ts';
 import { PreferenciasService } from './preferencias.service.ts';
 
@@ -32,9 +32,5 @@ export class PreferenciasController {
   @Get('sin-interes') @ZodResponse({ type: SinInteresDto })
   sinInteres(@AccesoActual() a: Acceso) {
     return this.preferencias.sinInteres(a);
-  }
-  @Put('sin-interes/:bienId') @HttpCode(204)
-  decidir(@AccesoActual() a: Acceso, @Param('bienId') id: string, @Body() d: DecidirSinInteresDto) {
-    return this.preferencias.decidir(a, id, d);
   }
 }

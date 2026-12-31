@@ -35,7 +35,7 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
           frases.push(paga ? `Su deuda, de ${formatearEuros(carga)}, la pagas tú, como dice el testamento.` : `Su deuda, de ${formatearEuros(carga)}, la paga la herencia.`);
       }
     for (const o of p.entrada.obligatorias ?? [])
-      if (o.personaId === persona.id && o.aparte === false) frases.push(`${nombreDe.get(o.bienId)} te corresponde por una condición: ${o.motivo}`.replace(/([^.!?])$/, '$1.'));
+      if (o.personaId === persona.id && o.aparte === false) frases.push(`${o.decidida ? `Quien coordina propone que recibas ${nombreDe.get(o.bienId)}` : `${nombreDe.get(o.bienId)} te corresponde por una condición`}: ${o.motivo}`.replace(/([^.!?])$/, '$1.'));
 
     // Dinero
     const enVida = suma(p.enVida[i]);
