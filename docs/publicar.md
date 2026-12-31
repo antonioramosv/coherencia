@@ -36,7 +36,7 @@ El proyecto `coherencia` de Vercel publica la rama por defecto. `vercel.json` lo
 | `APP_URL` | La dirección pública, con `https://` |
 | `CLAVE_MAESTRA`, `CRON_SECRET` | Secretas y distintas |
 | `PROXIES` | `1` |
-| `SMTP_URL`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_DE` | `smtp://smtp-relay.brevo.com:587`, los datos de Brevo y un remitente verificado |
+| `SMTP_URL`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_DE` | `smtp://smtp-relay.brevo.com:587`, los datos de Brevo y un remitente verificado que no sea el correo de quien administra |
 | `VITE_RESPONSABLE` | Quién responde de los datos (art. 13 del RGPD) |
 | `ADMINISTRADORES`, `CONTACTO` | Quién administra y a qué correo llega el formulario de contacto (paso 7) |
 

@@ -180,7 +180,7 @@ Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 | CU-9 | 2026-12-31 | Eliminar la cuenta se confirma desde el correo. | No se puede deshacer. |
 | CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
 | CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
-| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Se le escribe desde el formulario de contacto (AD-10). | El repositorio es público. |
+| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Se le escribe desde el formulario de contacto (AD-10): su correo no aparece en la web ni como remitente. | El repositorio es público, y así es más difícil atacar la cuenta administradora. |
 | CU-13 | 2026-12-31 | Cada persona puede poner una foto suya, voluntaria. La ven solo quienes comparten una herencia con ella. Se guarda recortada a 480 px, sin los metadatos del archivo, entra en la descarga de datos y se borra con la cuenta. Sin foto, sus iniciales. | En un reparto entre familiares, reconocer una cara es más rápido que leer un nombre. |
 
 ## Motor: cambios por la ley
