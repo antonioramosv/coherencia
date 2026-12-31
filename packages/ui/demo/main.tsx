@@ -37,6 +37,7 @@ interface Estado {
   recuerdos: Record<string, Bien['recuerdos']>;
   avisos: Aviso[];
   regla: keyof typeof REGLAS;
+  compartiendo: boolean;
 }
 
 const personas = Object.entries(casos).flatMap(([caso, c]) => c.personas.map((p) => ({ clave: `${caso}/${p.id}`, caso: caso as IdCaso, persona: p })));
@@ -46,6 +47,7 @@ const inicial = (): Estado => ({
   recuerdos: {},
   avisos: [],
   regla: 'todos',
+  compartiendo: false,
 });
 
 const CONTESTACION = { resultado: 'en_parte', texto: 'He pedido otra tasación. Cuando llegue, publicaré una nueva versión de la propuesta.', fecha: '2027-02-10' } as const;
@@ -72,7 +74,7 @@ const Demo = ({ previo }: { previo?: Partial<Estado> }) => {
   const cambiar = (x: Partial<DePersona>) => setE((s) => ({ ...s, personas: { ...s.personas, [s.quien]: { ...s.personas[s.quien], ...x } } }));
   const ahora = () => new Date().toISOString();
   const bienes = c.bienes.map((b) => ({ ...b, recuerdos: [...b.recuerdos, ...(e.recuerdos[`${caso}/${b.id}`] ?? [])] }));
-  const propuesta = propuestaDe(caso, persona.id);
+  const propuesta = propuestaDe(caso, persona.id, e.compartiendo);
   const siguiente = PANTALLAS[PANTALLAS.findIndex(([id]) => id === pantalla) + 1];
 
   return (
@@ -163,6 +165,15 @@ const Demo = ({ previo }: { previo?: Partial<Estado> }) => {
             <button type="button" onClick={() => cambiar({ preferencias: { niveles: {}, motivos: {}, aportacionMaxCent: 0 } })}>
               Vaciar las respuestas
             </button>
+          )}
+          {(pantalla === 'propuesta' || pantalla === 'decision') && caso === 'carmen' && (
+            <label>
+              Joyas
+              <select value={e.compartiendo ? 'si' : 'no'} onChange={(ev) => setE({ ...e, compartiendo: ev.target.value === 'si' })}>
+                <option value="no">Para una persona</option>
+                <option value="si">Compartidas</option>
+              </select>
+            </label>
           )}
           {pantalla === 'decision' && !c.proceso.coordinaYHereda && (
             <label>

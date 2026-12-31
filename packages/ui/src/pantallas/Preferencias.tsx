@@ -122,7 +122,9 @@ const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Recor
   const elegir = (id: string, nivel: Nivel) => {
     if (nivel === 'mucho' && valor.niveles[id] !== 'mucho' && muchos.length >= cupo) return setBloqueado(id);
     setBloqueado(undefined);
-    onCambio({ ...valor, niveles: { ...valor.niveles, [id]: nivel } });
+    // Solo se puede compartir lo que se quiere: al dejar de quererlo, se desmarca
+    const quiere = nivel === 'mucho' || nivel === 'gustaria';
+    onCambio({ ...valor, niveles: { ...valor.niveles, [id]: nivel }, compartiria: (valor.compartiria ?? []).filter((x) => x !== id || quiere) });
   };
 
   return (
@@ -154,6 +156,12 @@ const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Recor
                   {tp.cupoLleno(lista(muchos.map((m) => m.nombre)), muchos.length === 1)}
                 </p>
               )}
+              {(nivel === 'mucho' || nivel === 'gustaria') && (
+                <Compartir
+                  valor={valor.compartiria?.includes(b.id) ?? false}
+                  onCambio={(si) => onCambio({ ...valor, compartiria: [...(valor.compartiria ?? []).filter((x) => x !== b.id), ...(si ? [b.id] : [])] })}
+                />
+              )}
               {nivel && nivel !== 'igual' && (
                 <Motivo valor={valor.motivos[b.id]} onCambio={(motivo) => onCambio({ ...valor, motivos: { ...valor.motivos, [b.id]: motivo } })} />
               )}
@@ -162,6 +170,27 @@ const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Recor
         })}
       </div>
     </>
+  );
+};
+
+const Compartir = ({ valor, onCambio }: { valor: boolean; onCambio: (si: boolean) => void }) => {
+  const tp = useTextos().preferencias;
+  return (
+    <div className="co-compartir">
+      <label className="co-casilla">
+        <input type="checkbox" checked={valor} onChange={(e) => onCambio(e.target.checked)} />
+        {tp.compartir}
+      </label>
+      <details className="co-desplegable">
+        <summary>{tp.compartirAyuda}</summary>
+        <ul>
+          {tp.compartirPuntos.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <p>{tp.compartirSinCompromiso}</p>
+      </details>
+    </div>
   );
 };
 
@@ -293,6 +322,7 @@ const Resumen = ({ bienes, puntos, valor, onCambiar }: { bienes: BienBreve[]; pu
                     <Imagen bien={b} decorativa />
                     <span>{b.nombre}</span>
                     {puntos[b.id] > 0 && <span className="co-pesa">{tp.pesa(puntos[b.id])}</span>}
+                    {valor.compartiria?.includes(b.id) && <small>{tp.compartirResumen}</small>}
                     {valor.niveles[b.id] !== 'igual' && valor.motivos[b.id]?.texto.trim() && (
                       <small>
                         {valor.motivos[b.id].compartido ? tp.conMotivo.compartido : tp.conMotivo.privado}: «{valor.motivos[b.id].texto.trim()}»

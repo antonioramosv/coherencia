@@ -75,13 +75,15 @@ export interface Preferencias {
   niveles: Record<string, Nivel>;
   motivos: Record<string, { texto: string; compartido: boolean }>;
   aportacionMaxCent: Centimos;
+  /** Bienes que aceptaría compartir. Tan privado como los puntos. Solo entre los marcados «mucho» o «gustaría». */
+  compartiria?: string[];
 }
 
 export interface BienRecibido extends BienBreve {
   /** Legado aparte: no descuenta de la parte. */
   aparte?: boolean;
-  /** Solo en copropiedad. */
-  porcentaje?: number;
+  /** Solo si se comparte: su fracción y el nombre de las demás personas. `valorCent` sigue siendo el valor del bien entero. */
+  compartido?: { num: number; den: number; con: string[] };
 }
 
 export interface ParteDe {
@@ -109,6 +111,8 @@ export interface Propuesta {
   ajustadaManualmente?: boolean;
   optimo: boolean;
   dependeDeVentas?: boolean;
+  /** Lo que conviene saber antes de responder, para todos. Nunca los avisos dirigidos solo a quien coordina. */
+  avisos?: string[];
 }
 
 /**

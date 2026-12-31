@@ -20,6 +20,7 @@ import { PantallaPropuesta } from '@coherencia/ui';
 - `src/tipos.ts` define lo que necesita cada pantalla. `Propuesta` no tiene sitio para puntos ni límites ajenos.
 - `regla` en `PantallaDecision` dice cómo se cierra el reparto. El acuerdo de todos trae sus textos; las demás reglas llegan con los suyos.
 - `Anillo` y `Logotipo` son las piezas de la identidad. Los colores están en `packages/comun/tema.css`. El anillo es un apoyo: sus datos van siempre también en texto.
+- `compartiria` es tan privado como los puntos: no debe llegar a nadie más, ni decir que no hubo coincidencia. Un bien compartido llega en `compartido`, y su riesgo, en `avisos`.
 - Los textos están en `src/textos/es.ts`. Para otro idioma, `ProveedorTextos` con un objeto del tipo `Textos`.
 - El servidor debe recalcular los puntos a partir de los niveles. Al integrar, `calcularPuntos`, `cupoDe` y `euros` deberían pasar a `packages/comun`.
 - Faltan los estados de carga y de error, que dependen de la API, y la pantalla de reclamar o proponer un intercambio.

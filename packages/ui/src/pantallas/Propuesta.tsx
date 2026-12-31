@@ -4,14 +4,17 @@ import { AvisoLegal, Cabecera, Imagen } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
 import type { Textos } from '../textos/es.js';
 import { useTextos } from '../textos/contexto.js';
-import type { ParteDe, Proceso, Propuesta as Datos } from '../tipos.js';
+import type { BienRecibido, ParteDe, Proceso, Propuesta as Datos } from '../tipos.js';
+
+/** «Piso», o «la mitad de Piso» si se comparte. */
+const nombreConParte = (t: Textos, { nombre, compartido: c }: BienRecibido) => (c ? t.propuesta.parteDe(t.propuesta.parte(c.num, c.den), nombre) : nombre);
 
 /** «Recibes Piso y Piano y aportas 43.000 €». */
 export const fraseResumen = (t: Textos, mia: ParteDe): string => {
   const tp = t.propuesta;
   const importe = euros(Math.abs(mia.importeCent));
   if (!mia.bienes.length) return tp.soloDinero(importe);
-  return tp.recibes(lista(mia.bienes.map((b) => b.nombre))) + (mia.importeCent > 0 ? tp.yRecibes(importe) : mia.importeCent < 0 ? tp.yAportas(importe) : '');
+  return tp.recibes(lista(mia.bienes.map((b) => nombreConParte(t, b)))) + (mia.importeCent > 0 ? tp.yRecibes(importe) : mia.importeCent < 0 ? tp.yAportas(importe) : '');
 };
 
 export interface PropsPropuesta {
@@ -24,7 +27,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
   const tp = t.propuesta;
   const mia = p.personas.find((x) => x.id === p.yo);
   if (!mia) throw new Error('La propuesta no incluye a quien la mira');
-  const avisos = [p.ajustadaManualmente && tp.manual, !p.optimo && !p.ajustadaManualmente && tp.noOptima, p.dependeDeVentas && tp.ventas].filter((x) => typeof x === 'string');
+  const avisos = [p.ajustadaManualmente && tp.manual, !p.optimo && !p.ajustadaManualmente && tp.noOptima, p.dependeDeVentas && tp.ventas, ...(p.avisos ?? [])].filter((x) => typeof x === 'string');
   const s = p.satisfaccion;
 
   return (
@@ -58,8 +61,9 @@ export const PantallaPropuesta = ({ proceso, propuesta: p }: PropsPropuesta) => 
                   <Imagen bien={b} />
                   <div className="co-bien-texto">
                     <h3>{b.nombre}</h3>
-                    <p className="co-bien-valor">{euros(b.valorCent)}</p>
-                    {(b.porcentaje !== undefined || b.aparte) && <p className="co-suave co-bien-origen">{[b.porcentaje !== undefined && tp.porcentaje(b.porcentaje), b.aparte && tp.aparte].filter(Boolean).join(' · ')}</p>}
+                    <p className="co-bien-valor">{b.compartido ? tp.valorEntero(euros(b.valorCent)) : euros(b.valorCent)}</p>
+                    {b.compartido && <p>{tp.compartidoCon(tp.parte(b.compartido.num, b.compartido.den), lista(b.compartido.con))}</p>}
+                    {b.aparte && <p className="co-suave co-bien-origen">{tp.aparte}</p>}
                   </div>
                 </li>
               ))}
@@ -213,7 +217,7 @@ const RepartoCompleto = ({ personas, yo }: { personas: ParteDe[]; yo: string }) 
                 <dt>{tp.enBienes}</dt>
                 <dd>
                   {x.bienes.length
-                    ? lista(x.bienes.map((b) => b.nombre + (b.porcentaje !== undefined ? ` (${tp.porcentaje(b.porcentaje)})` : b.aparte ? ` (${tp.aparte})` : '')))
+                    ? lista(x.bienes.map((b) => nombreConParte(t, b) + (b.aparte ? ` (${tp.aparte})` : '')))
                     : tp.sinBienes}
                   {x.valorBienesCent > 0 && `: ${euros(x.valorBienesCent)}`}
                 </dd>
