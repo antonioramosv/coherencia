@@ -4,7 +4,7 @@ import { SMTPServer } from 'smtp-server';
 import { PUERTOS } from '../playwright.config.ts';
 
 const correos: { para: string; texto: string }[] = [];
-const smtp = new SMTPServer({
+const servidor = () => new SMTPServer({
   authOptional: true,
   disabledCommands: ['STARTTLS'],
   onData(flujo, sesion, listo) {
@@ -17,8 +17,10 @@ const smtp = new SMTPServer({
     });
   },
 });
+/** Recibe los correos de la API mientras dura el archivo de pruebas. */
 export const conCorreo = () => {
-  test.beforeAll(() => new Promise<void>((ok) => void smtp.listen(PUERTOS.smtp, ok)));
+  let smtp: SMTPServer;
+  test.beforeAll(() => new Promise<void>((ok) => { smtp = servidor(); smtp.listen(PUERTOS.smtp, ok); }));
   test.afterAll(() => new Promise<void>((ok) => smtp.close(() => ok())));
 };
 

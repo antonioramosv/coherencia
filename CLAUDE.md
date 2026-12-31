@@ -4,7 +4,7 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto) y 2 (base) terminados. El Hito 3 (patrimonio) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hitos 1 (motor de reparto), 2 (base) y 3 (patrimonio) terminados. El Hito 4 (voluntad y preferencias) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
 
 ## Comandos
 
@@ -22,10 +22,11 @@ Hitos 1 (motor de reparto) y 2 (base) terminados. El Hito 3 (patrimonio) espera 
 
 - `packages/motor`: motor de reparto, puro (Hito 1)
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
+- `packages/catastro`: consultas al Catastro. Pocas y espaciadas: bloquea la IP. Los tests usan respuestas grabadas
 - `packages/documento`: PDF final, con acuerdo o sin él, sin conexión a la API
-- `packages/ui`: pantallas del heredero con datos de ejemplo, sin conexión a la API
-- `apps/api`: NestJS y Prisma (Hito 2)
-- `apps/web`: React y Vite (Hito 2)
+- `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa la del inventario
+- `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
+- `apps/web`: React y Vite. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
 - `docs/`: decisiones, planes, ampliación y prototipos
 
 ## Reglas que no se pueden romper

@@ -15,7 +15,7 @@
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 /* La punta de la chincheta señala el sitio; el círculo lleva cuántos bienes hay */
-.chincheta { display: grid; place-items: center; color: var(--color-verde); }
+.leaflet-marker-icon.chincheta { display: grid; place-items: center; color: var(--color-verde); }
 .chincheta::before { content: ''; position: absolute; left: 6px; top: 4px; width: 32px; height: 32px; border: 3px solid white; border-radius: 50% 50% 0 50%; rotate: 45deg; background: currentColor; box-shadow: 1px 1px 5px rgb(0 0 0 / 40%); }
 .chincheta span { position: relative; top: -4px; min-width: 12px; min-height: 12px; border-radius: 9999px; color: white; font-weight: 600; text-align: center; }
 .chincheta span:empty { background: white; }
@@ -23,4 +23,4 @@
 .chincheta:focus-visible { outline: 3px solid var(--color-tinta); border-radius: 12px; }
 .contorno-parcela { stroke: var(--color-verde); stroke-width: 3; fill: var(--color-verde); fill-opacity: 0.2; }
 .leaflet-container { font: inherit; }
-.leaflet-container a.leaflet-control-zoom-in, .leaflet-container a.leaflet-control-zoom-out { width: 48px; height: 48px; line-height: 48px; }
+.leaflet-container .leaflet-control-zoom a.leaflet-control-zoom-in, .leaflet-container .leaflet-control-zoom a.leaflet-control-zoom-out { width: 48px; height: 48px; line-height: 48px; }
