@@ -17,7 +17,7 @@ Revisado el 31 de diciembre de 2026 con fuentes públicas. No sustituye a un pro
 4. **`PROXIES=1`** detrás de Vercel. Con 0, todas las visitas parecen la misma y comparten límite; con más de los que hay, cualquiera podría saltárselo.
 5. **Verificación en dos pasos** en GitHub, Vercel, Neon, Brevo y el correo de quien administra. Quien entre en Vercel puede leer la clave.
 6. **Web y API en el mismo dominio**, con `/api` redirigido a la API.
-7. **`ADMINISTRADORES`**, con el correo de quien administra (varios, separados por comas), y **`CONTACTO`**, a donde llega el formulario de contacto. Van en el alojamiento, no en el repositorio, y no se enseñan a nadie. `CORREO_DE` lo ve quien recibe un correo si el dominio está autenticado en Brevo: entonces no debe ser ninguno de los dos. Sin `ADMINISTRADORES` nadie puede autorizar correos. Quien entre en ese buzón puede administrar: necesita verificación en dos pasos.
+7. **`ADMINISTRADORES`**, con el correo de quien administra (varios, separados por comas), y **`CONTACTO`**, a donde llega el formulario de contacto. Van en el alojamiento, no en el repositorio, y no se enseñan a nadie. `CORREO_DE` lo ve quien recibe un correo: no debe ser ninguno de los dos. Sin `ADMINISTRADORES` nadie puede autorizar correos. Quien entre en ese buzón puede administrar: necesita verificación en dos pasos.
 8. **`REGISTRO`** se deja vacío mientras sea solo por invitación. Con `abierto` puede registrarse cualquiera.
 
 Para empezar: entrar con el correo de `ADMINISTRADORES`, abrir «Administración» en el menú personal y autorizar los primeros correos.
@@ -36,7 +36,7 @@ El proyecto `coherencia` de Vercel publica la rama por defecto. `vercel.json` lo
 | `APP_URL` | La dirección pública, con `https://` |
 | `CLAVE_MAESTRA`, `CRON_SECRET` | Secretas y distintas |
 | `PROXIES` | `1` |
-| `SMTP_URL`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_DE` | `smtp://smtp-relay.brevo.com:587`, los datos de Brevo y un remitente verificado. Mientras el dominio no esté autenticado, Brevo lo cambia por una dirección suya, y la app no lo pone en ningún otro sitio del correo. Al autenticarlo, tiene que ser otro que no sea el de quien administra |
+| `SMTP_URL`, `SMTP_USUARIO`, `SMTP_CLAVE`, `CORREO_DE` | `smtp://smtp-relay.brevo.com:587`, los datos de Brevo y un remitente verificado que no sea el correo de quien administra. Sin autenticar el dominio, Brevo lo cambia al escribir a Gmail, pero no siempre (comprobado al escribir a un dominio propio) |
 | `VITE_RESPONSABLE` | Quién responde de los datos (art. 13 del RGPD) |
 | `ADMINISTRADORES`, `CONTACTO` | Quién administra y a qué correo llega el formulario de contacto (paso 7) |
 

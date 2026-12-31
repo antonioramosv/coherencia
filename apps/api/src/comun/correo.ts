@@ -50,8 +50,8 @@ export const conTls = (smtp: string) => {
 };
 
 /**
- * Mientras el dominio no esté autenticado, Brevo pone su propio remitente, pero deja el nuestro en la respuesta
- * y en el identificador si no se indican. Ese remitente es el correo de quien administra, que no se enseña a nadie.
+ * Mientras el dominio no esté autenticado, Brevo cambia el remitente en algunos envíos, pero deja el nuestro en la
+ * respuesta y en el identificador si no se indican.
  */
 export const sinRemitente = (appUrl: string) => {
   const { hostname } = new URL(appUrl);
