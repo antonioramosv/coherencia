@@ -20,6 +20,9 @@ import { NuevoBien } from './patrimonio/Nuevo.tsx';
 import { FichaBien } from './patrimonio/Ficha.tsx';
 import { Gestion } from './patrimonio/Gestion.tsx';
 import { Inventario } from './patrimonio/Inventario.tsx';
+import { Cuenta } from './cuenta/Cuenta.tsx';
+import { ConfirmarCorreo, DeshacerCorreo, EliminarCuenta } from './cuenta/desdeCorreo.tsx';
+import { Condiciones, PieLegal, Privacidad } from './cuenta/Legal.tsx';
 import { t, usarIdioma } from './textos/index.ts';
 
 const Marco = () => {
@@ -33,10 +36,16 @@ const Marco = () => {
       <header className="bg-verde text-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4 py-2">
           <Link to="/" className="inline-flex min-h-12 items-center gap-2.5 text-[1.5rem] font-bold lowercase tracking-tight text-white no-underline"><img src="/simbolo-claro.svg" alt="" className="size-7" />{t('app.nombre')}</Link>
-          {yo && <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer px-2 underline underline-offset-4">{t('app.salir')}</button>}
+          {yo && (
+            <div className="flex items-center gap-2">
+              <Link to="/cuenta" className="inline-flex min-h-12 items-center px-2 text-white">{yo.nombre ?? t('cuenta.titulo')}</Link>
+              <button type="button" onClick={() => salir.mutate()} className="min-h-12 cursor-pointer px-2 underline underline-offset-4">{t('app.salir')}</button>
+            </div>
+          )}
         </div>
       </header>
       <Outlet />
+      <PieLegal />
     </>
   );
 };
@@ -71,9 +80,15 @@ createRoot(document.getElementById('raiz')!).render(
             <Route path="entrar" element={<Entrar />} />
             <Route path="entrar/confirmar" element={<Confirmar />} />
             <Route path="invitacion" element={<Invitacion />} />
+            <Route path="privacidad" element={<Privacidad />} />
+            <Route path="condiciones" element={<Condiciones />} />
+            <Route path="cuenta/correo" element={<ConfirmarCorreo />} />
+            <Route path="cuenta/deshacer" element={<DeshacerCorreo />} />
+            <Route path="cuenta/eliminar" element={<EliminarCuenta />} />
             <Route element={<ConSesion />}>
               <Route index element={<Lista />} />
               <Route path="nueva" element={<Nueva />} />
+              <Route path="cuenta" element={<Cuenta />} />
               <Route path="procesos/:procesoId" element={<Proceso />} />
               <Route path="procesos/:procesoId/actividad" element={<Actividad />} />
               <Route path="procesos/:procesoId/voluntad" element={<PaginaVoluntad />} />

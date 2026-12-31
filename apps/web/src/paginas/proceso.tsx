@@ -6,6 +6,7 @@ import { Resumen } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi } from '../api.ts';
 import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { fecha, momento, t } from '../textos/index.ts';
+import { SinAcceso } from '../cuenta/SinAcceso.tsx';
 import { NoExiste } from './noExiste.tsx';
 
 /** Carga el proceso de la URL y se ocupa de la espera y de los errores. */
@@ -52,6 +53,7 @@ export const Proceso = () => (
               ) : (
                 <QueToca p={p} />
               )}
+              <SinAcceso p={p} />
               <Resumen p={p} />
               <div className="grid items-start gap-5 md:grid-cols-2">
                 <Tarjeta>

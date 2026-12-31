@@ -10,6 +10,7 @@ import { registrar } from './eventos.ts';
 import { FasesService } from './fases.service.ts';
 
 const DIAS_INVITACION = 14;
+const CON_INVITACION = ['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA'] as const;
 
 @Injectable()
 export class ParticipantesService {
@@ -39,8 +40,10 @@ export class ParticipantesService {
 
   async cambiar(a: Acceso, id: string, { version, email, ...d }: CambiarParticipante) {
     await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR');
       const p = await this.buscar(tx, a, id);
+      // Quien no tiene acceso puede necesitar otro correo en cualquier momento, por ejemplo tras eliminar su cuenta
+      const soloCorreo = (Object.keys(d) as (keyof typeof d)[]).every((k) => d[k] === undefined || d[k] === p[k]);
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', ...(soloCorreo ? CON_INVITACION : []));
       const cambiaCorreo = email !== undefined && (email ?? null) !== p.email;
       if (cambiaCorreo && p.usuarioId) throw conflicto('YA_ACEPTADA', 'Ya ha entrado con su correo, así que no se puede cambiar.');
       if (d.esArbitro && p.rol !== 'OBSERVADOR') throw new BadRequestException('Solo un observador puede ser árbitro');
@@ -73,7 +76,7 @@ export class ParticipantesService {
   async invitar(a: Acceso, id: string) {
     const secreto = nuevoSecreto();
     const email = await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO', 'PREFERENCIAS');
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', ...CON_INVITACION);
       const p = await this.buscar(tx, a, id);
       if (p.usuarioId) throw conflicto('YA_ACEPTADA', 'Ya ha aceptado la invitación.');
       if (!p.email) throw conflicto('SIN_CORREO', 'Añade antes su correo.');
@@ -88,7 +91,7 @@ export class ParticipantesService {
     this.correo.enviar({
       para: email,
       asunto: 'Te han invitado a Coherencia',
-      texto: `Hola:\n\n${a.yo.nombre} te invita a participar en un reparto familiar con Coherencia.\n\nAbre la invitación aquí:\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.`,
+      texto: `Hola:\n\n${a.yo.nombre} te invita a participar en un reparto familiar con Coherencia.\n\nAbre la invitación aquí:\n\n${config.appUrl}/invitacion#${secreto}\n\nCaduca en ${DIAS_INVITACION} días. Si no conoces a esta persona, puedes ignorar este mensaje.\n\n${a.yo.nombre} nos ha dado tu nombre y tu correo. Cómo los usamos: ${config.appUrl}/privacidad`,
     });
   }
 

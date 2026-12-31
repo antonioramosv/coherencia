@@ -1,6 +1,8 @@
 import { GoneException, HttpException, Injectable } from '@nestjs/common';
 import { conflicto } from '../comun/errores.ts';
 import { Correo } from '../comun/correo.ts';
+import { caducidad } from '../comun/permisos.ts';
+import { nombreDispositivo } from './dispositivo.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import { dentroDe, huella, nuevoSecreto } from '../comun/secretos.ts';
 import { config } from '../config.ts';
@@ -8,7 +10,6 @@ import type { Usuario } from '../generado/client.ts';
 import { registrar } from '../procesos/eventos.ts';
 
 const MINUTOS_ENLACE = 15;
-export const DIAS_SESION = 30;
 const MAX_POR_CORREO = 3;
 const MAX_POR_IP = 20;
 
@@ -39,7 +40,7 @@ export class AccesoService {
     });
   }
 
-  async entrar(secreto: string): Promise<{ sesion: string; procesoId: string | null }> {
+  async entrar(secreto: string, recordar = true, agente?: string): Promise<{ sesion: string; procesoId: string | null }> {
     return this.prisma.$transaction(async (tx) => {
       const hash = huella(secreto);
       // Marcar y comprobar a la vez impide usar dos veces el mismo enlace
@@ -49,7 +50,10 @@ export class AccesoService {
       const usuario = await tx.usuario.upsert({ where: { email: enlace.email }, update: {}, create: { email: enlace.email } });
       const procesoId = enlace.invitacionId ? await this.aceptar(tx, { id: enlace.invitacionId }, usuario) : null;
       const sesion = nuevoSecreto();
-      await tx.sesion.create({ data: { hash: huella(sesion), usuarioId: usuario.id, caducaEn: dentroDe(DIAS_SESION * 24 * 60) } });
+      await tx.sesion.create({ data: { hash: huella(sesion), usuarioId: usuario.id, recordar, dispositivo: nombreDispositivo(agente), caducaEn: caducidad(recordar) } });
+      // Lo caducado ya no sirve para nada: no se guarda
+      await tx.sesion.deleteMany({ where: { caducaEn: { lt: new Date() } } });
+      await tx.enlaceAcceso.deleteMany({ where: { caducaEn: { lt: dentroDe(-24 * 60) } } });
       return { sesion, procesoId };
     });
   }
