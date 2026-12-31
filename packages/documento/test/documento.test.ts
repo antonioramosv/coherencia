@@ -1,8 +1,9 @@
+import type { Alegacion } from '@coherencia/comun';
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Entrada } from '@coherencia/motor';
 import { casoA, casoC, repartir, sinAcuerdo } from '../demo/datos.ts';
-import { DocumentoInvalido, documentoAcuerdo, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
+import { DocumentoInvalido, documentoAcuerdo, documentoHistorial, documentoSinAcuerdo, type DatosAcuerdo, type DatosSinAcuerdo } from '../src/index.ts';
 
 const leer = async (pdf: Uint8Array) => {
   const doc = await getDocument({ data: pdf.slice(), verbosity: 0 }).promise;
@@ -168,4 +169,36 @@ describe('privacidad', () => {
     await colar({ ...a, saldos: a.saldos.map((x) => ({ ...x, satisfaccion: 50, explicacion: ['secreto'] })) }, /saldos\.0/);
     await colar({ ...a, respuestas: a.respuestas.map((r) => ({ ...r, motivo: 'secreto' })) }, /respuestas\.0/);
   });
+});
+
+describe('historial de alegaciones', () => {
+  const base: Alegacion = {
+    id: 'a1', asunto: 'VALOR', bienId: 'b1', sobre: 'Piso', fase: 'INVENTARIO', texto: 'Vale más.', valorCent: 19_000_000, valorAntesCent: 15_000_000, autor: 'Ana', esMia: false, abierta: true,
+    estado: 'RESUELTA', resultado: 'SIN_ACUERDO', porAplicar: false, coordinaConInteres: false, bloquea: false, creadoEn: '2026-12-01T10:00:00.000Z', laVen: ['Marta', 'Ana', 'Bruno'], hayReservados: true,
+    pasos: [{ id: 'p1', tipo: 'ACUERDO_NO_ALCANZADO', resultado: null, texto: null, autor: 'Marta', reservado: false, acuerdoId: 'k1', valorCent: null, creadoEn: '2026-12-16T10:00:00.000Z' }],
+    documentos: [], puedo: [],
+    acuerdos: [{
+      id: 'k1', propuesta: 'Usar la tasación', estado: 'NO_ALCANZADO', lanzadoPor: 'Ana', creadoEn: '2026-12-02T10:00:00.000Z', plazo: '2026-12-15T10:00:00.000Z', cerradoEn: '2026-12-16T10:00:00.000Z', total: 2, respondidas: 1, meToca: false,
+      partes: [
+        { participanteId: 'x1', nombre: 'Ana', respuesta: 'CONFORME', motivo: null, respondidoPor: null, respondidoEn: '2026-12-02T10:00:00.000Z', vistoEn: null },
+        { participanteId: 'x2', nombre: 'Bruno', respuesta: null, motivo: null, respondidoPor: null, respondidoEn: null, vistoEn: '2026-12-03T10:00:00.000Z' },
+      ],
+    }],
+  };
+  const datos = (alegaciones: Alegacion[]) => ({ proceso: 'Familia Vidal', para: 'Bruno', generadoEl: '2026-12-31T10:00:00.000Z', alegaciones });
+
+  it('dice para quién es, qué no se ve y quién no respondió', async () => {
+    const { texto } = await leer(await documentoHistorial(datos([base])));
+    for (const t of ['lo que puede ver Bruno', 'no supone aceptar la herencia', 'Valor que propone: 190.000 €', 'hubo mensajes entre su autor y quien coordina que no aparecen aquí', 'No respondió. La abrió el 3 de diciembre de 2026', 'el desacuerdo queda por escrito'])
+      expect(texto).toContain(t);
+  });
+  it('las ordena por fecha, y los mismos datos dan el mismo archivo', async () => {
+    const xs = [{ ...base, id: 'a2', sobre: 'Coche', creadoEn: '2026-12-05T10:00:00.000Z' }, base];
+    const pdf = await documentoHistorial(datos(xs));
+    const { texto } = await leer(pdf);
+    expect(texto.indexOf('1. Valor: Piso')).toBeGreaterThan(-1);
+    expect(texto.indexOf('2. Valor: Coche')).toBeGreaterThan(texto.indexOf('1. Valor: Piso'));
+    expect(await documentoHistorial(datos(xs))).toEqual(pdf);
+  });
+  it('sin alegaciones también se genera', async () => expect((await leer(await documentoHistorial(datos([])))).texto).toContain('No hay ninguna alegación.'));
 });

@@ -19,7 +19,6 @@ const COMPLETO = {
 type BienCompleto = Prisma.BienGetPayload<{ include: typeof COMPLETO }>;
 
 const dia = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
-const AVISOS = ['BIEN_QUE_FALTA', 'VALOR_CUESTIONADO', 'CONDICION_CUESTIONADA'];
 
 const adjunto = (x: AdjuntoGuardado) => ({ id: x.id, tipo: x.tipo, nombre: x.nombre, mime: x.mime, bytes: x.bytes, paraTodos: x.paraTodos, creadoEn: x.creadoEn.toISOString() });
 const salida = (b: BienCompleto, ve: Set<string>, coordina: boolean): BienSalida => {
@@ -63,14 +62,7 @@ export class BienesService {
       this.prisma.deuda.findMany({ where: { herenciaId: vistas }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.adjunto.findMany({ where: { herenciaId: vistas, ...(coordina ? {} : { paraTodos: true }) }, orderBy: { creadoEn: 'asc' } }),
       this.prisma.comentario.findMany({
-        where: {
-          procesoId: proceso.id,
-          OR: [
-            { bien: { herencias: { some: { herenciaId: vistas } } } },
-            // Puede hablar de una herencia que otros no ven: solo lo leen su autor y quien coordina
-            { bienId: null, ...(coordina ? {} : { autorId: yo.id }) },
-          ],
-        },
+        where: { procesoId: proceso.id, bien: { herencias: { some: { herenciaId: vistas } } } },
         include: { autor: { select: { nombre: true } } },
         orderBy: { creadoEn: 'asc' },
       }),
@@ -90,8 +82,7 @@ export class BienesService {
       deudas: deudas.map((d) => ({ ...d, importeCent: Number(d.importeCent) })),
       documentos: documentos.map((x) => ({ ...adjunto(x), herenciaId: x.herenciaId! })),
       comentarios: comentarios.map((c) => ({
-        id: c.id, bienId: c.bienId, tipo: c.tipo as Inventario['comentarios'][0]['tipo'], texto: c.texto, autor: c.autor.nombre, esMio: c.autorId === yo.id,
-        abierto: AVISOS.includes(c.tipo) && !c.resueltoEn, respuesta: c.respuesta, creadoEn: c.creadoEn.toISOString(),
+        id: c.id, bienId: c.bienId, tipo: c.tipo, texto: c.texto, autor: c.autor.nombre, esMio: c.autorId === yo.id, creadoEn: c.creadoEn.toISOString(),
       })),
       totalCent: [...totales.values()].reduce((s, x) => s + x, 0),
       sinValor: bienes.filter((b) => b.valorCent === null).length,
@@ -164,8 +155,8 @@ export class BienesService {
     const claves = await this.prisma.$transaction(async (tx) => {
       await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
       const b = await this.buscar(tx, a, id);
-      if (await tx.comentario.count({ where: { bienId: id, tipo: { in: ['VALOR_CUESTIONADO', 'CONDICION_CUESTIONADA'] }, resueltoEn: null } }))
-        throw conflicto('AVISO_ABIERTO', 'Responde antes al aviso que hay sobre este bien.');
+      if (await tx.alegacion.count({ where: { bienId: id, estado: { in: ['ABIERTA', 'EN_ACUERDO'] } } }))
+        throw conflicto('ALEGACION_PENDIENTE', 'Hay una alegación pendiente sobre este bien. Resuélvela antes de eliminarlo.');
       const herencias = b.herencias.map((h) => h.herenciaId);
       await this.pedirNuevaConfirmacion(tx, herencias);
       await tx.bien.delete({ where: { id } });

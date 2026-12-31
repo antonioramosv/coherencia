@@ -5,7 +5,7 @@ import { sumanUno } from './fracciones.js';
 export const CATEGORIAS = ['INMUEBLE', 'VEHICULO', 'DINERO', 'INVERSION', 'JOYA', 'MUEBLE', 'ARTE', 'RECUERDO', 'OTRO'] as const;
 export const DESTINOS = ['REPARTIR', 'VENDER', 'DONAR'] as const;
 export const ORIGENES_VALOR = ['TASACION', 'VALOR_REFERENCIA', 'ESTIMACION_ACORDADA', 'ESTIMACION_COORDINADOR'] as const;
-export const TIPOS_COMENTARIO = ['COMENTARIO', 'RECUERDO', 'BIEN_QUE_FALTA', 'VALOR_CUESTIONADO'] as const;
+export const TIPOS_COMENTARIO = ['COMENTARIO', 'RECUERDO'] as const;
 export const TIPOS_ADJUNTO = ['FOTO', 'DOCUMENTO'] as const;
 export type Categoria = (typeof CATEGORIAS)[number];
 
@@ -55,9 +55,7 @@ export const ImportarBienes = z.object({ bienes: z.array(CrearBien).min(1).max(3
 export const CrearDeuda = z.object({ herenciaId: id, concepto: texto(120), importeCent: importe.min(1) });
 export const CambiarDeuda = z.object({ concepto: texto(120), importeCent: importe.min(1), version });
 
-export const CrearComentario = z.object({ tipo: z.enum(TIPOS_COMENTARIO).exclude(['BIEN_QUE_FALTA']), texto: texto(1000) });
-export const AvisarDeBien = z.object({ texto: texto(1000) });
-export const ResolverAviso = z.object({ respuesta: texto(1000) });
+export const CrearComentario = z.object({ tipo: z.enum(TIPOS_COMENTARIO), texto: texto(1000) });
 /** Llega como formulario, por eso son textos. */
 export const SubirAdjunto = z.object({ tipo: z.enum(TIPOS_ADJUNTO), paraTodos: z.enum(['true', 'false']).default('true') });
 
@@ -94,13 +92,11 @@ export const Adjunto = z.object({
 export const DocumentoDeHerencia = Adjunto.extend({ herenciaId: id });
 export const Comentario = z.object({
   id,
-  bienId: id.nullable(),
+  bienId: id,
   tipo: z.enum(TIPOS_COMENTARIO),
   texto: z.string(),
   autor: z.string(),
   esMio: z.boolean(),
-  abierto: z.boolean(),
-  respuesta: z.string().nullable(),
   creadoEn: z.string(),
 });
 export const FALTAS = ['VALOR', 'FOTO', 'DOCUMENTO', 'IDENTIFICAR'] as const;
@@ -139,7 +135,7 @@ export const Bien = z.object({
   version,
 });
 export const Deuda = z.object({ id, herenciaId: id, concepto: z.string(), importeCent: z.number(), version });
-export const PENDIENTES_INVENTARIO = ['SIN_BIENES', 'BIEN_SIN_VALOR', 'AVISO_ABIERTO', 'SIN_CONFIRMAR'] as const;
+export const PENDIENTES_INVENTARIO = ['SIN_BIENES', 'BIEN_SIN_VALOR', 'ALEGACION_PENDIENTE', 'SIN_CONFIRMAR'] as const;
 export const Inventario = z.object({
   fase: z.string(),
   bienes: z.array(Bien),
@@ -159,7 +155,7 @@ export const Inventario = z.object({
   /** Última versión congelada. */
   versionCongelada: z.number().nullable(),
   /** Solo para quien coordina. */
-  pendientes: z.array(z.object({ codigo: z.enum(PENDIENTES_INVENTARIO), bienId: id.optional(), participanteId: id.optional() })),
+  pendientes: z.array(z.object({ codigo: z.enum(PENDIENTES_INVENTARIO), bienId: id.optional(), participanteId: id.optional(), alegacionId: id.optional() })),
 });
 
 const Resumen = z.object({

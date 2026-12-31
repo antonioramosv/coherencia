@@ -1,4 +1,4 @@
-import type { DetalleProceso, Evento, Inventario, ResumenProceso, Yo } from '@coherencia/comun';
+import type { Alegacion, DetalleProceso, Evento, Inventario, ResumenProceso, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { t } from './textos/index.ts';
 
@@ -41,6 +41,7 @@ export const consultas = {
   procesos: queryOptions({ queryKey: ['procesos'], queryFn: () => llamar<ResumenProceso[]>('GET', '/procesos') }),
   proceso: (id: string) => queryOptions({ queryKey: ['procesos', id], queryFn: () => llamar<DetalleProceso>('GET', `/procesos/${id}`) }),
   inventario: (id: string) => queryOptions({ queryKey: ['procesos', id, 'inventario'], queryFn: () => llamar<Inventario>('GET', `/procesos/${id}/inventario`) }),
+  alegaciones: (id: string) => queryOptions({ queryKey: ['procesos', id, 'alegaciones'], queryFn: () => llamar<Alegacion[]>('GET', `/procesos/${id}/alegaciones`) }),
   actividad: (id: string) => queryOptions({ queryKey: ['procesos', id, 'actividad'], queryFn: () => llamar<Evento[]>('GET', `/procesos/${id}/actividad`) }),
 };
 
@@ -61,5 +62,11 @@ export const subirArchivo = (procesoId: string, lugar: `bienes/${string}/adjunto
   f.set('paraTodos', String(paraTodos));
   f.set('archivo', archivo);
   return llamar<{ id: string }>('POST', `/procesos/${procesoId}/${lugar}`, f);
+};
+export const subirDocumentoDeAlegacion = (procesoId: string, alegacionId: string, archivo: File) => {
+  if (archivo.size > 15 * 1024 * 1024) return Promise.reject(new Error(t('bien.pesa')));
+  const f = new FormData();
+  f.set('archivo', archivo);
+  return llamar<{ id: string }>('POST', `/procesos/${procesoId}/alegaciones/${alegacionId}/documentos`, f);
 };
 export const urlAdjunto = (procesoId: string, id: string) => `/api/procesos/${procesoId}/adjuntos/${id}`;

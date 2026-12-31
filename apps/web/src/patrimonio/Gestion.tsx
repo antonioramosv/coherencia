@@ -1,7 +1,8 @@
-import { type Bien, type Comentario, type DetalleProceso, type Deuda, euros, type Inventario, leerEuros } from '@coherencia/comun';
+import { type Bien, type DetalleProceso, type Deuda, euros, type Inventario, leerEuros } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
+import { Pendientes } from '../alegaciones/comun.tsx';
 import { consultas, llamar, urlAdjunto, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Campo, Cargando, Enlace, Fallo, nombreDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { fecha, t } from '../textos/index.ts';
@@ -15,7 +16,7 @@ type P = { p: DetalleProceso; inv: Inventario };
 
 const haceUnAnio = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10);
 const Bienes = ({ p, inv }: P) => {
-  const conAviso = new Set(inv.comentarios.filter((c) => c.abierto).map((c) => c.bienId));
+  const conAlegacion = new Set(useQuery(consultas.alegaciones(p.id)).data?.filter((x) => x.bloquea).map((x) => x.bienId));
   const foto = (b: Bien) => b.adjuntos.find((x) => x.tipo === 'FOTO');
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -25,7 +26,7 @@ const Bienes = ({ p, inv }: P) => {
             {foto(b) && <img src={urlAdjunto(p.id, foto(b)!.id)} alt="" loading="lazy" className="aspect-4/3 w-full rounded-xl bg-linea object-cover" />}
             <h3><Link to={`/procesos/${p.id}/bienes/${b.id}`}>{b.nombre}</Link></h3>
             <p>{t(`cat.${b.categoria}`)}{b.netoCent !== null && <> · <strong>{euros(b.netoCent)}</strong></>}</p>
-            {conAviso.has(b.id) && <p className="rounded-xl bg-verde-claro p-2 font-semibold">{t('pat.avisoAbierto')}</p>}
+            {conAlegacion.has(b.id) && <p className="rounded-xl bg-verde-claro p-2 font-semibold">{t('pat.alegacionAbierta')}</p>}
             {b.fechaValor && b.fechaValor < haceUnAnio && <p className="text-base text-suave">{t('pat.valorAntiguo', { fecha: fecha(b.fechaValor) })}</p>}
             <p className="text-base text-suave">{b.faltas.length ? t('pat.falta', { cosas: b.faltas.map((x) => t(`falta.${x}`)).join(', ') }) : t('pat.completo')}</p>
           </Tarjeta>
@@ -112,24 +113,6 @@ const Importar = ({ p, cerrar }: { p: DetalleProceso; cerrar: () => void }) => {
   );
 };
 
-const Aviso = ({ p, inv, c }: P & { c: Comentario }) => {
-  const [respuesta, setRespuesta] = useState('');
-  const cambio = useCambio(p.id);
-  const bien = inv.bienes.find((b) => b.id === c.bienId);
-  return (
-    <li className="grid gap-3 py-4">
-      <h3>{t(c.tipo === 'BIEN_QUE_FALTA' ? 'avi.BIEN_QUE_FALTA' : 'avi.VALOR_CUESTIONADO', { autor: c.autor, bien: bien?.nombre ?? '' })}</h3>
-      <p>{c.texto}</p>
-      {bien && <p><Link to={`/procesos/${p.id}/bienes/${bien.id}`}>{t('pat.abrir', { nombre: bien.nombre })}</Link></p>}
-      <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); cambio.mutate({ metodo: 'POST', ruta: `/comentarios/${c.id}/respuesta`, cuerpo: { respuesta } }); }}>
-        <AreaTexto etiqueta={t('avi.respuesta')} ayuda={t('avi.respuestaAyuda')} required maxLength={1000} value={respuesta} onChange={(e) => setRespuesta(e.target.value)} />
-        <Fallo error={cambio.error} />
-        <p><Boton type="submit" estilo="secundario" disabled={cambio.isPending}>{t('avi.responder')}</Boton></p>
-      </form>
-    </li>
-  );
-};
-
 /** Cambia de fase. `useCambio` vuelve a pedir el proceso, y la pantalla se adapta. */
 const useFase = (procesoId: string, alTerminar?: () => void) => {
   const qc = useQueryClient();
@@ -143,14 +126,12 @@ const useFase = (procesoId: string, alTerminar?: () => void) => {
 const Seguimiento = ({ p, inv }: P) => {
   const [motivo, setMotivo] = useState('');
   const fase = useFase(p.id);
-  const abiertos = inv.comentarios.filter((c) => c.abierto);
   const faltan = inv.pendientes.filter((x) => x.codigo === 'SIN_CONFIRMAR');
   const bloqueado = inv.pendientes.length > faltan.length;
   return (
     <>
       <Tarjeta>
-        <h2>{t('avi.titulo')}</h2>
-        {abiertos.length ? <ul className="divide-y divide-linea">{abiertos.map((c) => <Aviso key={c.id} p={p} inv={inv} c={c} />)}</ul> : <p className="mt-2">{t('avi.ninguno')}</p>}
+        <Pendientes p={p} />
       </Tarjeta>
       <Tarjeta className="grid gap-4">
         <h2>{t('seg.titulo')}</h2>

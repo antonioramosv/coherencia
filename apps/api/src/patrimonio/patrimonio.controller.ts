@@ -5,10 +5,10 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
 import { ZodResponse } from 'nestjs-zod';
 import {
-  AvisarDeBienDto, CambiarAdjuntoDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
-  CrearComentarioDto, CrearDeudaDto, ImportarBienesDto, InventarioDto, ResolverAvisoDto, RespuestaCatastroDto, SubirAdjuntoDto,
+  CambiarAdjuntoDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
+  CrearComentarioDto, CrearDeudaDto, ImportarBienesDto, InventarioDto, RespuestaCatastroDto, SubirAdjuntoDto,
 } from '../comun/dto.ts';
-import { type Acceso, AccesoActual, Permitir } from '../comun/permisos.ts';
+import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
 import { AdjuntosService } from './adjuntos.service.ts';
 import { MAX_BYTES } from './archivos.ts';
@@ -18,8 +18,6 @@ import { CatastroService } from './catastro.service.ts';
 import { ComentariosService } from './comentarios.service.ts';
 import { PdfService } from './pdf.service.ts';
 
-/** Quien participa con voz: todos menos quien observa. */
-const ConVoz = () => Permitir('COORDINADOR', 'HEREDERO', 'REPRESENTANTE');
 
 const ConArchivo = () => applyDecorators(
   UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: MAX_BYTES, files: 1, fields: 5 } })), ApiConsumes('multipart/form-data'), ApiBody({ type: SubirAdjuntoDto }),
@@ -110,21 +108,8 @@ export class PatrimonioController {
   }
 
   @Post('bienes/:bienId/comentarios') @ConVoz()
-  async comentar(@AccesoActual() a: Acceso, @Param('bienId') id: string, @Body() d: CrearComentarioDto) {
-    const c = await this.comentarios.crear(a, id, d);
-    if (d.tipo === 'VALOR_CUESTIONADO') await this.avisos.avisoCreado(a);
-    return c;
-  }
-  @Post('avisos') @ConVoz()
-  async avisar(@AccesoActual() a: Acceso, @Body() d: AvisarDeBienDto) {
-    const c = await this.comentarios.bienQueFalta(a, d.texto);
-    await this.avisos.avisoCreado(a);
-    return c;
-  }
-  @Post('comentarios/:comentarioId/respuesta') @HttpCode(204)
-  async resolver(@AccesoActual() a: Acceso, @Param('comentarioId') id: string, @Body() d: ResolverAvisoDto) {
-    await this.comentarios.resolver(a, id, d.respuesta);
-    await this.avisos.avisoResuelto(a, id);
+  comentar(@AccesoActual() a: Acceso, @Param('bienId') id: string, @Body() d: CrearComentarioDto) {
+    return this.comentarios.crear(a, id, d);
   }
   @Delete('comentarios/:comentarioId') @HttpCode(204) @ConVoz()
   eliminarComentario(@AccesoActual() a: Acceso, @Param('comentarioId') id: string) {

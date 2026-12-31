@@ -3,6 +3,9 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from '@nestjs/core';
 import { ZodSerializerInterceptor, ZodValidationPipe } from 'nestjs-zod';
 import { AccesoController } from './acceso/acceso.controller.ts';
 import { AccesoService } from './acceso/acceso.service.ts';
+import { AlegacionesController } from './alegaciones/alegaciones.controller.ts';
+import { AlegacionesService } from './alegaciones/alegaciones.service.ts';
+import { HistorialService } from './alegaciones/historial.service.ts';
 import { Correo, CorreoSmtp } from './comun/correo.ts';
 import { PrismaFilter } from './comun/errores.ts';
 import { ProcesoGuard, SesionGuard } from './comun/permisos.ts';
@@ -22,10 +25,10 @@ import { ProcesosController } from './procesos/procesos.controller.ts';
 import { ProcesosService } from './procesos/procesos.service.ts';
 
 @Module({
-  controllers: [AccesoController, ProcesosController, PatrimonioController, MapaController],
+  controllers: [AccesoController, ProcesosController, PatrimonioController, AlegacionesController, MapaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
-    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService,
+    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa

@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import request from 'supertest';
@@ -19,9 +20,11 @@ export const arrancar = async () => {
   const prisma = app.get(PrismaService);
   const http = () => request(app.getHttpServer());
   let n = 0;
+  // Los archivos de tests comparten base: sin esto, repetirían correos y agotarían el límite de enlaces
+  const serie = randomUUID().slice(0, 8);
   /** Cada persona llega desde una IP simulada distinta, para no agotar el límite. */
   const entrar = async (nombre: string) => {
-    const email = `${nombre}${++n}@ejemplo.es`;
+    const email = `${nombre}${++n}.${serie}@ejemplo.es`;
     await http().post('/api/acceso/enlace').send({ email }).expect(202);
     return conEnlace(email);
   };

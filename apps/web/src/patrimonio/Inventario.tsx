@@ -1,8 +1,9 @@
 import type { Bien, DetalleProceso, Inventario as Datos } from '@coherencia/comun';
-import { type AvisoEnviado, type Bien as BienUi, type Categoria, FichaBien, type OrigenValor, PantallaInventario } from '@coherencia/ui';
+import { type Bien as BienUi, type Categoria, FichaBien, type OrigenValor, PantallaInventario } from '@coherencia/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { SobreEsto } from '../alegaciones/comun.tsx';
 import { consultas, urlAdjunto, useCambio } from '../api.ts';
 import { Boton, Cargando, Fallo, nombreDe } from '../componentes.tsx';
 import { Documentos } from './Documentos.tsx';
@@ -14,7 +15,6 @@ const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien): BienUi => {
     url: urlAdjunto(p.id, x.id), alt: t('bien.fotoDe', { n: i + 1, nombre: b.nombre }),
   }));
   const suyos = inv.comentarios.filter((c) => c.bienId === b.id);
-  const aviso = (c: Datos['comentarios'][0]): AvisoEnviado => ({ id: c.id, autor: c.autor, texto: c.texto, respuesta: c.respuesta ?? undefined });
   const c = b.catastro;
   const datos = [
     b.direccion && { etiqueta: t('bien.direccion'), valor: b.direccion },
@@ -28,7 +28,7 @@ const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien): BienUi => {
     descripcion: b.descripcion ?? undefined, origenValor: (b.origenValor ?? 'ESTIMACION_COORDINADOR').toLowerCase() as OrigenValor, fechaValor: b.fechaValor ?? '',
     herencia: p.herencias.length > 1 ? b.herencias.map((h) => nombreDe(p, h.herenciaId)).join(', ') : undefined,
     datos: datos.length ? datos : undefined, fuenteDatos: c ? t('cata.fuente', { fecha: fecha(c.consultadoEn) }) : undefined,
-    recuerdos: suyos.filter((x) => x.tipo === 'RECUERDO'), comentarios: suyos.filter((x) => x.tipo === 'COMENTARIO'), avisos: suyos.filter((x) => x.tipo === 'VALOR_CUESTIONADO').map(aviso),
+    recuerdos: suyos.filter((x) => x.tipo === 'RECUERDO'), comentarios: suyos.filter((x) => x.tipo === 'COMENTARIO'),
   };
 };
 
@@ -46,7 +46,8 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
   const elegido = inv.bienes.find((b) => b.id === enMapa);
   const recordar = (id: string, texto: string) => enviar(`/bienes/${id}/comentarios`, { tipo: 'RECUERDO', texto });
   const comentar = (id: string, texto: string) => enviar(`/bienes/${id}/comentarios`, { tipo: 'COMENTARIO', texto });
-  const cuestionar = (id: string, texto: string) => enviar(`/bienes/${id}/comentarios`, { tipo: 'VALOR_CUESTIONADO', texto });
+  // Se puede alegar también con el inventario cerrado: lo decide la fase, no esta pantalla
+  const alegaciones = (bienId?: string) => <SobreEsto p={p} bienId={bienId} />;
   return (
     <>
       <PantallaInventario
@@ -56,11 +57,10 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
         deudasCent={inv.deudas.reduce((s, d) => s + d.importeCent, 0)}
         parteCent={inv.parteCent ?? undefined}
         soloLectura={!inv.debeConfirmar}
-        avisos={inv.comentarios.filter((c) => c.tipo === 'BIEN_QUE_FALTA').map((c) => ({ id: c.id, autor: c.autor, texto: c.texto, respuesta: c.respuesta ?? undefined }))}
         confirmado={inv.confirmado}
         onRecuerdo={recordar}
         onComentario={comentar}
-        onAviso={(a) => (a.bienId ? cuestionar(a.bienId, a.texto) : enviar('/avisos', { texto: a.texto }))}
+        alegaciones={alegaciones}
         onConfirmar={() => void enviar('/inventario/confirmacion')}
       />
       <div className="mx-auto grid max-w-5xl gap-5 px-4 pb-8">
@@ -75,7 +75,7 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
       {elegido && (
         <div className="co-app">
           <FichaBien bien={paraPantalla(p, inv, elegido)} soloLectura={!inv.debeConfirmar} onCerrar={() => setEnMapa(undefined)}
-            onRecuerdo={(x) => recordar(elegido.id, x)} onComentario={(x) => comentar(elegido.id, x)} onAviso={(_, x) => cuestionar(elegido.id, x)} />
+            onRecuerdo={(x) => recordar(elegido.id, x)} onComentario={(x) => comentar(elegido.id, x)} alegaciones={alegaciones(elegido.id)} />
         </div>
       )}
     </>

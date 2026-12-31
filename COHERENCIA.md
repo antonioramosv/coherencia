@@ -97,11 +97,22 @@ El coordinador sube el testamento y añade cada condición con su cláusula. Tod
 
 La app avisa si las condiciones se contradicen. No interpreta el testamento: si un legado va aparte o una donación cuenta lo confirma un profesional.
 
+### 3.3 Alegaciones y acuerdos
+Un único circuito, disponible desde el inventario hasta la aceptación. Todo queda por escrito y no se puede cambiar ni borrar.
+
+1. **Presentar.** Empieza reservada a su autor y a quien coordina, salvo que su autor la abra a todos.
+2. **Responder.** Quien coordina la acepta, la acepta en parte o no la acepta, con motivo. Si se acepta, se abre a todas las personas afectadas.
+3. **Conformidad.** Su autor dice si está conforme con la respuesta. Si no, el asunto sigue vivo.
+4. **Acuerdo.** Quien coordina o su autor lo piden a todas las personas afectadas, que ven entonces la alegación. Hace falta el sí de todas, y el silencio no cuenta como un sí.
+5. **Hacer el cambio o dejar constancia.** Se anota qué se cambió, o que no hubo acuerdo y se sigue adelante.
+
+El detalle está en `docs/decisiones.md`, AL-1 a AL-15.
+
 ### Fase 1. Inventario: "Esto es lo que hay" (14 días)
 - Los herederos reciben la invitación y ven los bienes con fotos, descripción, valor y origen de ese valor.
-- Pueden comentar, avisar de un **bien que falta** o **cuestionar un valor** o una condición.
+- Pueden comentar y presentar **alegaciones**: un bien que falta o que sobra, un dato, una descripción, un valor, una deuda o una condición. El circuito es el mismo en todas las fases (3.3).
 - Pueden añadir recuerdos a un bien ("aquí aprendimos a nadar"), visibles para todos.
-- **Para avanzar:** avisos resueltos, todos los bienes valorados y cada heredero ha confirmado haber visto el inventario. El coordinador puede avanzar sin una confirmación si indica el motivo, que queda registrado.
+- **Para avanzar:** alegaciones resueltas, todos los bienes valorados y cada heredero ha confirmado haber visto el inventario. El coordinador puede avanzar sin una confirmación si indica el motivo, que queda registrado.
 - Al avanzar, el inventario se **congela** como versión. Cambiarlo después obliga a volver a esta fase.
 
 ### Fase 2. Preferencias: "Qué te gustaría" (14 días)
@@ -135,6 +146,7 @@ Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los d
 - Tipos: valor incorrecto, error de datos, preferencia no tenida en cuenta, propuesta de intercambio, otro.
 - Cada reclamación va ligada a un bien o a la propuesta completa y exige una explicación.
 - **Intercambio directo:** un heredero propone a otro cambiar bienes. Si ambos aceptan y las cuentas cuadran, se incorpora a la siguiente versión.
+- Usan el circuito de alegaciones (3.3).
 - El coordinador responde a todas: *aceptada*, *aceptada en parte* o *rechazada*, siempre con motivo.
 - Las reclamaciones de valor o de datos aceptadas crean una nueva versión del inventario y recalculan. Las demás crean una nueva versión de la propuesta.
 - No hay un máximo de versiones: con unanimidad se repite hasta que todos acepten. Si se alarga, la app sugiere mediar o cerrar sin acuerdo, pero lo decide quien coordina.
@@ -303,13 +315,16 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **Adjunto** | bien o herencia, tipo (foto o documento), clave_almacenamiento, visible_para |
 | **Deuda** | herencia, concepto, importe_cent |
 | **InventarioVersion** | proceso, número, contenido congelado (JSON), publicado_en |
-| **Comentario** | bien, autor, texto, tipo (comentario, recuerdo, bien que falta, valor cuestionado, condición cuestionada), estado |
+| **Comentario** | bien, autor, texto, tipo (comentario, recuerdo) |
 | **EnvioPreferencias** | participante, inventario_version, aportacion_max_cent, enviado_en |
 | **Preferencia** | envío, bien, nivel, puntos, aceptaria_compartir, motivo, motivo_compartido |
 | **Propuesta** | proceso, inventario_version, número, estado, entrada_motor (JSON), version_motor, optimo, ajustada_manualmente |
 | **Asignacion** | propuesta, bien, participante, parte_num, parte_den (1/1 salvo copropiedad), obligatoria, aparte, motivo |
 | **Saldo** | propuesta, participante, importe_cent, detalle por herencia (JSON), satisfacción, explicación |
-| **Reclamacion** | propuesta, autor, bien, tipo, texto, estado, respuesta, resuelta_por |
+| **Alegacion** | proceso, autor, asunto, bien, herencias, fase, texto, valor propuesto, abierta, estado, resultado, por_aplicar |
+| **AlegacionPaso** | alegación, autor, tipo, resultado, texto, reservado. Solo de inserción |
+| **Acuerdo** | alegación, propuesta, lanzado_por, plazo, estado |
+| **AcuerdoParte** | acuerdo, participante, respuesta, motivo, respondido_por, visto_en |
 | **Intercambio** | propuesta, de, a, bienes_ofrecidos, bienes_pedidos, estado |
 | **Aceptacion** | propuesta, participante, decisión, motivo, fecha |
 | **Evento** | proceso, actor, acción, datos (JSON), visibilidad |
@@ -330,7 +345,10 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | Preferencias, fase cerrada | Sí | Sí | No | No |
 | Motivo marcado "compartir" | Tras el cierre | Sí | Tras publicar | No |
 | Aportación máxima | Tras el cierre | Sí | No | No |
-| Reclamaciones y respuestas | Sí | Sí | Sí | Sí |
+| Alegación reservada | Sí | Sí | No | No |
+| Alegación abierta | Sí | Sí | Si les afecta | Sí |
+| Respuesta a un acuerdo abierto | Solo si ha respondido | Sí | No | No |
+| Respuesta a un acuerdo cerrado | Sí | Sí | Si les afecta | Sí |
 
 - Con varias herencias, quien solo hereda en una no ve los bienes de las demás. Sí ve que existe una compensación entre ellas.
 - Los permisos se aplican en el **servidor**. Si el coordinador pide preferencias en fase abierta, la API responde 403 y no incluye los datos en ningún otro endpoint.
@@ -451,7 +469,7 @@ Un hito cada vez. No se empieza el siguiente hasta que el actual pasa sus tests.
 *Hecho cuando:* un usuario sin relación con un proceso recibe 404 en todos sus endpoints.
 
 **Hito 3. Patrimonio.** Fases 0 y 1, Catastro, mapa, fotos, comentarios, avisos, PDF del patrimonio y congelación de versión.
-*Hecho cuando:* se puede identificar un inmueble desde su dirección, y no se puede avanzar con cuotas que no suman 1 ni con avisos abiertos.
+*Hecho cuando:* se puede identificar un inmueble desde su dirección, y no se puede avanzar con cuotas que no suman 1 ni con alegaciones pendientes.
 
 **Hito 4. Voluntad y preferencias.** Condiciones de origen y fase 2 completa.
 *Hecho cuando:* pasan los tests de toda la tabla de privacidad, incluido el coordinador que hereda.

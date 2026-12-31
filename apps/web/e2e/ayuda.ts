@@ -48,3 +48,20 @@ export const entrar = async (page: Page, correo: string) => {
   await boton(page, 'Entrar').click();
   await expect(page).toHaveURL(/\/$/);
 };
+/** Llama a la API con la sesión de esa página. */
+export const apiDe = (page: Page) => async (metodo: 'GET' | 'POST' | 'PUT', ruta: string, data?: object) => {
+  const r = await page.evaluate(async ([m, u, d]) => {
+    const x = await fetch(`/api/${u}`, { method: m, ...(d ? { headers: { 'Content-Type': 'application/json' }, body: d } : {}) });
+    return { estado: x.status, texto: await x.text() };
+  }, [metodo, ruta, data && JSON.stringify(data)] as const);
+  expect(r.estado, r.texto).toBeLessThan(300);
+  return r.texto ? JSON.parse(r.texto) : null;
+};
+/** Acepta la invitación que le llegó por correo y entra. */
+export const aceptar = async (page: Page, correo: string) => {
+  await page.goto(await enlaceDe(correo, '/invitacion'));
+  await boton(page, 'Continuar').click();
+  await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
+  await page.goto(await enlaceDe(correo, '/entrar/confirmar'));
+  await boton(page, 'Entrar').click();
+};
