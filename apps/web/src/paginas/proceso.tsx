@@ -2,6 +2,7 @@ import { type DetalleProceso, escribirFraccion } from '@coherencia/comun';
 import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
+import { Resumen } from '../alegaciones/comun.tsx';
 import { consultas, type ErrorApi } from '../api.ts';
 import { Cargando, Enlace, Fallo, LineaDeFases, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { fecha, momento, t } from '../textos/index.ts';
@@ -36,6 +37,7 @@ export const Proceso = () => (
                   <p><Enlace a="patrimonio">{t(p.miRol === 'COORDINADOR' && p.fase === 'INVENTARIO' ? 'proceso.gestionar' : 'proceso.verInventario')}</Enlace></p>
                 </div>
               )}
+              <Resumen p={p} />
               <div className="grid items-start gap-5 md:grid-cols-2">
                 <Tarjeta>
                   <h2>{t('proceso.personas')}</h2>

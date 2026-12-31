@@ -49,6 +49,7 @@ export const documentoHistorial = async ({ proceso, para, generadoEl, alegacione
     `Contiene lo que puede ver ${para} en esa fecha. Otras personas pueden ver más o menos.`,
     'Lo escrito en la app no se puede cambiar ni borrar después. Estar conforme con un punto no supone aceptar la herencia ni el reparto.',
     'Las propuestas de una negociación son confidenciales: no se pueden llevar a un juicio salvo que todos lo autoricen. Consulta con un profesional antes de usar este documento fuera de la familia.',
+    AVISO,
   ]);
   const orden = [...alegaciones].sort((a, b) => a.creadoEn.localeCompare(b.creadoEn));
   if (!orden.length) l.p('No hay ninguna alegación.');
@@ -79,7 +80,5 @@ export const documentoHistorial = async ({ proceso, para, generadoEl, alegacione
     }
     for (const k of x.acuerdos.filter((y) => y.estado === 'ABIERTO')) l.p(`Han respondido ${k.respondidas} de ${k.total}. El plazo termina el ${fecha(k.plazo)}.`);
   });
-  l.separar(20).hueco(60);
-  l.p(AVISO, { color: COLOR.suave });
   return l.terminar(`Historial de alegaciones · ${proceso}`);
 };

@@ -2,6 +2,7 @@ import type { Bien, Comentario, DetalleProceso } from '@coherencia/comun';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { SobreEsto } from '../alegaciones/comun.tsx';
 import { consultas, llamar, urlAdjunto, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Cargando, Fallo, Tarjeta, Titulo } from '../componentes.tsx';
 import { NoExiste } from '../paginas/noExiste.tsx';
@@ -95,8 +96,7 @@ const Comentarios = ({ p, b, puede, comentarios }: P & { comentarios: Comentario
           <li key={c.id} className="py-3">
             <p>{c.tipo === 'RECUERDO' ? `«${c.texto}»` : c.texto}</p>
             <p className="text-base text-suave">{c.autor}</p>
-            {c.respuesta && <p>{t('avi.tuRespuesta', { texto: c.respuesta })}</p>}
-            {c.esMio && puede && !c.respuesta && <Boton estilo="discreto" onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/comentarios/${c.id}` })}>{t('com.quitar')}</Boton>}
+            {c.esMio && puede && <Boton estilo="discreto" onClick={() => cambio.mutate({ metodo: 'DELETE', ruta: `/comentarios/${c.id}` })}>{t('com.quitar')}</Boton>}
           </li>
         ))}
       </ul>
@@ -151,6 +151,7 @@ const Contenido = ({ p, bienId }: { p: DetalleProceso; bienId: string }) => {
         <ListaDocumentos procesoId={p.id} documentos={b.adjuntos.filter((x) => x.tipo === 'DOCUMENTO')} puede={comun.puede} />
         {comun.puede && <Subir procesoId={p.id} lugar={`bienes/${b.id}/adjuntos`} tipo="DOCUMENTO" />}
       </Tarjeta>
+      <Tarjeta><SobreEsto p={p} bienId={b.id} /></Tarjeta>
       <Comentarios {...comun} comentarios={data.comentarios.filter((c) => c.bienId === b.id)} />
       {comun.puede && <Eliminar {...comun} />}
     </div>

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { boton, conCorreo, enlaceDe, entrar, otraPersona, revisar } from './ayuda.ts';
+import { apiDe, boton, conCorreo, enlaceDe, entrar, otraPersona, revisar } from './ayuda.ts';
 
 conCorreo();
 /** Un PNG liso de 64 × 48. */
@@ -9,14 +9,7 @@ const pdf = (name: string) => ({ name, mimeType: 'application/pdf', buffer: Buff
 test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser }) => {
   test.setTimeout(120_000);
   await entrar(page, 'coordina@ejemplo.es');
-  const api = async (metodo: 'POST' | 'PUT', ruta: string, data: object) => {
-    const r = await page.evaluate(async ([m, u, d]) => {
-      const x = await fetch(`/api/${u}`, { method: m, headers: { 'Content-Type': 'application/json' }, body: d });
-      return { estado: x.status, texto: await x.text() };
-    }, [metodo, ruta, JSON.stringify(data)] as const);
-    expect(r.estado, r.texto).toBeLessThan(300);
-    return r.texto ? JSON.parse(r.texto) : null;
-  };
+  const api = apiDe(page);
   const { id } = await api('POST', 'procesos', { nombre: 'Familia Vidal', miNombre: 'Marta', herencia: { nombre: 'Herencia de Rosa', fallecidoNombre: 'Rosa Vidal', territorio: 'GALICIA' } });
   const personas: Record<string, string> = {};
   for (const n of ['Ana', 'Bruno']) personas[n] = (await api('POST', `procesos/${id}/participantes`, { nombre: n, email: `${n.toLowerCase()}2@ejemplo.es`, rol: 'HEREDERO' })).id;
@@ -104,7 +97,7 @@ test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser })
   });
 
   const ana = await otraPersona(browser);
-  await test.step('Ana ve lo que hay, avisa y confirma', async () => {
+  await test.step('Ana ve lo que hay, alega y confirma', async () => {
     await ana.goto(await enlaceDe('ana2@ejemplo.es', '/invitacion'));
     await boton(ana, 'Continuar').click();
     await expect(ana.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
@@ -124,24 +117,29 @@ test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser })
     await boton(ana, 'Guardar recuerdo').click();
     await expect(ficha.getByText('Aquí hacía los deberes.').first()).toBeVisible();
     await ana.keyboard.press('Escape');
-    await boton(ana, 'Falta un bien').click();
-    await ana.getByRole('dialog').getByRole('textbox').fill('El coche de mamá');
-    await ana.getByRole('dialog').getByRole('button', { name: 'Enviar aviso' }).click();
-    await expect(ana.getByText('El coche de mamá').first()).toBeVisible();
-    await ana.keyboard.press('Escape');
+    await ana.getByRole('link', { name: 'Presentar una alegación' }).click();
+    await ana.getByLabel('¿Sobre qué quieres alegar?').selectOption('Falta un bien');
+    await ana.getByLabel('Explica qué ocurre').fill('El coche de mamá');
+    await boton(ana, 'Enviar la alegación').click();
+    await expect(ana.getByText('Alegación enviada')).toBeVisible();
+    await ana.goto(`/procesos/${id}/patrimonio`);
+    await expect(ana.getByRole('link', { name: 'Falta un bien: Herencia de Rosa' })).toBeVisible();
     await boton(ana, 'He visto el inventario').click();
     await expect(ana.getByText('Has confirmado que has visto el inventario')).toBeVisible();
   });
 
-  await test.step('no se puede cerrar con un aviso abierto; al responder, sí', async () => {
+  await test.step('no se puede cerrar con una alegación pendiente; al responder, sí', async () => {
     await page.getByRole('link', { name: 'Gestionar el inventario' }).click();
-    await expect(page.getByText('Ana dice que falta un bien')).toBeVisible();
     await expect(boton(page, 'Cerrar el inventario')).toHaveCount(0);
-    await expect(page.getByText('Antes hay que responder los avisos')).toBeVisible();
+    await expect(page.getByText('Antes hay que resolver las alegaciones pendientes')).toBeVisible();
     await revisar(page);
-    await page.getByLabel('Tu respuesta').fill('Se vendió en 2024. Subo el justificante.');
-    await boton(page, 'Responder y cerrar el aviso').click();
-    await expect(page.getByText('No hay avisos por responder.')).toBeVisible();
+    await page.getByRole('link', { name: 'Falta un bien: Herencia de Rosa' }).click();
+    await page.getByLabel('No aceptarla').check();
+    await page.getByLabel('Explica los motivos').fill('Se vendió en 2024. Subo el justificante.');
+    await boton(page, 'Enviar la respuesta').click();
+    await expect(page.getByText('Marta respondió: no aceptada')).toBeVisible();
+    await page.goto(`/procesos/${id}/patrimonio`);
+    await expect(page.getByText('No hay alegaciones pendientes.')).toBeVisible();
     await expect(page.getByText('Falta Bruno')).toBeVisible();
     await expect(page.getByText('Falta Ana')).toHaveCount(0);
     await page.getByLabel('¿Por qué sigues sin esas confirmaciones?').fill('Bruno está de viaje y lo hemos hablado.');
@@ -149,7 +147,8 @@ test('de reunir el patrimonio a cerrar el inventario', async ({ page, browser })
     await expect(page.getByText('El inventario está cerrado (versión 1).')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Añadir un inmueble' })).toHaveCount(0);
     await revisar(page);
-    await ana.reload();
+    await ana.goto(`/procesos/${id}/alegaciones`);
+    await ana.getByRole('link', { name: 'Falta un bien: Herencia de Rosa' }).click();
     await expect(ana.getByText('Se vendió en 2024. Subo el justificante.').first()).toBeVisible();
     await revisar(ana);
   });

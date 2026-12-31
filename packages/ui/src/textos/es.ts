@@ -38,7 +38,7 @@ export const es = {
 
   inventario: {
     titulo: 'El patrimonio, bien a bien',
-    intro: 'Mira cada bien con calma. Si falta algo o un dato no te cuadra, puedes avisar.',
+    intro: 'Mira cada bien con calma. Si falta algo o algo no te cuadra, puedes decirlo.',
     total: 'Lo que hay para repartir',
     grupos: { inmuebles: 'Inmuebles', objetos: 'Vehículos y objetos', dinero: 'Dinero e inversiones' },
     dinero: 'Dinero en cuentas',
@@ -77,7 +77,7 @@ export const es = {
     confirmar: 'He visto el inventario',
     confirmarAyuda: 'Confirmar no significa estar de acuerdo con el reparto. Solo indica que has visto lo que hay.',
     confirmado: 'Has confirmado que has visto el inventario',
-    confirmadoAyuda: 'Puedes seguir mirándolo, añadir recuerdos y enviar avisos mientras la fase esté abierta.',
+    confirmadoAyuda: 'Puedes seguir mirándolo, añadir recuerdos y decir lo que no te cuadre mientras la fase esté abierta.',
   },
 
   preferencias: {

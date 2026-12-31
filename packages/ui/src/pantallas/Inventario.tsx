@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Anillo, type Tono } from '../componentes/anillo.js';
 import { AvisoLegal, Boton, Cabecera, Dialogo, FormularioTexto, Hecho, Imagen } from '../componentes/basicos.js';
 import { euros, fecha } from '../formato.js';
@@ -25,11 +25,13 @@ export interface PropsInventario {
   /** Si devuelven false, el texto se conserva para volver a intentarlo. */
   onRecuerdo: (bienId: string, texto: string) => void | Promise<boolean>;
   onComentario?: (bienId: string, texto: string) => void | Promise<boolean>;
-  onAviso: (aviso: Aviso) => void | Promise<boolean>;
+  onAviso?: (aviso: Aviso) => void | Promise<boolean>;
+  /** Lo que la app enseña para alegar, sobre un bien o sobre todo el inventario. Sustituye a los avisos, y sale también en solo lectura. */
+  alegaciones?: (bienId?: string) => ReactNode;
   onConfirmar: () => void;
 }
 
-export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, soloLectura = false, avisos = [], confirmado, onRecuerdo, onComentario, onAviso, onConfirmar }: PropsInventario) => {
+export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0, parteCent, soloLectura = false, avisos = [], confirmado, onRecuerdo, onComentario, onAviso, alegaciones, onConfirmar }: PropsInventario) => {
   const t = useTextos();
   const ti = t.inventario;
   const [abierto, setAbierto] = useState<string>();
@@ -127,7 +129,8 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
               <Boton onClick={onConfirmar}>{ti.confirmar}</Boton>
             </div>
           )}
-          {!soloLectura && (
+          {alegaciones?.()}
+          {!soloLectura && onAviso && (
             <Boton tono="secundario" onClick={() => setFalta(true)}>
               {ti.falta}
             </Boton>
@@ -144,10 +147,11 @@ export const PantallaInventario = ({ proceso, bienes, dineroCent, deudasCent = 0
           soloLectura={soloLectura}
           onRecuerdo={(texto) => onRecuerdo(bien.id, texto)}
           onComentario={onComentario && ((texto) => onComentario(bien.id, texto))}
-          onAviso={(tipo, texto) => onAviso({ tipo, bienId: bien.id, texto })}
+          onAviso={onAviso && ((tipo, texto) => onAviso({ tipo, bienId: bien.id, texto }))}
+          alegaciones={alegaciones?.(bien.id)}
         />
       )}
-      {falta && (
+      {falta && onAviso && (
         <Dialogo titulo={ti.falta} onCerrar={() => setFalta(false)}>
           <FormularioTexto
             etiqueta={ti.faltaEtiqueta}
@@ -186,13 +190,14 @@ export interface PropsFichaBien {
   onComentario?: (texto: string) => void | Promise<boolean>;
   onCerrar: () => void;
   onRecuerdo: (texto: string) => void | Promise<boolean>;
-  onAviso: (tipo: 'valor_cuestionado' | 'condicion_cuestionada', texto: string) => void | Promise<boolean>;
+  onAviso?: (tipo: 'valor_cuestionado' | 'condicion_cuestionada', texto: string) => void | Promise<boolean>;
+  alegaciones?: ReactNode;
 }
 
-export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onComentario, onAviso }: PropsFichaBien) => {
+export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onComentario, onAviso, alegaciones }: PropsFichaBien) => {
   const t = useTextos();
   const ti = t.inventario;
-  const aviso = (tipo: 'valor_cuestionado' | 'condicion_cuestionada', titulo: string, etiqueta: string) => !soloLectura && (
+  const aviso = (tipo: 'valor_cuestionado' | 'condicion_cuestionada', titulo: string, etiqueta: string) => !soloLectura && onAviso && (
     <details className="co-desplegable">
       <summary>{titulo}</summary>
       <FormularioTexto etiqueta={etiqueta} ayuda={ti.avisoAyuda} boton={ti.enviarAviso} hecho={ti.avisoEnviado} onEnviar={(texto) => onAviso(tipo, texto)} />
@@ -251,6 +256,7 @@ export const FichaBien = ({ bien, soloLectura = false, onCerrar, onRecuerdo, onC
           )}
           {!soloLectura && <FormularioTexto etiqueta={ti.nuevoRecuerdo} ayuda={ti.nuevoRecuerdoAyuda} boton={ti.guardarRecuerdo} hecho={ti.recuerdoGuardado} onEnviar={onRecuerdo} />}
         </section>
+        {alegaciones}
         {bien.avisos?.length ? <Avisos avisos={bien.avisos} /> : null}
         {(bien.comentarios?.length || (onComentario && !soloLectura)) && (
           <section>

@@ -5,6 +5,9 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes } from 'react-rout
 import { cliente, consultas, llamar } from './api.ts';
 import { Boton, Cargando, Fallo } from './componentes.tsx';
 import './estilos.css';
+import { DetalleAlegacion } from './alegaciones/Detalle.tsx';
+import { ListaAlegaciones } from './alegaciones/Lista.tsx';
+import { NuevaAlegacion } from './alegaciones/Nueva.tsx';
 import { Confirmar, Entrar, Invitacion } from './paginas/acceso.tsx';
 import { Lista, Nueva } from './paginas/lista.tsx';
 import { NoExiste } from './paginas/noExiste.tsx';
@@ -67,6 +70,9 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="nueva" element={<Nueva />} />
               <Route path="procesos/:procesoId" element={<Proceso />} />
               <Route path="procesos/:procesoId/actividad" element={<Actividad />} />
+              <Route path="procesos/:procesoId/alegaciones" element={<ListaAlegaciones />} />
+              <Route path="procesos/:procesoId/alegaciones/nueva" element={<NuevaAlegacion />} />
+              <Route path="procesos/:procesoId/alegaciones/:alegacionId" element={<DetalleAlegacion />} />
               <Route path="procesos/:procesoId/bienes/nuevo/:que" element={<NuevoBien />} />
               <Route path="procesos/:procesoId/bienes/:bienId" element={<FichaBien />} />
               <Route path="procesos/:procesoId/preparar/:paso" element={<Preparar />} />

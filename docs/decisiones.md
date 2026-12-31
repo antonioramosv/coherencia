@@ -38,7 +38,7 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 32 | 2026-12-31 | El PDF se dibuja con PDFKit, no a partir de HTML. | No necesita un navegador en el servidor, y es accesible y fácil de instalar en Windows. |
 | 33 | 2026-12-31 | El mapa es el del IGN y se sirve a través de la API. | El navegador no revela a terceros qué zona mira cada persona. |
 | 34 | 2026-12-31 | La foto y el plano oficiales del Catastro no se guardan ni se muestran: se enlaza a su sede. Los datos y el contorno dibujado sobre el mapa citan la fuente. | Su licencia no permite difundir la información original (consulta legal, punto 21). |
-| 35 | 2026-12-31 | Un aviso de «bien que falta» solo lo leen su autor y quien coordina. | Puede hablar de una herencia que otras personas no ven. |
+| 35 | 2026-12-31 | Sustituida por AL-1: los avisos son ahora alegaciones. | Un único circuito para todas las fases. |
 | 36 | 2026-12-31 | Si cambia el valor, los bienes o las deudas, se borra la confirmación de quien ya había visto esa herencia. | Confirmó otra cosa. No basta con haber entrado alguna vez. |
 | 37 | 2026-12-31 | Quien coordina no confirma el inventario, y quien representa confirma por su representado. | Quien coordina lo ha preparado. |
 | 38 | 2026-12-31 | El motivo para seguir sin una confirmación se guarda con la versión congelada, no en el registro. | El registro no se puede borrar y el motivo puede contener datos personales. El registro sí indica que faltaban confirmaciones. |
@@ -61,12 +61,34 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-1 | 2026-12-31 | Las preferencias se rellenan en tres pasos: bienes, dinero y revisar. | Una sola cosa cada vez, pensando en el móvil y en personas mayores. |
 | UI-2 | 2026-12-31 | Un bien sin marcar cuenta como «Me da igual», y la revisión lo indica. | No obliga a contestar todo, y evita dar por respondido algo que no se ha visto. |
 | UI-3 | 2026-12-31 | El motivo es reservado salvo que la persona marque compartirlo. | Es la opción más privada. |
-| UI-4 | 2026-12-31 | Retirada: ya no hay rechazo, sino alegación (decisión 28). | Falta decidir en el Hito 6 quién lee cada alegación. |
+| UI-4 | 2026-12-31 | Retirada: ya no hay rechazo, sino alegación (decisión 28). | Quién lee cada alegación está en AL-1. El Hito 6 usa el mismo circuito. |
 | UI-5 | 2026-12-31 | En la aceptación se ve cuántas personas han respondido, no quiénes ni qué. | Evita la presión sobre quien falta. Con dos personas, se deduce igualmente quién ha respondido. |
 | UI-6 | 2026-12-31 | Con dos personas no se muestra el mínimo del grupo. | Revelaría la satisfacción de la otra (punto 5 de `plan-hito-1.md`). |
 | UI-7 | 2026-12-31 | Identidad: un anillo que se cierra como símbolo y para explicar el reparto, y fotos grandes de los bienes. Fondo blanco, berenjena y letra Figtree. | Elección de Antonio, que pide además un tono serio: colores apagados, formas contenidas y sin adornos. Sustituye al fondo crudo, el verde y la serifa de la sección 7. |
 | UI-8 | 2026-12-31 | En el anillo, la vuelta completa es la parte de cada persona. Lo que aporta va por fuera, en el color del dinero. | Así se ve que todas las partes se completan, y aportar no parece una pérdida. |
-| UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). |
+| UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). Al conectarla, debe explicar AL-1. |
+
+## Alegaciones y acuerdos
+
+Circuito único para todas las fases, desde el inventario hasta la aceptación. Lo pidió Antonio el 2026-12-31: garantista y por escrito, pensando en hermanos enemistados. AL-1 está pendiente de su confirmación.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| AL-1 | 2026-12-31 | Una alegación empieza reservada a su autor (con quien le representa o a quien representa) y a quien coordina. Se abre a todas las personas afectadas si se acepta, si se pide un acuerdo o si lo deciden su autor o quien coordina. Antes de escribir se dice quién la leerá. | Nadie se entera de un conflicto que no le afecta, y nadie se queda sin saber algo que cambia lo de todos. |
+| AL-2 | 2026-12-31 | Personas afectadas son las que tienen cuota en las herencias de que se trata, sus representantes y quienes observan. | No se revela nada de una herencia a quien no puede verla. |
+| AL-3 | 2026-12-31 | Una vez abierta, no se vuelve a reservar. Se abren el texto y los documentos. Los mensajes anteriores siguen reservados, y a los demás se les dice que existieron. | Quien escribió en reserva contaba con ello, pero ocultar que hubo conversación sería peor. |
+| AL-4 | 2026-12-31 | Un acuerdo necesita el sí de todas las personas afectadas. No responder nunca cuenta como un sí. Quien lo pide consta como conforme. | Consulta legal, punto 18. |
+| AL-5 | 2026-12-31 | Hasta que se cierra, cada persona ve solo su respuesta. Quien coordina ve quién ha respondido, no qué. Al cerrarse, todas ven todo. Las respuestas no se cambian. | Evita presiones y deja claro qué dijo cada una. |
+| AL-6 | 2026-12-31 | Si faltan respuestas, solo se puede cerrar sin acuerdo cuando vence el plazo. | Hacerlo antes revelaría que alguien ha dicho que no. |
+| AL-7 | 2026-12-31 | Tras la respuesta de quien coordina, el autor dice si está conforme con esa respuesta concreta. Si no lo está, vuelve a abrirse y puede pedir un acuerdo. También puede pedirlo si pasan 7 días sin respuesta. | Quien coordina no puede dejar un asunto en silencio. |
+| AL-8 | 2026-12-31 | Si quien coordina hereda en lo que se discute, no puede cerrarlo por su cuenta: hace falta la conformidad del autor, la del árbitro (si está abierta) o un acuerdo. | Sección 2 de la especificación, aplicada a todas las fases. |
+| AL-9 | 2026-12-31 | Si un acuerdo no sale, quien coordina puede proponer otro, responder o dejar constancia del desacuerdo y seguir. | Una sola persona no debe bloquear el proceso sin fin, y conserva sus derechos fuera de la app. |
+| AL-10 | 2026-12-31 | No se pasa de fase con alegaciones sin responder, acuerdos abiertos o cambios aceptados sin hacer. Una respuesta que espera la conformidad de su autor no bloquea, salvo en el caso de AL-8. | Callar no puede parar a los demás. |
+| AL-11 | 2026-12-31 | Aceptar no cambia el dato por sí solo: quien coordina lo cambia en su sitio y cuenta aquí qué ha hecho. En un valor, se guarda la cifra que quedó. | Es lo más simple y permite comprobar el cambio. |
+| AL-12 | 2026-12-31 | La base de datos impide borrar o reescribir la historia. Borrar datos personales por obligación legal necesitará un procedimiento propio, todavía por hacer. | Es lo que da valor a la trazabilidad. |
+| AL-13 | 2026-12-31 | El registro de actividad y los correos no llevan el contenido, y los de una alegación reservada solo los recibe quien puede verla. | Decisión 20 y sección 6. |
+| AL-14 | 2026-12-31 | Cada persona descarga en PDF la historia que puede ver. Indica que estar conforme no supone aceptar la herencia y que las propuestas son confidenciales. | Consulta legal, puntos 9, 12 y 18. |
+| AL-15 | 2026-12-31 | Se pide no escribir preferencias en una alegación, pero no se puede impedir. | Es texto libre. |
 
 ## Documento final en PDF
 

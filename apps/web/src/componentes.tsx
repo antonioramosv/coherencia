@@ -53,7 +53,7 @@ export const Opciones = <T extends string>({ titulo, nombre, valor, cambiar, opc
     <div className="mt-1 grid gap-2">
       {opciones.map((o) => (
         <label key={o.valor} className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border-2 px-3 py-2 ${valor === o.valor ? 'border-verde bg-verde-claro' : 'border-linea bg-white'}`}>
-          <input type="radio" name={nombre} value={o.valor} checked={valor === o.valor} onChange={() => cambiar(o.valor)} className="size-5 shrink-0 accent-verde" />
+          <input type="radio" required name={nombre} value={o.valor} checked={valor === o.valor} onChange={() => cambiar(o.valor)} className="size-5 shrink-0 accent-verde" />
           <span>{o.texto}{o.ayuda && <span className="block text-base text-suave">{o.ayuda}</span>}</span>
         </label>
       ))}
