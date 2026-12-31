@@ -1,5 +1,5 @@
 import { QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { StrictMode } from 'react';
+import { type ReactNode, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Outlet, Route, Routes } from 'react-router';
 import { cliente, consultas } from './api.ts';
@@ -26,6 +26,8 @@ import { NuevoBien } from './patrimonio/Nuevo.tsx';
 import { FichaBien } from './patrimonio/Ficha.tsx';
 import { Gestion } from './patrimonio/Gestion.tsx';
 import { Inventario } from './patrimonio/Inventario.tsx';
+import { useEnInicio } from './inicio/cabecera.tsx';
+import { Inicio } from './inicio/Inicio.tsx';
 import { Cuenta } from './cuenta/Cuenta.tsx';
 import { PaginaDemo } from './demo/Demo.tsx';
 import { ConfirmarCorreo, DeshacerCorreo, EliminarCuenta } from './cuenta/desdeCorreo.tsx';
@@ -34,12 +36,15 @@ import { t } from './textos/index.ts';
 
 const Patrimonio = () => <ConProceso>{(p) => (p.miRol === 'COORDINADOR' ? <Gestion p={p} /> : <Inventario p={p} />)}</ConProceso>;
 
-const ConSesion = () => {
+const ConSesion = ({ children }: { children?: ReactNode }) => {
   const yo = useQuery(consultas.yo);
   if (yo.isPending) return <main className="p-5"><Cargando /></main>;
   if (yo.error) return <main className="p-5"><Fallo error={yo.error} /><Boton estilo="secundario" onClick={() => void yo.refetch()}>{t('app.volver')}</Boton></main>;
-  return yo.data ? <Outlet /> : <Navigate to="/entrar" replace />;
+  return yo.data ? children ?? <Outlet /> : <Navigate to="/entrar" replace />;
 };
+
+/** Sin sesión, la página de inicio. Con ella, sus herencias. */
+const Raiz = () => (useEnInicio() ? <Inicio /> : <Pagina><ConSesion><Lista /></ConSesion></Pagina>);
 
 createRoot(document.getElementById('raiz')!).render(
   <StrictMode>
@@ -69,6 +74,7 @@ createRoot(document.getElementById('raiz')!).render(
                 <Route path="preparar/:paso" element={<Preparar />} />
               </Route>
             </Route>
+            <Route index element={<Raiz />} />
             <Route element={<Pagina />}>
               <Route path="demo" element={<PaginaDemo />} />
               <Route path="entrar" element={<Entrar />} />
@@ -80,7 +86,6 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="cuenta/deshacer" element={<DeshacerCorreo />} />
               <Route path="cuenta/eliminar" element={<EliminarCuenta />} />
               <Route element={<ConSesion />}>
-                <Route index element={<Lista />} />
                 <Route path="nueva" element={<Nueva />} />
                 <Route path="cuenta" element={<Cuenta />} />
               </Route>

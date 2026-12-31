@@ -2,9 +2,8 @@ import { Link } from 'react-router';
 import { Titulo } from '../componentes.tsx';
 import { type Clave, t } from '../textos/index.ts';
 
-/** Se indican al compilar, para que no queden en un repositorio público. */
+/** Se indica al compilar, para que no quede en un repositorio público. */
 const RESPONSABLE = import.meta.env.VITE_RESPONSABLE || t('legal.sinResponsable');
-export const CONTACTO = import.meta.env.VITE_CONTACTO || t('legal.sinResponsable');
 
 const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]][] }) => (
   <article className="mx-auto grid max-w-prose gap-6">
@@ -12,7 +11,7 @@ const Documento = ({ titulo, partes }: { titulo: Clave; partes: [Clave, Clave[]]
     {partes.map(([apartado, parrafos]) => (
       <section key={apartado} className="grid gap-2">
         <h2>{t(apartado)}</h2>
-        {parrafos.map((p) => <p key={p}>{t(p, { responsable: RESPONSABLE, contacto: CONTACTO })}</p>)}
+        {parrafos.map((p) => <p key={p}>{t(p, { responsable: RESPONSABLE })}</p>)}
       </section>
     ))}
   </article>

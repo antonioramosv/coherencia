@@ -105,6 +105,9 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-25 | 2026-12-31 | El menú tiene como mucho seis módulos: Resumen, Inventario, Preferencias, Reparto, Alegaciones y Mensajes. Lo demás son secciones dentro de ellos (Actividad en Resumen; Deudas, Documentos, Testamento y Cierre en Inventario; Acuerdo, Intercambios, Reunión y Simulador en Reparto). Las direcciones no cambian. Mientras no hay propuesta, el módulo Reparto se llama Simulador. | Antonio vio demasiadas pestañas para una función tan concreta. |
 | UI-26 | 2026-12-31 | Si la sección abierta ya da nombre a la pantalla, el título no se repite a la vista, pero sigue ahí para los lectores de pantalla. Todas las páginas comparten ancho máximo y márgenes. | Evita decirlo dos veces y deja la página alineada con la cabecera y el menú. |
 | UI-27 | 2026-12-31 | La «puesta en común» se llama «reunión» en la app y en los correos, y la «voluntad», «testamento». | Son las palabras habituales, y más formales. |
+| UI-28 | 2026-12-31 | Sin sesión, «/» es una página de inicio con qué hace Coherencia, y enlaces al registro (`/registro`) y a la entrada. No menciona la demo: Antonio la facilita a quien se la pide. Con sesión, «/» son sus herencias. | Lo pidió Antonio: lo primero que se vea no debe ser la herramienta, y una demo abierta gastaría recursos sin necesidad. |
+| UI-29 | 2026-12-31 | Una sola rueda explica las cinco fases con el caso A de la especificación, y al final se puede usar. Las cuentas son las del simulador, en el navegador. | Se entiende viendo el mismo ejemplo del README y de la demo, sin capturas que haya que rehacer. |
+| UI-30 | 2026-12-31 | La página de inicio se enseña sin esperar a la API. El navegador anota si la última vez había sesión, sin decir de quién, para no enseñarla a quien ya ha entrado. | En el alojamiento gratuito, el primer arranque de la API puede tardar. |
 
 ## Alegaciones y acuerdos
 
@@ -177,7 +180,7 @@ Con prefijo propio, como las pantallas. Conectado a la API en el Hito 6 (CI-11).
 | CU-9 | 2026-12-31 | Eliminar la cuenta se confirma desde el correo. | No se puede deshacer. |
 | CU-10 | 2026-12-31 | El nombre se corrige también en las herencias, y queda en el registro. No puede coincidir con el de otra persona de la misma herencia. | Derecho de rectificación, sin confundir quién dijo qué. |
 | CU-11 | 2026-12-31 | La descarga es un JSON con lo que la persona aportó, sin datos de los demás. De los documentos lleva solo el nombre. | Arts. 15 y 20 del RGPD. |
-| CU-12 | 2026-12-31 | El responsable y el contacto se indican al compilar la web (`VITE_RESPONSABLE` y `VITE_CONTACTO`). | El repositorio es público. |
+| CU-12 | 2026-12-31 | El responsable se indica al compilar la web (`VITE_RESPONSABLE`). Su correo no aparece en la web ni como remitente: es también el de la cuenta administradora. | El repositorio es público, y así es más difícil atacarla. |
 | CU-13 | 2026-12-31 | Cada persona puede poner una foto suya, voluntaria. La ven solo quienes comparten una herencia con ella. Se guarda recortada a 480 px, sin los metadatos del archivo, entra en la descarga de datos y se borra con la cuenta. Sin foto, sus iniciales. | En un reparto entre familiares, reconocer una cara es más rápido que leer un nombre. |
 
 ## Motor: cambios por la ley

@@ -46,3 +46,7 @@
 .contorno-parcela { stroke: var(--color-verde); stroke-width: 3; fill: var(--color-verde); fill-opacity: 0.2; }
 .leaflet-container { font: inherit; }
 .leaflet-container .leaflet-control-zoom a.leaflet-control-zoom-in, .leaflet-container .leaflet-control-zoom a.leaflet-control-zoom-out { width: 48px; height: 48px; line-height: 48px; }
+/* Página de inicio: las piezas del anillo encajan al abrirla */
+.pieza { animation: encajar .9s cubic-bezier(.2, .8, .2, 1) backwards; }
+@keyframes encajar { from { translate: var(--x) var(--y); opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) { html:has(.inicio) { scroll-behavior: smooth; } }

@@ -34,12 +34,17 @@ export const llamar = async <T>(metodo: string, ruta: string, cuerpo?: unknown):
   );
 };
 
+/** Solo si la última vez había sesión, para no enseñar la página de inicio mientras se comprueba. No identifica a nadie. */
+const MARCA = 'con-sesion';
+export const habiaSesion = () => { try { return localStorage.getItem(MARCA) !== null; } catch { return false; } };
+const recordarSesion = (hay: boolean) => { try { if (hay) localStorage.setItem(MARCA, ''); else localStorage.removeItem(MARCA); } catch { /* sin almacenamiento, se ve un momento la de inicio */ } };
+
 export const cliente = new QueryClient({
   defaultOptions: { queries: { retry: (n, e) => n < 2 && !(e instanceof ErrorApi && e.estado >= 400 && e.estado < 500) } },
 });
 
 export const consultas = {
-  yo: queryOptions({ queryKey: ['yo'], queryFn: () => llamar<Yo>('GET', '/yo').catch((e: ErrorApi) => (e.estado === 401 ? null : Promise.reject(e))) }),
+  yo: queryOptions({ queryKey: ['yo'], queryFn: () => llamar<Yo>('GET', '/yo').catch((e: ErrorApi) => (e.estado === 401 ? null : Promise.reject(e))).then((yo) => { recordarSesion(!!yo); return yo; }) }),
   demo: queryOptions({ queryKey: ['demo'], queryFn: () => llamar<EstadoDemo>('GET', '/demo'), staleTime: Infinity }),
   sesiones: queryOptions({ queryKey: ['cuenta', 'sesiones'], queryFn: () => llamar<SesionAbierta[]>('GET', '/yo/sesiones') }),
   misHerencias: queryOptions({ queryKey: ['procesos', 'cuenta'], queryFn: () => llamar<HerenciaDeCuenta[]>('GET', '/yo/herencias') }),

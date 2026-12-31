@@ -85,7 +85,7 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await boton(page, /Cerrar la sesión de/).click();
     await expect(boton(page, /Cerrar la sesión de/)).toHaveCount(0);
     await tableta.reload();
-    await expect(tableta.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+    await expect(tableta.getByRole('link', { name: 'Entrar' })).toBeVisible();
   });
 
   await test.step('descarga sus datos', async () => {
@@ -126,6 +126,6 @@ test('perfil, sesiones, cambio de correo, relevo y eliminar la cuenta', async ({
     await boton(lucia, 'Eliminar definitivamente').click();
     await expect(lucia.getByRole('heading', { name: 'Tu cuenta se ha eliminado' })).toBeVisible();
     await lucia.goto('/');
-    await expect(lucia.getByRole('heading', { name: 'Entrar' })).toBeVisible();
+    await expect(lucia.getByRole('link', { name: 'Entrar' })).toBeVisible();
   });
 });

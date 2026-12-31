@@ -46,6 +46,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/cierre` y `apps/web/src/acuerdo`: respuestas, intercambios, puesta en común, cierre y PDF final (CI-1 a CI-14). Los cambios acordados pasan por `propuesta/cambios.service.ts`, que nunca dice si se supera un límite
 - `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
 - `apps/web`: React y Vite. El menú y los módulos están en `src/marco.tsx`, y las piezas de la cabecera (recorrido, buscador, cambio de herencia, menú personal), en `src/armazon`. Donde salga una persona, `src/personas/Persona.tsx` pone su foto o sus iniciales; un módulo con varias pantallas las lleva en `secciones`, y `Vistas` alterna dos vistas de la misma pantalla. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
+- `apps/web/src/inicio`: página de inicio, lo que ve quien llega sin sesión (UI-28 a UI-30). Su ejemplo está en `ejemplo.ts` y no usa la API
 - `docs/`: decisiones, planes, ampliación y prototipos
 
 ## Reglas que no se pueden romper

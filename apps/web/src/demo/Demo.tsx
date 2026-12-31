@@ -4,7 +4,6 @@ import { useEffect, useId, useRef } from 'react';
 import { Navigate, useMatch, useNavigate } from 'react-router';
 import { consultas, type ErrorApi, llamar } from '../api.ts';
 import { Boton, Fallo, Titulo } from '../componentes.tsx';
-import { CONTACTO } from '../cuenta/Legal.tsx';
 import { Portada, useSecreto } from '../paginas/acceso.tsx';
 import { hora, t } from '../textos/index.ts';
 
@@ -47,7 +46,7 @@ export const PaginaDemo = () => {
   const fallo = yo.error ?? demo.error ?? entrar.error;
   if (demo.data?.personaje) return <Navigate to="/" replace />;
   if (!token || estado === 410 || estado === 400)
-    return <Portada><Titulo>{t('demo.cerrada')}</Titulo><p>{t('demo.pedir', { contacto: CONTACTO })}</p></Portada>;
+    return <Portada><Titulo>{t('demo.cerrada')}</Titulo><p>{t('demo.pedir')}</p></Portada>;
   return (
     <Portada>
       <Titulo>{t('demo.titulo')}</Titulo>
