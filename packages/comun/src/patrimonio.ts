@@ -27,6 +27,8 @@ const bien = {
   valorCent: importe.nullish(),
   /** Hipoteca u otra deuda ligada al bien. Se resta de su valor. */
   cargaCent: importe.default(0),
+  /** Lo que resta valor y va siempre con el bien: un usufructo de otra persona o una servidumbre. */
+  gravamenCent: importe.default(0),
   origenValor: z.enum(ORIGENES_VALOR).nullish(),
   fechaValor: fecha.nullish(),
   destino: z.enum(DESTINOS).default('REPARTIR'),
@@ -40,11 +42,11 @@ const bien = {
 const objetoBien = z.object(bien);
 const coherente = (b: z.infer<typeof objetoBien>, ctx: z.RefinementCtx) => {
   const falla = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message });
-  if (b.valorCent != null && b.cargaCent > b.valorCent) falla('cargaCent', 'La deuda ligada al bien no puede superar su valor');
+  if (b.valorCent != null && b.cargaCent + b.gravamenCent > b.valorCent) falla('cargaCent', 'Lo que se resta no puede superar el valor del bien');
   if (b.valorCent != null && (!b.origenValor || !b.fechaValor)) falla('origenValor', 'Indica de dónde sale el valor y su fecha');
   if (!sumanUno(b.herencias)) falla('herencias', 'Las partes de cada herencia deben sumar 1');
   if (new Set(b.herencias.map((h) => h.herenciaId)).size !== b.herencias.length) falla('herencias', 'Hay herencias repetidas');
-  if (b.categoria === 'DINERO' && (b.herencias.length > 1 || b.destino !== 'REPARTIR' || b.cargaCent)) falla('categoria', 'El dinero pertenece a una sola herencia y no tiene cargas');
+  if (b.categoria === 'DINERO' && (b.herencias.length > 1 || b.destino !== 'REPARTIR' || b.cargaCent || b.gravamenCent)) falla('categoria', 'El dinero pertenece a una sola herencia y no tiene cargas');
   if ((b.lat == null) !== (b.lon == null)) falla('lat', 'Faltan coordenadas');
 };
 export const CrearBien = objetoBien.superRefine(coherente);
@@ -62,7 +64,7 @@ export const SubirAdjunto = z.object({ tipo: z.enum(TIPOS_ADJUNTO), paraTodos: z
 export const CambiarAdjunto = z.object({ paraTodos: z.boolean() });
 
 export const CambiarFase = z.object({
-  a: z.enum(['INVENTARIO', 'PREFERENCIAS']),
+  a: z.enum(['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA']),
   plazoDias: z.number().int().min(1).max(180).default(14),
   /** Obligatorio para seguir sin la confirmación de alguien. */
   motivo: texto(500).nullish(),
@@ -118,6 +120,7 @@ export const Bien = z.object({
   descripcion: z.string().nullable(),
   valorCent: z.number().nullable(),
   cargaCent: z.number(),
+  gravamenCent: z.number(),
   origenValor: z.enum(ORIGENES_VALOR).nullable(),
   fechaValor: z.string().nullable(),
   destino: z.enum(DESTINOS),
@@ -135,7 +138,7 @@ export const Bien = z.object({
   version,
 });
 export const Deuda = z.object({ id, herenciaId: id, concepto: z.string(), importeCent: z.number(), version });
-export const PENDIENTES_INVENTARIO = ['SIN_BIENES', 'BIEN_SIN_VALOR', 'ALEGACION_PENDIENTE', 'SIN_CONFIRMAR'] as const;
+export const PENDIENTES_INVENTARIO = ['SIN_BIENES', 'BIEN_SIN_VALOR', 'ALEGACION_PENDIENTE', 'SIN_CONFIRMAR', 'CONDICIONES_CONTRADICTORIAS', 'TERRITORIO_SIN_REPARTO', 'USUFRUCTO_SIN_VALOR', 'REPRESENTANTE_CON_INTERES'] as const;
 export const Inventario = z.object({
   fase: z.string(),
   bienes: z.array(Bien),
@@ -155,7 +158,7 @@ export const Inventario = z.object({
   /** Última versión congelada. */
   versionCongelada: z.number().nullable(),
   /** Solo para quien coordina. */
-  pendientes: z.array(z.object({ codigo: z.enum(PENDIENTES_INVENTARIO), bienId: id.optional(), participanteId: id.optional(), alegacionId: id.optional() })),
+  pendientes: z.array(z.object({ codigo: z.enum(PENDIENTES_INVENTARIO), bienId: id.optional(), participanteId: id.optional(), alegacionId: id.optional(), herenciaId: id.optional(), mensaje: z.string().optional() })),
 });
 
 const Resumen = z.object({

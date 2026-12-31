@@ -2,12 +2,14 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import {
   type Bien as BienSalida, type CambiarBien, type CambiarDeuda, type CrearBien, type CrearDeuda, type DatosCatastro, type Inventario, parteDe, sumarFracciones,
 } from '@coherencia/comun';
+import { calcularPartes } from '@coherencia/motor';
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService, type Tx } from '../comun/prisma.service.ts';
 import type { Adjunto as AdjuntoGuardado, Prisma } from '../generado/client.ts';
 import { registrar } from '../procesos/eventos.ts';
 import { FasesService } from '../procesos/fases.service.ts';
+import { aEntrada, fotografiar } from '../procesos/foto.ts';
 import { Almacen } from './almacen.ts';
 import { herenciasVisibles } from './visibilidad.ts';
 
@@ -18,6 +20,7 @@ const COMPLETO = {
 } satisfies Prisma.BienInclude;
 type BienCompleto = Prisma.BienGetPayload<{ include: typeof COMPLETO }>;
 
+const netoDe = (b: { valorCent: bigint | null; cargaCent: bigint; gravamenCent: bigint }) => Number((b.valorCent ?? 0n) - b.cargaCent - b.gravamenCent);
 const dia = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
 
 const adjunto = (x: AdjuntoGuardado) => ({ id: x.id, tipo: x.tipo, nombre: x.nombre, mime: x.mime, bytes: x.bytes, paraTodos: x.paraTodos, creadoEn: x.creadoEn.toISOString() });
@@ -32,9 +35,10 @@ const salida = (b: BienCompleto, ve: Set<string>, coordina: boolean): BienSalida
     destino: b.destino === 'COPROPIEDAD' ? 'REPARTIR' : b.destino,
     valorCent: b.valorCent === null ? null : Number(b.valorCent),
     cargaCent: Number(b.cargaCent),
+    gravamenCent: Number(b.gravamenCent),
     fechaValor: dia(b.fechaValor),
     herencias,
-    netoCent: b.valorCent === null ? null : parteDe(Number(b.valorCent - b.cargaCent), sumarFracciones(herencias)),
+    netoCent: b.valorCent === null ? null : parteDe(netoDe(b), sumarFracciones(herencias)),
     adjuntos: adjuntos.map(adjunto),
     catastro: (b.datosExternos.find((d) => d.fuente === 'CATASTRO')?.contenido as DatosCatastro | undefined) ?? null,
     faltas: coordina
@@ -73,7 +77,7 @@ export class BienesService {
     // Por herencia, para aplicar cada cuota a lo suyo
     const totales = new Map([...ve].map((h) => [h, 0]));
     const sumar = (h: string, c: number) => totales.set(h, totales.get(h)! + c);
-    for (const b of bienes) if (b.valorCent !== null) for (const h of b.herencias) if (ve.has(h.herenciaId)) sumar(h.herenciaId, parteDe(Number(b.valorCent - b.cargaCent), h));
+    for (const b of bienes) if (b.valorCent !== null) for (const h of b.herencias) if (ve.has(h.herenciaId)) sumar(h.herenciaId, parteDe(netoDe(b), h));
     for (const d of deudas) sumar(d.herenciaId, -Number(d.importeCent));
     const debeConfirmar = proceso.fase === 'INVENTARIO' && yo.rol !== 'OBSERVADOR' && !coordina;
     return {
@@ -86,12 +90,17 @@ export class BienesService {
       })),
       totalCent: [...totales.values()].reduce((s, x) => s + x, 0),
       sinValor: bienes.filter((b) => b.valorCent === null).length,
-      parteCent: cuotas.length ? cuotas.reduce((s, c) => s + parteDe(totales.get(c.herenciaId)!, c), 0) : null,
+      parteCent: cuotas.length ? await this.parte(proceso.id, cuotas) : null,
       debeConfirmar,
       confirmado: !!yo.inventarioVistoEn,
       versionCongelada: congelada._max.numero,
       pendientes: coordina ? await this.fases.pendientesDeInventario(this.prisma, proceso.id) : [],
     };
+  }
+
+  /** La misma cuenta que hará el reparto: sin legados aparte y con las donaciones descontadas. */
+  private async parte(procesoId: string, cuotas: { participanteId: string }[]) {
+    return Math.max(0, calcularPartes(aEntrada(await fotografiar(this.prisma, procesoId)))[cuotas[0].participanteId] ?? 0);
   }
 
   /** El bien, si está en este proceso y quien pregunta puede verlo. */
@@ -100,13 +109,6 @@ export class BienesService {
     const b = await tx.bien.findFirst({ where: { id, procesoId: a.proceso.id, herencias: { some: { herenciaId: { in: [...ve] } } } }, include: COMPLETO });
     if (!b) throw new NotFoundException();
     return b;
-  }
-
-  /** Quien ya confirmó debe volver a mirar si cambia algo de lo que vio. */
-  private async pedirNuevaConfirmacion(tx: Tx, herencias: string[]) {
-    const afectados = await tx.cuota.findMany({ where: { herenciaId: { in: herencias } }, select: { participanteId: true } });
-    const ids = afectados.map((c) => c.participanteId);
-    await tx.participante.updateMany({ where: { inventarioVistoEn: { not: null }, OR: [{ id: { in: ids } }, { representaAId: { in: ids } }] }, data: { inventarioVistoEn: null } });
   }
 
   private async comprobarHerencias(tx: Tx, a: Acceso, bienes: { herencias: { herenciaId: string }[] }[]) {
@@ -129,7 +131,7 @@ export class BienesService {
         ({ id } = await tx.bien.create({ data: { ...this.datos(b), procesoId: a.proceso.id, herencias: { create: b.herencias } } }));
         await registrar(tx, a.proceso.id, a.yo.id, 'BIEN_CREADO', { bienId: id, herencias: b.herencias.map((h) => h.herenciaId) });
       }
-      await this.pedirNuevaConfirmacion(tx, herencias);
+      await this.fases.pedirNuevaConfirmacion(tx, herencias);
       return { id };
     }, { timeout: 30_000 });
   }
@@ -140,14 +142,16 @@ export class BienesService {
       const antes = await this.buscar(tx, a, id);
       const despues = await this.comprobarHerencias(tx, a, [d]);
       const datos = this.datos(d);
+      const atado = await tx.condicion.count({ where: { bienes: { some: { bienId: id } }, ...(d.categoria === 'DINERO' ? {} : { herenciaId: { notIn: despues } }) } });
+      if (atado) throw conflicto('TIENE_CONDICION', 'Una condición habla de este bien en esa herencia. Cámbiala antes.');
       const { count } = await tx.bien.updateMany({ where: { id, version }, data: { ...datos, version: { increment: 1 } } });
       if (!count) throw cambioSimultaneo();
       await tx.bienHerencia.deleteMany({ where: { bienId: id } });
       await tx.bienHerencia.createMany({ data: d.herencias.map((h) => ({ ...h, bienId: id })) });
       const herencias = [...new Set([...antes.herencias.map((h) => h.herenciaId), ...despues])];
-      const cambiaValor = Number(antes.valorCent ?? -1) !== (datos.valorCent ?? -1) || Number(antes.cargaCent) !== d.cargaCent;
+      const cambiaValor = Number(antes.valorCent ?? -1) !== (datos.valorCent ?? -1) || Number(antes.cargaCent) !== d.cargaCent || Number(antes.gravamenCent) !== d.gravamenCent;
       await registrar(tx, a.proceso.id, a.yo.id, cambiaValor ? 'VALOR_CAMBIADO' : 'BIEN_CAMBIADO', { bienId: id, herencias });
-      await this.pedirNuevaConfirmacion(tx, herencias);
+      await this.fases.pedirNuevaConfirmacion(tx, herencias);
     });
   }
 
@@ -157,8 +161,9 @@ export class BienesService {
       const b = await this.buscar(tx, a, id);
       if (await tx.alegacion.count({ where: { bienId: id, estado: { in: ['ABIERTA', 'EN_ACUERDO'] } } }))
         throw conflicto('ALEGACION_PENDIENTE', 'Hay una alegación pendiente sobre este bien. Resuélvela antes de eliminarlo.');
+      if (await tx.condicionBien.count({ where: { bienId: id } })) throw conflicto('TIENE_CONDICION', 'Una condición habla de este bien. Elimínala o cámbiala antes.');
       const herencias = b.herencias.map((h) => h.herenciaId);
-      await this.pedirNuevaConfirmacion(tx, herencias);
+      await this.fases.pedirNuevaConfirmacion(tx, herencias);
       await tx.bien.delete({ where: { id } });
       await registrar(tx, a.proceso.id, a.yo.id, 'BIEN_ELIMINADO', { bienId: id, herencias });
       return b.adjuntos.map((x) => x.clave);
@@ -203,6 +208,6 @@ export class BienesService {
   }
   private async trasDeuda(tx: Tx, a: Acceso, accion: 'DEUDA_CREADA' | 'DEUDA_CAMBIADA' | 'DEUDA_ELIMINADA', herenciaId: string) {
     await registrar(tx, a.proceso.id, a.yo.id, accion, { herenciaId, herencias: [herenciaId] });
-    await this.pedirNuevaConfirmacion(tx, [herenciaId]);
+    await this.fases.pedirNuevaConfirmacion(tx, [herenciaId]);
   }
 }

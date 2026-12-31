@@ -8,7 +8,7 @@ export type Asunto = (typeof ASUNTOS)[number];
 /** Los que hablan de un bien concreto. */
 export const ASUNTOS_DE_BIEN: readonly Asunto[] = ['BIEN_QUE_SOBRA', 'DATOS', 'VALOR'];
 /** Los que, si se aceptan, obligan a cambiar el inventario. */
-export const ASUNTOS_DE_INVENTARIO: readonly Asunto[] = ['BIEN_QUE_FALTA', 'BIEN_QUE_SOBRA', 'DATOS', 'VALOR', 'DEUDA'];
+export const ASUNTOS_DE_INVENTARIO: readonly Asunto[] = ['BIEN_QUE_FALTA', 'BIEN_QUE_SOBRA', 'DATOS', 'VALOR', 'DEUDA', 'TESTAMENTO'];
 export const FASES_CON_ALEGACIONES: readonly Fase[] = ['INVENTARIO', 'PREFERENCIAS', 'PROPUESTA', 'RECLAMACIONES', 'ACEPTACION'];
 const CON_REPARTO: readonly Fase[] = ['PROPUESTA', 'RECLAMACIONES', 'ACEPTACION'];
 /** Sobre qué se puede alegar en cada fase. Del reparto, solo cuando hay una propuesta. */

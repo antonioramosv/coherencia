@@ -19,16 +19,20 @@ import { ComentariosService } from './patrimonio/comentarios.service.ts';
 import { MapaController } from './patrimonio/mapa.controller.ts';
 import { PatrimonioController } from './patrimonio/patrimonio.controller.ts';
 import { PdfService } from './patrimonio/pdf.service.ts';
+import { PreferenciasController } from './preferencias/preferencias.controller.ts';
+import { PreferenciasService } from './preferencias/preferencias.service.ts';
 import { FasesService } from './procesos/fases.service.ts';
 import { ParticipantesService } from './procesos/participantes.service.ts';
 import { ProcesosController } from './procesos/procesos.controller.ts';
 import { ProcesosService } from './procesos/procesos.service.ts';
+import { VoluntadController } from './voluntad/voluntad.controller.ts';
+import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, ProcesosController, PatrimonioController, AlegacionesController, MapaController],
+  controllers: [AccesoController, ProcesosController, PatrimonioController, AlegacionesController, VoluntadController, PreferenciasController, MapaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
-    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService,
+    BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, VoluntadService, PreferenciasService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa

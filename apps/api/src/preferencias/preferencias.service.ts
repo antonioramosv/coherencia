@@ -1,0 +1,211 @@
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  calcularPuntos, cupoDe, type DecidirSinInteres, type GuardarPreferencias, type MisPreferencias, type PreferenciasRecibidas, type SeguimientoPreferencias, type SinInteres,
+} from '@coherencia/comun';
+import { calcularPartes, repartibles } from '@coherencia/motor';
+import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
+import type { Acceso } from '../comun/permisos.ts';
+import { PrismaService, type Tx } from '../comun/prisma.service.ts';
+import type { Fase } from '../generado/client.ts';
+import { AvisosService } from '../patrimonio/avisos.service.ts';
+import { registrar } from '../procesos/eventos.ts';
+import { FasesService } from '../procesos/fases.service.ts';
+import { aEntrada, type Foto, type Respuesta } from '../procesos/foto.ts';
+import { cerradas, puedeLeerlas, sePuedeRecordar } from './reglas.ts';
+
+const NO_SON_TUYAS = 'Las preferencias de otras personas no se pueden ver.';
+
+/**
+ * Único lugar que lee o escribe preferencias. Todo lo que sale de aquí es de quien pregunta,
+ * salvo lo que permite `puedeLeerlas` y, con la fase cerrada, qué bienes no quiere nadie.
+ */
+@Injectable()
+export class PreferenciasService {
+  constructor(private readonly prisma: PrismaService, private readonly fases: FasesService, private readonly avisos: AvisosService) {}
+
+  /** Por quién responde. Rechaza a quien no hereda y a quien representa con intereses propios. */
+  private async persona(tx: Tx, { yo }: Acceso) {
+    const p = await tx.participante.findFirst({ where: { id: yo.representaAId ?? yo.id, cuotas: { some: {} } }, select: { id: true, nombre: true } });
+    if (!p) throw new ForbiddenException(NO_SON_TUYAS);
+    if (yo.interesPropio)
+      throw new ForbiddenException({ statusCode: 403, codigo: 'INTERES_PROPIO', message: `Tienes intereses propios en este reparto, así que no puedes decidir por ${p.nombre}. Hace falta otro representante.` });
+    return p;
+  }
+
+  private async fase(tx: Tx, procesoId: string): Promise<Fase> {
+    return (await tx.proceso.findUniqueOrThrow({ where: { id: procesoId }, select: { fase: true } })).fase;
+  }
+
+  private async congelado(tx: Tx, procesoId: string) {
+    const v = await tx.inventarioVersion.findFirst({ where: { procesoId }, orderBy: { numero: 'desc' } });
+    return v && { id: v.id, foto: v.contenido as unknown as Foto };
+  }
+
+  /** Bienes que esta persona puede pedir. */
+  private pedibles(foto: Foto, personaId: string) {
+    const ids = new Set(repartibles(aEntrada(foto)).filter((u) => !u.asignado && u.candidatos.includes(personaId)).flatMap((u) => u.bienesIds));
+    return foto.bienes.filter((b) => ids.has(b.id));
+  }
+
+  async mias(a: Acceso): Promise<MisPreferencias> {
+    const persona = await this.persona(this.prisma, a);
+    const v = await this.congelado(this.prisma, a.proceso.id);
+    if (!v || !(a.proceso.fase === 'PREFERENCIAS' || cerradas(a.proceso.fase))) throw conflicto('FASE', 'Todavía no se pueden elegir preferencias.');
+    const bienes = this.pedibles(v.foto, persona.id);
+    const ids = new Set(bienes.map((b) => b.id));
+    const [envios, fotos, coordinaYHereda] = await Promise.all([
+      this.prisma.envioPreferencias.findMany({ where: { participanteId: persona.id }, include: { preferencias: true }, orderBy: { inventarioVersion: { numero: 'desc' } }, take: 1 }),
+      this.prisma.adjunto.findMany({ where: { bienId: { in: [...ids] }, tipo: 'FOTO', paraTodos: true }, orderBy: { creadoEn: 'asc' }, select: { id: true, bienId: true } }),
+      this.prisma.participante.count({ where: { procesoId: a.proceso.id, rol: 'COORDINADOR', cuotas: { some: {} } } }),
+    ]);
+    const envio = envios.at(0);
+    const actual = envio?.inventarioVersionId === v.id;
+    return {
+      abierta: a.proceso.fase === 'PREFERENCIAS',
+      enNombreDe: a.yo.representaAId ? persona.nombre : null,
+      bienes: bienes.map((b) => ({ id: b.id, nombre: b.nombre, categoria: b.categoria, valorCent: b.valorCent - b.cargaCent - b.gravamenCent, fotoId: fotos.find((f) => f.bienId === b.id)?.id ?? null })),
+      parteCent: Math.max(0, calcularPartes(aEntrada(v.foto))[persona.id] ?? 0),
+      cupo: cupoDe(bienes.length),
+      aportacionMaxCent: Number(envio?.aportacionMaxCent ?? 0),
+      elecciones: (envio?.preferencias ?? []).filter((p) => ids.has(p.bienId)).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido })),
+      version: actual ? envio.version : null,
+      enviadoEn: actual ? (envio.enviadoEn?.toISOString() ?? null) : null,
+      recuperadas: !!envio && !actual,
+      lasVeraQuienCoordina: !coordinaYHereda,
+    };
+  }
+
+  async guardar(a: Acceso, d: GuardarPreferencias) {
+    await this.prisma.$transaction(async (tx) => {
+      await this.fases.exigir(tx, a.proceso.id, 'PREFERENCIAS');
+      const persona = await this.persona(tx, a);
+      const v = (await this.congelado(tx, a.proceso.id))!;
+      const ids = this.pedibles(v.foto, persona.id).map((b) => b.id);
+      if (d.bienes.some((b) => !ids.includes(b.bienId))) throw new BadRequestException('Hay un bien que no se puede elegir');
+      const cupo = cupoDe(ids.length);
+      if (d.enviar && d.bienes.filter((b) => b.nivel === 'MUCHO').length > cupo)
+        throw conflicto('CUPO', `Solo puedes marcar ${cupo === 1 ? 'un bien' : `${cupo} bienes`} como «Me importa mucho».`);
+      const antes = await tx.envioPreferencias.findUnique({ where: { participanteId_inventarioVersionId: { participanteId: persona.id, inventarioVersionId: v.id } } });
+      if ((antes?.version ?? null) !== d.version) throw cambioSimultaneo();
+      // Lo enviado sigue valiendo hasta que se envíe otra cosa
+      if (antes?.enviadoEn && !d.enviar) throw conflicto('YA_ENVIADAS', 'Ya las enviaste. Los cambios cuentan cuando las vuelvas a enviar.');
+      const puntos = calcularPuntos(ids, Object.fromEntries(d.bienes.map((b) => [b.bienId, b.nivel])));
+      const datos = { aportacionMaxCent: d.aportacionMaxCent, ...(d.enviar ? { enviadoEn: new Date() } : {}) };
+      const preferencias = d.bienes.map((b) => ({
+        bienId: b.bienId, nivel: b.nivel, puntos: puntos[b.bienId], compartiria: b.compartiria, motivo: b.motivo || null, motivoCompartido: !!b.motivo && b.motivoCompartido,
+      }));
+      if (antes) {
+        await tx.preferencia.deleteMany({ where: { envioId: antes.id } });
+        await tx.envioPreferencias.update({ where: { id: antes.id }, data: { ...datos, version: { increment: 1 }, preferencias: { createMany: { data: preferencias } } } });
+      } else await tx.envioPreferencias.create({ data: { ...datos, participanteId: persona.id, inventarioVersionId: v.id, preferencias: { createMany: { data: preferencias } } } });
+      // Solo la primera vez: que alguien las cambie no es cosa de los demás
+      if (d.enviar && !antes?.enviadoEn) await registrar(tx, a.proceso.id, a.yo.id, 'PREFERENCIAS_ENVIADAS', { participanteId: persona.id });
+    });
+  }
+
+  async seguimiento(a: Acceso): Promise<SeguimientoPreferencias> {
+    const abierta = a.proceso.fase === 'PREFERENCIAS';
+    if (!abierta && !cerradas(a.proceso.fase)) return { personas: [], puedeCerrar: false, alegacionesPendientes: false };
+    const [personas, alegaciones] = await Promise.all([this.fases.respuestas(this.prisma, a.proceso.id), a.coordina && abierta ? this.fases.alegacionesPendientes(this.prisma, a.proceso.id) : []]);
+    return {
+      personas: personas.map((p) => ({
+        participanteId: p.id,
+        enviado: p.enviado,
+        recordatorios: a.coordina ? p.recordatorios.length : null,
+        ultimoRecordatorio: a.coordina ? (p.recordatorios.at(-1)?.toISOString() ?? null) : null,
+        sePuedeRecordar: a.coordina && abierta && !p.enviado && !p.coordina && sePuedeRecordar(p.recordatorios),
+      })),
+      puedeCerrar: a.coordina && abierta && !alegaciones.length && personas.every((p) => p.enviado || p.sePuedeSeguir),
+      alegacionesPendientes: alegaciones.length > 0,
+    };
+  }
+
+  /** Avisa a quien falta, o solo a una persona. Vale también para quien no llegó a aceptar la invitación. */
+  async recordar(a: Acceso, participanteId?: string | null) {
+    const ids = await this.prisma.$transaction(async (tx) => {
+      await this.fases.exigir(tx, a.proceso.id, 'PREFERENCIAS');
+      const v = (await this.congelado(tx, a.proceso.id))!;
+      const personas = await this.fases.respuestas(tx, a.proceso.id);
+      if (participanteId && !personas.some((p) => p.id === participanteId)) throw new NotFoundException();
+      const faltan = personas.filter((p) => (!participanteId || p.id === participanteId) && !p.enviado && !p.coordina && sePuedeRecordar(p.recordatorios)).map((p) => p.id);
+      if (!faltan.length) throw conflicto('NADIE_A_QUIEN_AVISAR', 'Ya han respondido o se les avisó hace menos de tres días.');
+      await tx.recordatorio.createMany({ data: faltan.map((id) => ({ participanteId: id, inventarioVersionId: v.id })) });
+      for (const id of faltan) await registrar(tx, a.proceso.id, a.yo.id, 'RECORDATORIO_ENVIADO', { participanteId: id }, true);
+      return faltan;
+    });
+    await this.avisos.recordarPreferencias(a, ids);
+  }
+
+  private async exigirCerradas(tx: Tx, a: Acceso) {
+    if (!a.coordina || !cerradas(await this.fase(tx, a.proceso.id))) throw new ForbiddenException(NO_SON_TUYAS);
+  }
+
+  async recibidas(a: Acceso): Promise<PreferenciasRecibidas> {
+    const hereda = (await this.prisma.cuota.count({ where: { participanteId: a.yo.id } })) > 0;
+    if (!puedeLeerlas({ fase: a.proceso.fase, coordina: a.coordina, hereda })) throw new ForbiddenException(NO_SON_TUYAS);
+    const v = (await this.congelado(this.prisma, a.proceso.id))!;
+    const envios = await this.enviadas(this.prisma, v.id);
+    const nombre = new Map(v.foto.bienes.map((b) => [b.id, b.nombre]));
+    return {
+      personas: v.foto.personas.map((p) => {
+        const e = envios.find((x) => x.participanteId === p.id);
+        return {
+          participanteId: p.id, enviado: !!e, aportacionMaxCent: Number(e?.aportacionMaxCent ?? 0),
+          elecciones: (e?.preferencias ?? []).map(({ bienId, nivel, puntos, compartiria, motivo, motivoCompartido }) => ({ bienId, bien: nombre.get(bienId) ?? '', nivel, puntos, compartiria, motivo, motivoCompartido })),
+        };
+      }),
+    };
+  }
+
+  private enviadas(tx: Tx, inventarioVersionId: string) {
+    return tx.envioPreferencias.findMany({ where: { inventarioVersionId, enviadoEn: { not: null } }, include: { preferencias: true } });
+  }
+
+  /** Lo que el motor necesita de cada persona. No sale por la API. */
+  private async respuestas(tx: Tx, inventarioVersionId: string): Promise<Map<string, Respuesta>> {
+    return new Map((await this.enviadas(tx, inventarioVersionId)).map((e) => [e.participanteId, {
+      aportacionMaxCent: Number(e.aportacionMaxCent),
+      puntos: Object.fromEntries(e.preferencias.filter((p) => p.puntos).map((p) => [p.bienId, p.puntos])),
+      noQuiere: e.preferencias.filter((p) => p.nivel === 'NO').map((p) => p.bienId),
+      compartiria: e.preferencias.filter((p) => p.compartiria).map((p) => p.bienId),
+    }]));
+  }
+
+  private async rechazados(tx: Tx, v: { id: string; foto: Foto }) {
+    return repartibles(aEntrada(v.foto, await this.respuestas(tx, v.id))).filter((u) => u.sinDestino);
+  }
+
+  /** Lo verán todos en la propuesta, así que también lo ve quien coordina y hereda. */
+  async sinInteres(a: Acceso): Promise<SinInteres> {
+    await this.exigirCerradas(this.prisma, a);
+    const v = (await this.congelado(this.prisma, a.proceso.id))!;
+    const [us, decisiones] = await Promise.all([this.rechazados(this.prisma, v), this.prisma.decisionBien.findMany({ where: { inventarioVersionId: v.id } })]);
+    return {
+      bienes: us.map((u) => {
+        const d = decisiones.find((x) => u.bienesIds.includes(x.bienId));
+        return {
+          bienes: v.foto.bienes.filter((b) => u.bienesIds.includes(b.id)).map(({ id, nombre }) => ({ id, nombre })),
+          sePuedeVender: !u.noVender, candidatos: u.candidatos,
+          decision: d ? { destino: d.destino, participanteId: d.participanteId, motivo: d.motivo } : null,
+        };
+      }),
+    };
+  }
+
+  async decidir(a: Acceso, bienId: string, d: DecidirSinInteres) {
+    await this.prisma.$transaction(async (tx) => {
+      await this.exigirCerradas(tx, a);
+      await this.fases.exigir(tx, a.proceso.id, 'PROPUESTA');
+      const v = (await this.congelado(tx, a.proceso.id))!;
+      const u = (await this.rechazados(tx, v)).find((x) => x.bienesIds.includes(bienId));
+      if (!u) throw new NotFoundException();
+      if (d.destino === 'VENDER' && u.noVender) throw conflicto('NO_SE_PUEDE_VENDER', 'Una condición impide venderlo.');
+      if (d.participanteId && !u.candidatos.includes(d.participanteId)) throw new BadRequestException('Esa persona no puede recibirlo');
+      const datos = { destino: d.destino, participanteId: d.participanteId ?? null, motivo: d.motivo, decididoPorId: a.yo.id };
+      for (const id of u.bienesIds) {
+        await tx.decisionBien.upsert({ where: { inventarioVersionId_bienId: { inventarioVersionId: v.id, bienId: id } }, create: { ...datos, inventarioVersionId: v.id, bienId: id }, update: datos });
+        await registrar(tx, a.proceso.id, a.yo.id, 'DESTINO_DECIDIDO', { bienId: id }, true);
+      }
+    });
+  }
+}

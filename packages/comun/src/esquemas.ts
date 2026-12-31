@@ -42,14 +42,17 @@ const participante = {
   representaAId: id.nullish(),
   /** Solo para observadores: puede dar el visto bueno a reclamaciones que afectan a quien coordina. */
   esArbitro: z.boolean().default(false),
+  /** Solo para representantes: también hereda, es la viuda o el viudo, o tiene otro interés en el reparto. */
+  interesPropio: z.boolean().default(false),
 };
-const coherente = (p: { rol?: string; representaAId?: string | null; esArbitro?: boolean }, ctx: z.RefinementCtx) => {
+const coherente = (p: { rol?: string; representaAId?: string | null; esArbitro?: boolean; interesPropio?: boolean }, ctx: z.RefinementCtx) => {
   if ((p.rol === 'REPRESENTANTE') !== !!p.representaAId)
     ctx.addIssue({ code: 'custom', path: ['representaAId'], message: 'Un representante, y solo él, indica a quién representa' });
   if (p.esArbitro && p.rol !== 'OBSERVADOR') ctx.addIssue({ code: 'custom', path: ['esArbitro'], message: 'Solo un observador puede ser árbitro' });
+  if (p.interesPropio && p.rol !== 'REPRESENTANTE') ctx.addIssue({ code: 'custom', path: ['interesPropio'], message: 'Solo se indica de quien representa a alguien' });
 };
 export const CrearParticipante = z.object(participante).superRefine(coherente);
-export const CambiarParticipante = z.object({ nombre: texto(80), email: email.nullish(), esArbitro: z.boolean().optional(), version });
+export const CambiarParticipante = z.object({ nombre: texto(80), email: email.nullish(), esArbitro: z.boolean().optional(), interesPropio: z.boolean().optional(), version });
 
 export const CambiarCuotas = z.object({
   version,
@@ -70,6 +73,8 @@ export const ResumenProceso = z.object({
   miRol: z.enum(ROLES),
   /** false mientras el coordinador prepara el borrador: aún no hay nada que ver. */
   abierto: z.boolean(),
+  /** Solo lo propio, con la fase abierta. Nulo si no le toca responder. */
+  misPreferencias: z.enum(['PENDIENTES', 'ENVIADAS']).nullable(),
 });
 export const Participante = z.object({
   id,
@@ -78,6 +83,8 @@ export const Participante = z.object({
   hereda: z.boolean(),
   representaAId: id.nullable(),
   esArbitro: z.boolean(),
+  /** Tiene intereses propios: no puede decidir por la persona a la que representa. */
+  interesPropio: z.boolean(),
   estadoInvitacion: z.enum(ESTADOS_INVITACION),
   soyYo: z.boolean(),
   /** Solo para quien coordina y para la propia persona. */
@@ -94,8 +101,8 @@ export const Herencia = z.object({
   cuotas: z.array(z.object({ participanteId: id, num: z.number(), den: z.number() })),
   version,
 });
-export const PENDIENTES = ['FALTAN_HEREDEROS', 'CUOTAS_NO_SUMAN_UNO', 'HEREDERO_SIN_CUOTA', 'HEREDERO_SIN_CONTACTO', 'SIN_BIENES'] as const;
-export const Pendiente = z.object({ codigo: z.enum(PENDIENTES), herenciaId: id.optional(), participanteId: id.optional() });
+export const PENDIENTES = ['FALTAN_HEREDEROS', 'CUOTAS_NO_SUMAN_UNO', 'HEREDERO_SIN_CUOTA', 'HEREDERO_SIN_CONTACTO', 'SIN_BIENES', 'CONDICIONES_CONTRADICTORIAS'] as const;
+export const Pendiente = z.object({ codigo: z.enum(PENDIENTES), herenciaId: id.optional(), participanteId: id.optional(), mensaje: z.string().optional() });
 export const DetalleProceso = ResumenProceso.extend({
   version,
   herencias: z.array(Herencia),
@@ -110,6 +117,7 @@ export const ACCIONES = [
   'FOTO_ANADIDA', 'DOCUMENTO_ANADIDO', 'ADJUNTO_ELIMINADO', 'VISIBILIDAD_CAMBIADA', 'CATASTRO_CONSULTADO', 'COMENTARIO_CREADO', 'RECUERDO_CREADO', 'AVISO_CREADO', 'AVISO_RESUELTO', 'COMENTARIO_ELIMINADO',
   'INVENTARIO_CONFIRMADO', 'INVENTARIO_ABIERTO', 'INVENTARIO_REABIERTO', 'INVENTARIO_CONGELADO', 'INVENTARIO_CONGELADO_SIN_CONFIRMAR',
   'ALEGACION_PRESENTADA', 'ALEGACION_ABIERTA', 'ALEGACION_RESPONDIDA', 'ALEGACION_NO_CONFORME', 'ALEGACION_CONFORME', 'ALEGACION_RETIRADA', 'ALEGACION_CONSTANCIA', 'ALEGACION_APLICADA',
+  'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'PREFERENCIAS_ENVIADAS', 'RECORDATORIO_ENVIADO', 'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
   'ACUERDO_LANZADO', 'ACUERDO_RESPONDIDO', 'ACUERDO_ALCANZADO', 'ACUERDO_NO_ALCANZADO',
 ] as const;
 export const Evento = z.object({

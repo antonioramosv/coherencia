@@ -19,6 +19,9 @@ importers:
       '@coherencia/documento':
         specifier: workspace:*
         version: link:../../packages/documento
+      '@coherencia/motor':
+        specifier: workspace:*
+        version: link:../../packages/motor
       '@expo-google-fonts/figtree':
         specifier: ^0.4.1
         version: 0.4.1
@@ -276,10 +279,11 @@ importers:
         version: 5.1.2(@types/node@22.20.8)(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.6(@types/node@22.20.8)(jiti@2.7.0))
 
   packages/ui:
-    devDependencies:
+    dependencies:
       '@coherencia/comun':
         specifier: workspace:*
         version: link:../comun
+    devDependencies:
       '@coherencia/motor':
         specifier: workspace:*
         version: link:../motor

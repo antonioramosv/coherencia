@@ -63,7 +63,7 @@ export const interpretar = (texto: string, herenciaId: string): Importacion => {
     if (valor === null) return falla('imp.valorMal');
     if (!fecha) return falla('imp.fechaMal');
     r.bienes.push({
-      categoria: cat, nombre: de('nombre').slice(0, 120), descripcion: de('descripcion').slice(0, 2000) || null, valorCent: valor ?? null, cargaCent: 0, destino: 'REPARTIR',
+      categoria: cat, nombre: de('nombre').slice(0, 120), descripcion: de('descripcion').slice(0, 2000) || null, valorCent: valor ?? null, cargaCent: 0, gravamenCent: 0, destino: 'REPARTIR',
       origenValor: valor === undefined ? null : 'ESTIMACION_COORDINADOR', fechaValor: valor === undefined ? null : fecha, herencias: [{ herenciaId, num: 1, den: 1 }],
     });
   });

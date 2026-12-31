@@ -83,6 +83,8 @@ export const es = {
   preferencias: {
     titulo: 'Tus preferencias',
     intro: 'Marca lo que te importa. Nadie más verá tus respuestas mientras la fase esté abierta, tampoco quien coordina.',
+    introCerrada: 'La fase está cerrada y ya no se pueden cambiar.',
+    noEnviadas: 'No enviaste tus preferencias. Tu parte en dinero no cambia.',
     pasos: ['Los bienes', 'El dinero', 'Revisar'],
     pasoDe: (n: number, total: number, nombre: string) => `Paso ${n} de ${total}: ${nombre}`,
     niveles: { mucho: 'Me importa mucho', gustaria: 'Me gustaría', igual: 'Me da igual', no: 'No lo quiero' } satisfies Record<Nivel, string>,
@@ -102,6 +104,7 @@ export const es = {
     motivo: 'Tu motivo (opcional)',
     motivoCompartir: 'Compartirlo con los demás cuando se publique la propuesta',
     motivoPrivado: 'Solo lo leerá quien coordina, cuando se cierre la fase.',
+    motivoSoloMio: 'No lo leerá nadie: quien coordina también hereda y no puede ver las respuestas de los demás.',
     motivoPublico: 'Lo leerán todos cuando se publique la propuesta.',
     compartir: 'Aceptaría compartirlo',
     compartirAyuda: 'Qué supone compartirlo',

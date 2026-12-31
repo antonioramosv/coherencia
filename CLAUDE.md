@@ -4,7 +4,7 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto), 2 (base) y 3 (patrimonio) terminados. El Hito 4 (voluntad y preferencias) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
+Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio) y 4 (voluntad y preferencias) terminados. El Hito 5 (propuesta) espera a que Antonio lo pida. Un hito cada vez: no se empieza el siguiente sin que Antonio lo pida y sin que pasen los tests del actual.
 
 ## Comandos
 
@@ -24,9 +24,11 @@ Hitos 1 (motor de reparto), 2 (base) y 3 (patrimonio) terminados. El Hito 4 (vol
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
 - `packages/catastro`: consultas al Catastro. Pocas y espaciadas: bloquea la IP. Los tests usan respuestas grabadas
 - `packages/documento`: PDF final, con acuerdo o sin él, e historial de alegaciones, sin conexión a la API
-- `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa la del inventario
+- `packages/ui`: pantallas del heredero, sin conexión a la API. La web ya usa las del inventario y las preferencias
 - `apps/api`: NestJS y Prisma. El patrimonio está en `src/patrimonio`; las fotos y documentos, en `ARCHIVOS_DIR`
 - `apps/api/src/alegaciones`: circuito único de alegaciones y acuerdos para todas las fases (AL-1 a AL-15). Las reglas están en `reglas.ts`
+- `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
+- `apps/api/src/procesos/foto.ts`: contenido congelado del inventario y su traducción a la entrada del motor
 - `apps/web`: React y Vite. En el recorrido, `e2e/red.mjs` simula el Catastro y el mapa
 - `docs/`: decisiones, planes, ampliación y prototipos
 

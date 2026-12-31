@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { Anillo } from '../componentes/anillo.js';
 import { Boton, Cabecera, Hecho, Imagen } from '../componentes/basicos.js';
 import { euros, fecha, lista } from '../formato.js';
@@ -20,9 +20,15 @@ export interface PropsPreferencias {
   enviadoEn?: string;
   onEnviar: () => void;
   onModificar: () => void;
+  /** Si quien coordina podrá leerlas al cerrarse la fase. No puede si también hereda. */
+  lasVeraQuienCoordina?: boolean;
+  /** La fase está cerrada: solo se consultan. */
+  soloLectura?: boolean;
+  /** Cómo va el guardado, avisos o errores. */
+  nota?: ReactNode;
 }
 
-export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCambio, enviadoEn, onEnviar, onModificar }: PropsPreferencias) => {
+export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCambio, enviadoEn, onEnviar, onModificar, lasVeraQuienCoordina = true, soloLectura = false, nota }: PropsPreferencias) => {
   const t = useTextos();
   const tp = t.preferencias;
   const [paso, setPaso] = useState(0);
@@ -44,13 +50,16 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
 
   return (
     <div className="co-app">
-      <Cabecera proceso={proceso} fase="preferencias" titulo={tp.titulo} intro={tp.intro} />
+      <Cabecera proceso={proceso} fase="preferencias" titulo={tp.titulo} intro={soloLectura ? tp.introCerrada : tp.intro} />
       <main className="co-ancho co-cuerpo">
-        {enviadoEn ? (
+        {nota}
+        {soloLectura && !enviadoEn ? (
+          <p>{tp.noEnviadas}</p>
+        ) : enviadoEn ? (
           <>
             <Hecho titulo={tp.enviadas}>
               <p>{tp.enviadasEl(fecha(enviadoEn))}</p>
-              <Boton
+              {!soloLectura && <Boton
                 tono="secundario"
                 onClick={() => {
                   setPaso(0);
@@ -58,7 +67,7 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
                 }}
               >
                 {tp.modificar}
-              </Boton>
+              </Boton>}
             </Hecho>
             <Resumen bienes={bienes} puntos={puntos} valor={valor} />
           </>
@@ -70,7 +79,7 @@ export const PantallaPreferencias = ({ proceso, bienes, parteCent, valor, onCamb
               </h2>
               <p className="co-suave">{tp.pasoDe(paso + 1, tp.pasos.length, tp.pasos[paso])}</p>
             </div>
-            {paso === 0 && <Bienes bienes={bienes} puntos={puntos} valor={valor} onCambio={onCambio} />}
+            {paso === 0 && <Bienes bienes={bienes} puntos={puntos} valor={valor} onCambio={onCambio} laLeen={lasVeraQuienCoordina} />}
             {paso === 1 && <Dinero bienes={bienes} parteCent={parteCent} valor={valor} onCambio={onCambio} />}
             {paso === 2 && <Resumen bienes={bienes} puntos={puntos} valor={valor} onCambiar={setPaso} />}
             <div className="co-acciones">
@@ -113,7 +122,7 @@ const Puntos = ({ bienes, puntos, niveles, cupo }: { bienes: BienBreve[]; puntos
   );
 };
 
-const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Record<string, number> }) => {
+const Bienes = ({ bienes, puntos, valor, onCambio, laLeen }: PropsPaso & { puntos: Record<string, number>; laLeen: boolean }) => {
   const tp = useTextos().preferencias;
   const [bloqueado, setBloqueado] = useState<string>();
   const cupo = cupoDe(bienes.length);
@@ -163,7 +172,7 @@ const Bienes = ({ bienes, puntos, valor, onCambio }: PropsPaso & { puntos: Recor
                 />
               )}
               {nivel && nivel !== 'igual' && (
-                <Motivo valor={valor.motivos[b.id]} onCambio={(motivo) => onCambio({ ...valor, motivos: { ...valor.motivos, [b.id]: motivo } })} />
+                <Motivo laLeen={laLeen} valor={valor.motivos[b.id]} onCambio={(motivo) => onCambio({ ...valor, motivos: { ...valor.motivos, [b.id]: motivo } })} />
               )}
             </fieldset>
           );
@@ -194,7 +203,7 @@ const Compartir = ({ valor, onCambio }: { valor: boolean; onCambio: (si: boolean
   );
 };
 
-const Motivo = ({ valor = { texto: '', compartido: false }, onCambio }: { valor?: Datos['motivos'][string]; onCambio: (m: Datos['motivos'][string]) => void }) => {
+const Motivo = ({ valor = { texto: '', compartido: false }, onCambio, laLeen }: { laLeen: boolean; valor?: Datos['motivos'][string]; onCambio: (m: Datos['motivos'][string]) => void }) => {
   const tp = useTextos().preferencias;
   const id = useId();
   const [abierto] = useState(() => valor.texto !== ''); // solo al entrar: después lo abre y cierra la persona
@@ -203,13 +212,13 @@ const Motivo = ({ valor = { texto: '', compartido: false }, onCambio }: { valor?
       <summary>{tp.motivoAnadir}</summary>
       <div className="co-formulario">
         <label htmlFor={id}>{tp.motivo}</label>
-        <textarea id={id} rows={3} value={valor.texto} aria-describedby={`${id}-quien`} onChange={(e) => onCambio({ ...valor, texto: e.target.value })} />
+        <textarea id={id} rows={3} maxLength={1000} value={valor.texto} aria-describedby={`${id}-quien`} onChange={(e) => onCambio({ ...valor, texto: e.target.value })} />
         <label className="co-casilla">
           <input type="checkbox" checked={valor.compartido} onChange={(e) => onCambio({ ...valor, compartido: e.target.checked })} />
           {tp.motivoCompartir}
         </label>
         <p id={`${id}-quien`} className="co-suave">
-          {valor.compartido ? tp.motivoPublico : tp.motivoPrivado}
+          {valor.compartido ? tp.motivoPublico : laLeen ? tp.motivoPrivado : tp.motivoSoloMio}
         </p>
       </div>
     </details>

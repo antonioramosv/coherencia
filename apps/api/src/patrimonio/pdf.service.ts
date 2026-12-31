@@ -78,7 +78,7 @@ export class PdfService {
         }
         if (b.valorCent === null) p('Sin valorar todavía');
         else {
-          const cargas = b.cargaCent ? ` (vale ${euros(b.valorCent)} y tiene ligada una deuda de ${euros(b.cargaCent)})` : '';
+          const cargas = b.gravamenCent ? ` (vale ${euros(b.valorCent)}, y se resta lo que vale el derecho de otra persona sobre él${b.cargaCent ? ' y la deuda que tiene ligada' : ''})` : b.cargaCent ? ` (vale ${euros(b.valorCent)} y tiene ligada una deuda de ${euros(b.cargaCent)})` : '';
           p(`${euros(b.netoCent!)}${cargas}. ${ORIGEN[b.origenValor!].replace(/^./, (l) => l.toUpperCase())}, ${fecha(b.fechaValor!)}.`);
         }
         if (herencias.length > 1) p(b.herencias.map((h) => (h.num === h.den ? nombre.get(h.herenciaId) : `${escribirFraccion(h)} de ${nombre.get(h.herenciaId)}`)).join(' · '), SUAVE);

@@ -13,6 +13,9 @@ import { Lista, Nueva } from './paginas/lista.tsx';
 import { NoExiste } from './paginas/noExiste.tsx';
 import { Preparar } from './paginas/preparar.tsx';
 import { Actividad, ConProceso, Proceso } from './paginas/proceso.tsx';
+import { MisPreferencias } from './preferencias/Mias.tsx';
+import { Seguimiento } from './preferencias/Seguimiento.tsx';
+import { PaginaVoluntad } from './voluntad/Condiciones.tsx';
 import { NuevoBien } from './patrimonio/Nuevo.tsx';
 import { FichaBien } from './patrimonio/Ficha.tsx';
 import { Gestion } from './patrimonio/Gestion.tsx';
@@ -60,7 +63,10 @@ createRoot(document.getElementById('raiz')!).render(
       <BrowserRouter>
         <Routes>
           <Route element={<Marco />}>
-            <Route element={<ConSesion />}><Route path="procesos/:procesoId/patrimonio" element={<Patrimonio />} /></Route>
+            <Route element={<ConSesion />}>
+              <Route path="procesos/:procesoId/patrimonio" element={<Patrimonio />} />
+              <Route path="procesos/:procesoId/preferencias" element={<MisPreferencias />} />
+            </Route>
             <Route element={<Pagina />}>
             <Route path="entrar" element={<Entrar />} />
             <Route path="entrar/confirmar" element={<Confirmar />} />
@@ -70,6 +76,8 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="nueva" element={<Nueva />} />
               <Route path="procesos/:procesoId" element={<Proceso />} />
               <Route path="procesos/:procesoId/actividad" element={<Actividad />} />
+              <Route path="procesos/:procesoId/voluntad" element={<PaginaVoluntad />} />
+              <Route path="procesos/:procesoId/preferencias/seguimiento" element={<Seguimiento />} />
               <Route path="procesos/:procesoId/alegaciones" element={<ListaAlegaciones />} />
               <Route path="procesos/:procesoId/alegaciones/nueva" element={<NuevaAlegacion />} />
               <Route path="procesos/:procesoId/alegaciones/:alegacionId" element={<DetalleAlegacion />} />

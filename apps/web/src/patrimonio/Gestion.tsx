@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router';
 import { Pendientes } from '../alegaciones/comun.tsx';
 import { consultas, llamar, urlAdjunto, useCambio } from '../api.ts';
 import { AreaTexto, Boton, Campo, Cargando, Enlace, Fallo, nombreDe, Tarjeta, Titulo } from '../componentes.tsx';
+import { FormularioHerencia, NuevaPersona } from '../paginas/personas.tsx';
 import { fecha, t } from '../textos/index.ts';
 import { SelectorHerencia } from './Campos.tsx';
 import { Documentos } from './Documentos.tsx';
@@ -114,25 +115,57 @@ const Importar = ({ p, cerrar }: { p: DetalleProceso; cerrar: () => void }) => {
 };
 
 /** Cambia de fase. `useCambio` vuelve a pedir el proceso, y la pantalla se adapta. */
-const useFase = (procesoId: string, alTerminar?: () => void) => {
+export const useFase = (procesoId: string, alTerminar?: () => void) => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (cuerpo: { a: 'INVENTARIO' | 'PREFERENCIAS'; plazoDias?: number; motivo?: string }) => llamar('POST', `/procesos/${procesoId}/fase`, cuerpo),
+    mutationFn: (cuerpo: { a: 'INVENTARIO' | 'PREFERENCIAS' | 'PROPUESTA'; plazoDias?: number; motivo?: string }) => llamar('POST', `/procesos/${procesoId}/fase`, cuerpo),
     onSuccess: alTerminar,
     onSettled: () => qc.invalidateQueries({ queryKey: ['procesos'] }),
   });
+};
+
+/** Cada cosa que impide cerrar el inventario, con la forma de arreglarla. */
+const PorResolver = ({ p, inv, x }: P & { x: Inventario['pendientes'][number] }) => {
+  const [abierto, setAbierto] = useState(false);
+  const cerrar = () => setAbierto(false);
+  const bien = inv.bienes.find((b) => b.id === x.bienId);
+  if (bien) return <Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/bienes/${bien.id}`}>{t(x.codigo === 'USUFRUCTO_SIN_VALOR' ? 'seg.usufructo' : 'seg.sinValor', { nombre: bien.nombre })}</Link>;
+  if (x.codigo === 'CONDICIONES_CONTRADICTORIAS') return <Link to={`/procesos/${p.id}/voluntad`}>{x.mensaje}</Link>;
+  if (x.codigo === 'TERRITORIO_SIN_REPARTO') {
+    const h = p.herencias.find((y) => y.id === x.herenciaId)!;
+    return (
+      <div className="grid gap-3">
+        <p>{t(h.territorio === 'NO_LO_SE' ? 'seg.territorioFalta' : 'seg.territorioFuera', { nombre: h.nombre })}</p>
+        {abierto ? <FormularioHerencia p={p} h={h} cerrar={cerrar} /> : <p><Boton estilo="secundario" onClick={() => setAbierto(true)}>{t('herencia.editar', { nombre: h.nombre })}</Boton></p>}
+      </div>
+    );
+  }
+  if (x.codigo === 'REPRESENTANTE_CON_INTERES') return (
+    <div className="grid gap-3">
+      <p>{t('seg.interes', { nombre: nombreDe(p, x.participanteId) })}</p>
+      {abierto ? <NuevaPersona p={p} representaA={x.participanteId} cerrar={cerrar} /> : <p><Boton estilo="secundario" onClick={() => setAbierto(true)}>{t('seg.otroRepresentante')}</Boton></p>}
+    </div>
+  );
+  return <p>{t('pat.vacio')}</p>;
 };
 
 const Seguimiento = ({ p, inv }: P) => {
   const [motivo, setMotivo] = useState('');
   const fase = useFase(p.id);
   const faltan = inv.pendientes.filter((x) => x.codigo === 'SIN_CONFIRMAR');
+  const otros = inv.pendientes.filter((x) => !['SIN_CONFIRMAR', 'ALEGACION_PENDIENTE'].includes(x.codigo));
   const bloqueado = inv.pendientes.length > faltan.length;
   return (
     <>
       <Tarjeta>
         <Pendientes p={p} />
       </Tarjeta>
+      {otros.length > 0 && (
+        <Tarjeta className="grid gap-4">
+          <h2>{t('seg.resolver')}</h2>
+          <ul className="grid gap-4">{otros.map((x) => <li key={`${x.codigo}${x.bienId ?? x.herenciaId ?? x.participanteId ?? x.mensaje ?? ''}`}><PorResolver p={p} inv={inv} x={x} /></li>)}</ul>
+        </Tarjeta>
+      )}
       <Tarjeta className="grid gap-4">
         <h2>{t('seg.titulo')}</h2>
         {faltan.length ? <ul className="list-disc pl-6">{faltan.map((x) => <li key={x.participanteId}>{t('seg.pendiente', { nombre: nombreDe(p, x.participanteId) })}</li>)}</ul> : <p>{t('seg.todos')}</p>}
@@ -154,6 +187,7 @@ const Reabrir = ({ p, inv }: P) => {
   return (
     <Tarjeta className="grid gap-3">
       <p>{t('seg.cerrado', { n: inv.versionCongelada ?? 1 })}</p>
+      <p>{t('seg.reabrirAyuda')}</p>
       <Fallo error={fase.error} />
       <p><Boton estilo="secundario" disabled={fase.isPending} onClick={() => fase.mutate({ a: 'INVENTARIO' })}>{t('seg.reabrir')}</Boton></p>
     </Tarjeta>
@@ -198,12 +232,13 @@ export const Gestion = ({ p }: { p: DetalleProceso }) => {
         </div>
       )}
       {importando && <Importar p={p} cerrar={() => setImportando(false)} />}
-      {p.fase === 'PREFERENCIAS' && <Reabrir p={p} inv={inv} />}
+      {(p.fase === 'PREFERENCIAS' || p.fase === 'PROPUESTA') && <Reabrir p={p} inv={inv} />}
       {p.fase === 'INVENTARIO' && <Seguimiento p={p} inv={inv} />}
       <MapaBienes procesoId={p.id} bienes={inv.bienes} abrir={(b) => <Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/bienes/${b.id}`}>{t('pat.abrir', { nombre: b.nombre })}</Link>} />
       {inv.bienes.length ? <Bienes p={p} inv={inv} /> : <p>{t('pat.vacio')}</p>}
       <Documentos p={p} inv={inv} puede={puede} />
       <Deudas p={p} inv={inv} puede={puede} />
+      {p.fase !== 'BORRADOR' && <p><Link to={`/procesos/${p.id}/voluntad`} className="inline-flex min-h-12 items-center">{t('vol.titulo')}</Link></p>}
       <details className="rounded-2xl border border-linea bg-papel p-5">
         <summary className="flex min-h-12 cursor-pointer items-center font-semibold">{t('pat.donde')}</summary>
         <ul className="list-disc space-y-2 pl-6">{DONDE.map((x) => <li key={x}>{t(`donde.${x}`)}</li>)}</ul>

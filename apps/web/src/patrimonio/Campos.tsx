@@ -24,6 +24,7 @@ export const CamposBien = ({ procesoId, bienId, f, cambiar, errores, herencias, 
           <Selector etiqueta={t('bien.origen')} vacio={t('bien.origen')} valor={f.origenValor} cambiar={(origenValor) => cambiar({ ...f, origenValor })} opciones={ORIGENES_VALOR.filter((o) => inmueble || o !== 'VALOR_REFERENCIA').map((id) => ({ id, nombre: t(`origen.${id}`) }))} />
           <Campo etiqueta={t('bien.fecha')} type="date" required max={hoy()} value={f.fechaValor} onChange={poner('fechaValor')} />
           {!dinero && <Campo etiqueta={t('bien.carga')} opcional ayuda={t('bien.cargaAyuda')} inputMode="decimal" autoComplete="off" maxLength={20} value={f.carga} onChange={poner('carga')} error={errores.carga ? t('bien.cargaMal') : null} />}
+          {!dinero && <Campo etiqueta={t('bien.gravamen')} opcional ayuda={t('bien.gravamenAyuda')} inputMode="decimal" autoComplete="off" maxLength={20} value={f.gravamen} onChange={poner('gravamen')} error={errores.gravamen ? t('bien.gravamenMal') : null} />}
         </>
       )}
       {inmueble && (

@@ -52,6 +52,26 @@ Huecos de la especificación resueltos con la opción más simple. Todas se pued
 | 46 | 2026-12-31 | Cada herencia tiene también sus documentos, con la misma visibilidad que los de un bien. Un documento nuevo empieza reservado a quien coordina, y se puede cambiar después. | Petición de Antonio. Compartir un testamento debe ser una decisión, no un descuido. |
 | 47 | 2026-12-31 | Cualquier bien, menos el dinero, se puede situar en el mapa. Un objeto puede tomar la posición del inmueble donde está. Las chinchetas cercanas se agrupan. | Petición de Antonio, para herencias con muchos bienes. |
 
+## Voluntad y preferencias
+
+Hito 4. Con prefijo propio para no chocar con otros hilos.
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| VP-1 | 2026-12-31 | Quien coordina y también hereda nunca lee las preferencias ajenas, tampoco con la fase cerrada. Si no hereda, las lee al cerrarse. | Confirmado por Antonio. Tiene un interés propio en el reparto. La regla está en un único sitio, `puedeLeerlas`. |
+| VP-2 | 2026-12-31 | Las preferencias siguen siendo secretas en pausa y sin acuerdo, y nunca se escriben en un evento, correo o log. El evento del envío solo dice que llegaron; cambiarlas después no deja otro. | Saber que alguien las ha cambiado también da pistas. |
+| VP-3 | 2026-12-31 | Desde la propuesta solo se puede volver al inventario, no reabrir las preferencias sin más. Cada respuesta va unida a una versión del inventario: al volver, se recupera lo marcado, pero hay que enviarlo otra vez. | Nadie responde sobre bienes que han cambiado sin saberlo, y nadie empieza de cero. |
+| VP-4 | 2026-12-31 | Los dos recordatorios se separan tres días, y hay que esperar otros tres tras el segundo para seguir sin esa persona. Si quien coordina hereda, su respuesta es imprescindible. | Dos avisos el mismo día no son garantía. |
+| VP-5 | 2026-12-31 | «Nadie lo quiere» significa que todas las personas que podrían recibirlo han marcado «No lo quiero». Se decide por cada bien o grupo, con motivo. | «Me da igual» no es un rechazo. |
+| VP-6 | 2026-12-31 | Quien coordina ve esa lista aunque herede, y entonces sabe qué marcaron los demás en esos bienes. Los demás no la ven hasta la propuesta. | Alguien tiene que decidir qué se hace con ellos. Es la única información que se deduce, y solo con la fase cerrada. |
+| VP-7 | 2026-12-31 | Un representante con intereses propios puede mirar, pero no decidir. No se pasa a preferencias hasta que haya otro sin ellos, que se puede añadir con el inventario abierto. | Consulta legal: hace falta un defensor judicial. |
+| VP-8 | 2026-12-31 | No se pasa a preferencias con otras reglas que las del Código Civil o Galicia. El inventario y su PDF sí se pueden usar. | El motor solo aplica esas reglas. |
+| VP-9 | 2026-12-31 | Que un bien vaya aparte de la parte, y que una donación tenga dispensa, se pregunta siempre. Nunca se rellena solo. | Cambia el dinero de todas las personas (ML-1 y ML-3). |
+| VP-10 | 2026-12-31 | Toda condición exige indicar dónde lo dice, y la ven todas las personas de esa herencia, con quién la introdujo. Se cuestiona con una alegación. | Proceso garantista. |
+| VP-11 | 2026-12-31 | Un legado de dinero se anota como deuda de la herencia. No se admiten legados de bienes a personas que no participan. | Es lo más simple. Lo segundo se puede ampliar si hace falta. |
+| VP-12 | 2026-12-31 | El derecho de otra persona sobre un bien (`gravamenCent`) va en un campo distinto de la hipoteca, y lo calcula un profesional. | ML-2: uno va con el bien y la otra la paga la herencia. |
+| VP-13 | 2026-12-31 | El borrador se guarda solo mientras no se ha enviado. Tras enviar, los cambios no valen hasta enviarlos de nuevo. | Lo enviado no debe cambiar sin que la persona lo decida. |
+
 ## Pantallas del heredero
 
 Con prefijo propio para no chocar con la numeración de otros hitos. Son del diseño: falta aplicarlas en el servidor.

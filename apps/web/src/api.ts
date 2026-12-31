@@ -1,4 +1,4 @@
-import type { Alegacion, DetalleProceso, Evento, Inventario, ResumenProceso, Yo } from '@coherencia/comun';
+import type { Alegacion, DetalleProceso, Evento, Inventario, MisPreferencias, PreferenciasRecibidas, ResumenProceso, SeguimientoPreferencias, SinInteres, Voluntad, Yo } from '@coherencia/comun';
 import { QueryClient, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { t } from './textos/index.ts';
 
@@ -42,6 +42,11 @@ export const consultas = {
   proceso: (id: string) => queryOptions({ queryKey: ['procesos', id], queryFn: () => llamar<DetalleProceso>('GET', `/procesos/${id}`) }),
   inventario: (id: string) => queryOptions({ queryKey: ['procesos', id, 'inventario'], queryFn: () => llamar<Inventario>('GET', `/procesos/${id}/inventario`) }),
   alegaciones: (id: string) => queryOptions({ queryKey: ['procesos', id, 'alegaciones'], queryFn: () => llamar<Alegacion[]>('GET', `/procesos/${id}/alegaciones`) }),
+  voluntad: (id: string) => queryOptions({ queryKey: ['procesos', id, 'voluntad'], queryFn: () => llamar<Voluntad>('GET', `/procesos/${id}/condiciones`) }),
+  preferencias: (id: string) => queryOptions({ queryKey: ['procesos', id, 'preferencias'], queryFn: () => llamar<MisPreferencias>('GET', `/procesos/${id}/preferencias`) }),
+  seguimiento: (id: string) => queryOptions({ queryKey: ['procesos', id, 'seguimiento'], queryFn: () => llamar<SeguimientoPreferencias>('GET', `/procesos/${id}/preferencias/seguimiento`) }),
+  recibidas: (id: string) => queryOptions({ queryKey: ['procesos', id, 'recibidas'], queryFn: () => llamar<PreferenciasRecibidas>('GET', `/procesos/${id}/preferencias/recibidas`) }),
+  sinInteres: (id: string) => queryOptions({ queryKey: ['procesos', id, 'sin-interes'], queryFn: () => llamar<SinInteres>('GET', `/procesos/${id}/preferencias/sin-interes`) }),
   actividad: (id: string) => queryOptions({ queryKey: ['procesos', id, 'actividad'], queryFn: () => llamar<Evento[]>('GET', `/procesos/${id}/actividad`) }),
 };
 

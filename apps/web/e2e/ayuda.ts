@@ -37,9 +37,13 @@ export const revisar = async (page: Page) => {
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${String(++captura).padStart(2, '0')}.png`, fullPage: true });
 };
 let captura = 0;
-export const otraPersona = async (b: Browser) => (await b.newContext({ locale: 'es-ES', viewport: { width: 375, height: 812 } })).newPage();
+/** Cada persona entra desde su propia dirección: el límite de enlaces por IP sigue activo en las pruebas. */
+let ip = 0;
+const cabeceras = () => ({ 'X-Forwarded-For': `10.0.0.${++ip}` });
+export const otraPersona = async (b: Browser) => (await b.newContext({ extraHTTPHeaders: cabeceras(), locale: 'es-ES', viewport: { width: 375, height: 812 } })).newPage();
 export const boton = (p: Page, name: string | RegExp) => p.getByRole('button', { name });
 export const entrar = async (page: Page, correo: string) => {
+  await page.context().setExtraHTTPHeaders(cabeceras());
   await page.goto('/entrar');
   await page.getByLabel('Tu correo').fill(correo);
   await boton(page, 'Recibir enlace').click();
@@ -64,4 +68,5 @@ export const aceptar = async (page: Page, correo: string) => {
   await expect(page.getByRole('heading', { name: 'Mira tu correo' })).toBeVisible();
   await page.goto(await enlaceDe(correo, '/entrar/confirmar'));
   await boton(page, 'Entrar').click();
+  await expect(page).not.toHaveURL(/entrar|invitacion/);
 };

@@ -1,4 +1,4 @@
-import type { Bien, DetalleProceso, Inventario as Datos } from '@coherencia/comun';
+import type { Bien, Condicion, DetalleProceso, Inventario as Datos } from '@coherencia/comun';
 import { type Bien as BienUi, type Categoria, FichaBien, type OrigenValor, PantallaInventario } from '@coherencia/ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
@@ -8,9 +8,10 @@ import { consultas, urlAdjunto, useCambio } from '../api.ts';
 import { Boton, Cargando, Fallo, nombreDe } from '../componentes.tsx';
 import { Documentos } from './Documentos.tsx';
 import { MapaBienes } from './MapaBienes.tsx';
+import { frase } from '../voluntad/frase.ts';
 import { fecha, t } from '../textos/index.ts';
 
-const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien): BienUi => {
+const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien, condiciones: Condicion[]): BienUi => {
   const fotos = b.adjuntos.filter((x) => x.tipo === 'FOTO').map((x, i) => ({
     url: urlAdjunto(p.id, x.id), alt: t('bien.fotoDe', { n: i + 1, nombre: b.nombre }),
   }));
@@ -28,6 +29,7 @@ const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien): BienUi => {
     descripcion: b.descripcion ?? undefined, origenValor: (b.origenValor ?? 'ESTIMACION_COORDINADOR').toLowerCase() as OrigenValor, fechaValor: b.fechaValor ?? '',
     herencia: p.herencias.length > 1 ? b.herencias.map((h) => nombreDe(p, h.herenciaId)).join(', ') : undefined,
     datos: datos.length ? datos : undefined, fuenteDatos: c ? t('cata.fuente', { fecha: fecha(c.consultadoEn) }) : undefined,
+    condiciones: condiciones.filter((x) => x.bienes.some((y) => y.id === b.id)).map((x) => ({ texto: frase(p, x), clausula: x.clausula, introducidaPor: x.introducidaPor })),
     recuerdos: suyos.filter((x) => x.tipo === 'RECUERDO'), comentarios: suyos.filter((x) => x.tipo === 'COMENTARIO'),
   };
 };
@@ -35,6 +37,7 @@ const paraPantalla = (p: DetalleProceso, inv: Datos, b: Bien): BienUi => {
 /** Lo que ve quien hereda, representa u observa. */
 export const Inventario = ({ p }: { p: DetalleProceso }) => {
   const { data: inv, error } = useQuery(consultas.inventario(p.id));
+  const condiciones = useQuery(consultas.voluntad(p.id)).data?.condiciones ?? [];
   const cambio = useCambio(p.id);
   const [enMapa, setEnMapa] = useState<string>();
   useEffect(() => { document.title = `${t('pat.titulo')} · ${t('app.nombre')}`; }, []);
@@ -52,7 +55,7 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
     <>
       <PantallaInventario
         proceso={{ nombre: p.nombre, coordina: coordina?.nombre ?? '', coordinaYHereda: !!coordina?.hereda, hasta: p.fase === 'INVENTARIO' ? (p.plazoFase ?? undefined) : undefined }}
-        bienes={inv.bienes.filter((b) => b.categoria !== 'DINERO').map((b) => paraPantalla(p, inv, b))}
+        bienes={inv.bienes.filter((b) => b.categoria !== 'DINERO').map((b) => paraPantalla(p, inv, b, condiciones))}
         dineroCent={dinero.reduce((s, b) => s + (b.netoCent ?? 0), 0)}
         deudasCent={inv.deudas.reduce((s, d) => s + d.importeCent, 0)}
         parteCent={inv.parteCent ?? undefined}
@@ -69,12 +72,13 @@ export const Inventario = ({ p }: { p: DetalleProceso }) => {
         <Documentos p={p} inv={inv} />
         <p className="flex flex-wrap gap-x-6">
           <a href={`/api/procesos/${p.id}/inventario/pdf`} className="inline-flex min-h-12 items-center">{t('pat.pdf')}</a>
+          <Link to={`/procesos/${p.id}/voluntad`} className="inline-flex min-h-12 items-center">{t('vol.titulo')}</Link>
           <Link to={`/procesos/${p.id}`} className="inline-flex min-h-12 items-center">{p.nombre}</Link>
         </p>
       </div>
       {elegido && (
         <div className="co-app">
-          <FichaBien bien={paraPantalla(p, inv, elegido)} soloLectura={!inv.debeConfirmar} onCerrar={() => setEnMapa(undefined)}
+          <FichaBien bien={paraPantalla(p, inv, elegido, condiciones)} soloLectura={!inv.debeConfirmar} onCerrar={() => setEnMapa(undefined)}
             onRecuerdo={(x) => recordar(elegido.id, x)} onComentario={(x) => comentar(elegido.id, x)} alegaciones={alegaciones(elegido.id)} />
         </div>
       )}

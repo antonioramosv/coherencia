@@ -27,7 +27,8 @@ export class ParticipantesService {
 
   async crear(a: Acceso, d: CrearParticipante) {
     return this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR');
+      // Un representante puede hacer falta después, si el primero tiene intereses propios
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', ...(d.rol === 'REPRESENTANTE' ? ['INVENTARIO' as const] : []));
       if (d.representaAId && !(await tx.participante.count({ where: { id: d.representaAId, procesoId: a.proceso.id, rol: 'HEREDERO' } })))
         throw new BadRequestException('Solo se puede representar a un heredero de este proceso');
       const { id } = await tx.participante.create({ data: { ...d, procesoId: a.proceso.id } });
@@ -43,6 +44,7 @@ export class ParticipantesService {
       const cambiaCorreo = email !== undefined && (email ?? null) !== p.email;
       if (cambiaCorreo && p.usuarioId) throw conflicto('YA_ACEPTADA', 'Ya ha entrado con su correo, así que no se puede cambiar.');
       if (d.esArbitro && p.rol !== 'OBSERVADOR') throw new BadRequestException('Solo un observador puede ser árbitro');
+      if (d.interesPropio && p.rol !== 'REPRESENTANTE') throw new BadRequestException('Solo se indica de quien representa a alguien');
       const { count } = await tx.participante.updateMany({
         where: { id, version },
         data: { ...d, ...(cambiaCorreo ? { email, estadoInvitacion: 'SIN_INVITAR' } : {}), version: { increment: 1 } },
@@ -59,6 +61,7 @@ export class ParticipantesService {
       const p = await this.buscar(tx, a, id);
       if (p.rol === 'COORDINADOR') throw conflicto('COORDINA', 'Quien coordina no se puede eliminar.');
       if (await tx.participante.count({ where: { representaAId: id } })) throw conflicto('TIENE_REPRESENTANTE', 'Elimina antes a quien lo representa.');
+      if (await tx.condicion.count({ where: { participanteId: id } })) throw conflicto('TIENE_CONDICION', 'Una condición del testamento o una donación habla de esta persona. Elimínala antes.');
       // Cambian las cuotas: quien las estuviera editando debe enterarse
       await tx.herencia.updateMany({ where: { cuotas: { some: { participanteId: id } } }, data: { version: { increment: 1 } } });
       await tx.cuota.deleteMany({ where: { participanteId: id } });
@@ -70,7 +73,7 @@ export class ParticipantesService {
   async invitar(a: Acceso, id: string) {
     const secreto = nuevoSecreto();
     const email = await this.prisma.$transaction(async (tx) => {
-      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO');
+      await this.fases.exigir(tx, a.proceso.id, 'BORRADOR', 'INVENTARIO', 'PREFERENCIAS');
       const p = await this.buscar(tx, a, id);
       if (p.usuarioId) throw conflicto('YA_ACEPTADA', 'Ya ha aceptado la invitación.');
       if (!p.email) throw conflicto('SIN_CORREO', 'Añade antes su correo.');

@@ -17,7 +17,7 @@ export default defineConfig({
     {
       command: 'node e2e/base.mjs && node --import ./e2e/red.mjs ../api/dist/main.js',
       url: `http://localhost:${PUERTOS.api}/api/docs`,
-      env: { DATABASE_URL, ARCHIVOS_DIR: join(tmpdir(), 'coherencia-e2e'), BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
+      env: { DATABASE_URL, ARCHIVOS_DIR: join(tmpdir(), 'coherencia-e2e'), BASE_ADMIN: base, APP_URL: web, PORT: String(PUERTOS.api), PROXIES: '1', SMTP_URL: `smtp://localhost:${PUERTOS.smtp}?ignoreTLS=true` },
     },
     { command: 'pnpm vite', url: web, env: { API_URL: `http://localhost:${PUERTOS.api}`, PUERTO_WEB: String(PUERTOS.web) } },
   ],

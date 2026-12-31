@@ -44,7 +44,7 @@ Este documento es la fuente de verdad para construir la primera versión (MVP). 
 **Coordinador que también hereda.** Es un caso muy común y con conflicto de interés:
 
 - La app lo muestra a todos: "Marta coordina y también hereda".
-- Debe enviar sus preferencias como los demás y no ve las ajenas hasta que se cierra la fase.
+- Debe enviar sus preferencias como los demás y **nunca ve las ajenas**, tampoco con la fase cerrada.
 - No puede resolver en solitario una reclamación que le afecte: hace falta el visto bueno de quien reclama o de un observador designado como árbitro.
 - En España, la persona a la que el testador encarga la partición no puede ser uno de los coherederos (art. 1057 CC). Por eso la app nunca llama "contador-partidor" a un coordinador que hereda.
 
@@ -113,7 +113,8 @@ El detalle está en `docs/decisiones.md`, AL-1 a AL-15.
 - Pueden comentar y presentar **alegaciones**: un bien que falta o que sobra, un dato, una descripción, un valor, una deuda o una condición. El circuito es el mismo en todas las fases (3.3).
 - Pueden añadir recuerdos a un bien ("aquí aprendimos a nadar"), visibles para todos.
 - **Para avanzar:** alegaciones resueltas, todos los bienes valorados y cada heredero ha confirmado haber visto el inventario. El coordinador puede avanzar sin una confirmación si indica el motivo, que queda registrado.
-- Al avanzar, el inventario se **congela** como versión. Cambiarlo después obliga a volver a esta fase.
+- También hacen falta reglas de Código Civil o de Galicia en cada herencia, y un representante sin intereses propios para quien lo necesite.
+- Al avanzar, el inventario se **congela** como versión, con sus condiciones. Cambiarlo después obliga a volver a esta fase, y cada persona revisa y vuelve a enviar sus preferencias.
 
 ### Fase 2. Preferencias: "Qué te gustaría" (14 días)
 Cada heredero, en privado:
@@ -121,7 +122,7 @@ Cada heredero, en privado:
 2. La app calcula **100 puntos** a partir de lo marcado: "mucho" pesa el triple que "me gustaría". Una franja muestra que, cuantas más cosas se eligen, menos pesa cada una.
 3. "Me importa mucho" tiene cupo: un tercio de los bienes, redondeado hacia arriba **[DECIDIR]**.
 4. Una barra compara el valor de lo más deseado con su parte y lo que podría aportar. Avisa si no cabe, pero no bloquea.
-5. Puede escribir un motivo y elegir si lo comparte después o lo reserva para el coordinador.
+5. Puede escribir un motivo y elegir si lo comparte después o lo reserva para el coordinador. Si el coordinador hereda, lo reservado no lo lee nadie, y la pantalla lo dice.
 6. Puede indicar que **aceptaría compartir** un bien concreto con otras personas, con una explicación de lo que supone. Es tan privado como el resto.
 7. Indica **cuánto dinero podría aportar como máximo** para compensar a los demás si recibe bienes por encima de su cuota (por defecto, 0 €).
 
@@ -129,7 +130,7 @@ Prototipo: `docs/prototipos/preferencias.html`.
 
 Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los demás, **incluido el coordinador**, solo ven "enviado" o "pendiente".
 
-- **Para avanzar:** todos han enviado. Si alguien no responde tras dos recordatorios, el coordinador puede continuar: esa persona cuenta con 0 puntos en todo y mantiene intacta su cuota económica.
+- **Para avanzar:** todos han enviado. Si alguien no responde tras dos recordatorios, separados tres días, y otros tres días de espera, el coordinador puede continuar: esa persona cuenta con 0 puntos en todo y mantiene intacta su cuota económica.
 - **Bienes que nadie quiere:** pasan a una lista en la que el coordinador decide si se venden, se donan o se asignan igualmente. Los herederos lo ven en la propuesta.
 
 ### Fase 3. Propuesta: "Un primer reparto"
@@ -306,18 +307,20 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **Usuario** | email, nombre, idioma |
 | **Proceso** | nombre, fase, fase_previa, plazo_fase, dinero_conjunto |
 | **Herencia** | proceso, nombre, fallecido_nombre, fecha_fallecimiento, territorio, hay_testamento |
-| **Participante** | proceso, usuario (nulo hasta aceptar), rol, representa_a, es_arbitro, estado_invitacion |
+| **Participante** | proceso, usuario (nulo hasta aceptar), rol, representa_a, es_arbitro, interes_propio, estado_invitacion |
 | **Cuota** | herencia, participante, cuota_num, cuota_den |
-| **Bien** | proceso, categoría, nombre, descripción, valor_cent, carga_cent, origen_valor, fecha_valor, destino, ref_catastral, ubicación |
+| **Bien** | proceso, categoría, nombre, descripción, valor_cent, carga_cent, gravamen_cent, origen_valor, fecha_valor, destino, ref_catastral, ubicación |
 | **BienHerencia** | bien, herencia, parte_num, parte_den |
 | **DatoExterno** | bien, fuente, contenido (JSON), consultado_en |
-| **Condicion** | herencia, tipo, bienes, participante, importe_cent, cláusula, introducida_por |
+| **Condicion** | herencia, tipo, bienes, participante, aparte, paga_carga, importe_cent, dispensa, otro_donante, titular, cláusula, introducida_por |
 | **Adjunto** | bien o herencia, tipo (foto o documento), clave_almacenamiento, visible_para |
 | **Deuda** | herencia, concepto, importe_cent |
 | **InventarioVersion** | proceso, número, contenido congelado (JSON), publicado_en |
 | **Comentario** | bien, autor, texto, tipo (comentario, recuerdo) |
-| **EnvioPreferencias** | participante, inventario_version, aportacion_max_cent, enviado_en |
+| **EnvioPreferencias** | participante, inventario_version, aportacion_max_cent, enviado_en, version |
 | **Preferencia** | envío, bien, nivel, puntos, aceptaria_compartir, motivo, motivo_compartido |
+| **Recordatorio** | participante, inventario_version |
+| **DecisionBien** | inventario_version, bien, destino, participante, motivo |
 | **Propuesta** | proceso, inventario_version, número, estado, entrada_motor (JSON), version_motor, optimo, ajustada_manualmente |
 | **Asignacion** | propuesta, bien, participante, parte_num, parte_den (1/1 salvo copropiedad), obligatoria, aparte, motivo |
 | **Saldo** | propuesta, participante, importe_cent, detalle por herencia (JSON), satisfacción, explicación |
@@ -342,9 +345,9 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 |---|---|---|---|---|
 | Inventario | Sí | – | Sí | Sí |
 | Preferencias, fase abierta | **No** | Sí | No | No |
-| Preferencias, fase cerrada | Sí | Sí | No | No |
-| Motivo marcado "compartir" | Tras el cierre | Sí | Tras publicar | No |
-| Aportación máxima | Tras el cierre | Sí | No | No |
+| Preferencias, fase cerrada | Sí, **si no hereda** | Sí | No | No |
+| Motivo marcado "compartir" | Tras el cierre, si no hereda; si hereda, tras publicar | Sí | Tras publicar | No |
+| Aportación máxima | Tras el cierre, si no hereda | Sí | No | No |
 | Alegación reservada | Sí | Sí | No | No |
 | Alegación abierta | Sí | Sí | Si les afecta | Sí |
 | Respuesta a un acuerdo abierto | Solo si ha respondido | Sí | No | No |
@@ -492,6 +495,6 @@ Un hito cada vez. No se empieza el siguiente hasta que el actual pasa sus tests.
 1. **¿Quién paga?** Hipótesis: pago único por expediente a cargo del coordinador, y gratis para los herederos. No construir pagos en el MVP.
 2. **¿A quién se vende primero?** ¿A familias directamente o a despachos y notarías que la ofrezcan a sus clientes?
 3. **¿Uso en vida?** El titular podría preparar el inventario y conocer las preferencias antes de fallecer. Posible segunda versión.
-4. **¿Ve el coordinador las preferencias al cerrar la fase?** Aquí, sí. La alternativa es que solo las use el motor: más confianza, pero más difícil resolver reclamaciones.
+4. **¿Ve el coordinador las preferencias al cerrar la fase?** Aquí, solo si no hereda (confirmado por Antonio el 31 de diciembre de 2026). La alternativa es que solo las use el motor: más confianza, pero más difícil resolver reclamaciones.
 5. **Puntos estratégicos.** Alguien puede exagerar para lograr un bien. El secreto, la fuerza fija y los puntos alcanzables lo reducen, pero no lo eliminan. Hay que probarlo con familias reales.
-6. **Privacidad con dos herederos y reapertura de preferencias.** Puntos 5 a 10 de `docs/plan-hito-1.md`. Hay que resolverlos antes del Hito 4.
+6. **Privacidad con dos herederos.** Puntos 5, 6, 8 y 9 de `docs/plan-hito-1.md`. Afectan a la propuesta: hay que resolverlos en el Hito 5. La reapertura está resuelta en VP-3.

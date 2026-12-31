@@ -17,6 +17,24 @@ export const ConProceso = ({ children }: { children: (p: DetalleProceso) => Reac
   return children(data);
 };
 
+/** Una sola acción principal: lo que le toca a quien mira en esta fase. */
+const QueToca = ({ p }: { p: DetalleProceso }) => {
+  const coordina = p.miRol === 'COORDINADOR';
+  const ver = (estilo?: 'secundario') => <Enlace a="patrimonio" estilo={estilo}>{t(coordina && p.fase === 'INVENTARIO' ? 'proceso.gestionar' : 'proceso.verInventario')}</Enlace>;
+  if (p.fase !== 'PREFERENCIAS' && p.fase !== 'PROPUESTA') return <p>{ver()}</p>;
+  const seguir = (estilo?: 'secundario') => <Enlace a="preferencias/seguimiento" estilo={estilo}>{t(coordina ? 'pref.gestionar' : 'pref.verQuien')}</Enlace>;
+  return (
+    <div className="grid gap-3">
+      <p>{p.fase === 'PROPUESTA' ? t('pref.propuestaPronto') : t(p.misPreferencias === 'PENDIENTES' ? 'pref.teToca' : p.misPreferencias === 'ENVIADAS' ? 'pref.yaEnviaste' : 'pref.enCurso')}</p>
+      <div className="flex flex-wrap gap-3">
+        {p.misPreferencias && <Enlace a="preferencias" estilo={p.misPreferencias === 'ENVIADAS' ? 'secundario' : 'principal'}>{t(p.misPreferencias === 'ENVIADAS' ? 'pref.verMias' : 'pref.elegir')}</Enlace>}
+        {seguir(p.misPreferencias === 'PENDIENTES' ? 'secundario' : undefined)}
+        {ver('secundario')}
+      </div>
+    </div>
+  );
+};
+
 export const Proceso = () => (
   <ConProceso>
     {(p) => {
@@ -32,10 +50,7 @@ export const Proceso = () => (
               {p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? (
                 <div className="flex flex-wrap gap-3"><Enlace a="preparar/personas">{t('proceso.seguir')}</Enlace><Enlace a="patrimonio" estilo="secundario">{t('proceso.verInventario')}</Enlace></div>
               ) : (
-                <div className="grid gap-3">
-                  {p.fase === 'PREFERENCIAS' && <p>{t('proceso.preferenciasPronto')}</p>}
-                  <p><Enlace a="patrimonio">{t(p.miRol === 'COORDINADOR' && p.fase === 'INVENTARIO' ? 'proceso.gestionar' : 'proceso.verInventario')}</Enlace></p>
-                </div>
+                <QueToca p={p} />
               )}
               <Resumen p={p} />
               <div className="grid items-start gap-5 md:grid-cols-2">
@@ -62,6 +77,7 @@ export const Proceso = () => (
                   ))}
                 </div>
               </div>
+              <p><Link to="voluntad" className="inline-flex min-h-12 items-center">{t('vol.titulo')}</Link></p>
               <p><Link to="actividad">{t('proceso.verActividad')}</Link></p>
               <p className="max-w-prose text-base text-suave">{t('app.aviso')}</p>
             </>

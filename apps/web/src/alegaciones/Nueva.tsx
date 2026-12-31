@@ -21,9 +21,9 @@ const Formulario = ({ p }: { p: DetalleProceso }) => {
   const fijo = consulta.get('bien');
   const bienes = useQuery(consultas.inventario(p.id)).data?.bienes ?? [];
   const asuntos = asuntosEn(p.fase).filter((a) => !fijo || ASUNTOS_DE_BIEN.includes(a));
-  const [asunto, setAsunto] = useState<Alegacion['asunto'] | ''>('');
+  const [asunto, setAsunto] = useState<Alegacion['asunto'] | ''>(asuntos.find((a) => a === consulta.get('asunto')) ?? '');
   const [bienId, setBien] = useState(fijo ?? '');
-  const [herenciaId, setHerencia] = useState(p.herencias.length === 1 ? p.herencias[0].id : '');
+  const [herenciaId, setHerencia] = useState(p.herencias.length === 1 ? p.herencias[0].id : (p.herencias.find((h) => h.id === consulta.get('herencia'))?.id ?? ''));
   const [texto, setTexto] = useState('');
   const [valor, setValor] = useState('');
   const [mal, setMal] = useState(false);

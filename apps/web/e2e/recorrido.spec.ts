@@ -47,6 +47,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await page.getByLabel(/Representa a alguien/).check();
     await page.getByLabel('¿A quién representa?').selectOption('Carla');
     await revisar(page);
+    await page.getByLabel('No', { exact: true }).check();
     await boton(page, 'Guardar').click();
     await expect(page.getByText('Representa a Carla · Sin correo')).toBeVisible();
     await boton(page, 'Añadir a una persona').click();
@@ -72,6 +73,8 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await expect(page.getByRole('status')).toContainText('Guardado');
     await page.getByRole('link', { name: 'Siguiente' }).click();
     await expect(page.getByRole('heading', { name: 'Lo que hay' })).toBeVisible();
+    await page.getByRole('link', { name: 'Siguiente' }).click();
+    await expect(page.getByRole('heading', { name: 'Voluntad y condiciones' })).toBeVisible();
     await page.getByRole('link', { name: 'Siguiente' }).click();
     await expect(page.getByRole('link', { name: 'Todavía no hay ningún bien.' })).toBeVisible();
     await revisar(page);

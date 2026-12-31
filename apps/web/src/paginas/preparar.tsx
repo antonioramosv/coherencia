@@ -2,13 +2,14 @@ import { type DetalleProceso, escribirFraccion, type Herencia, leerFraccion, typ
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useParams } from 'react-router';
 import { useCambio } from '../api.ts';
-import { Boton, Campo, Enlace, Fallo, nombreDe, Opciones, papelDe, Selector, Tarjeta, Titulo } from '../componentes.tsx';
+import { Boton, Campo, Enlace, Fallo, nombreDe, papelDe, Tarjeta, Titulo } from '../componentes.tsx';
 import { t } from '../textos/index.ts';
 import { AbrirInventario, Gestion } from '../patrimonio/Gestion.tsx';
-import { CamposHerencia, deHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
+import { Condiciones } from '../voluntad/Condiciones.tsx';
+import { FormularioHerencia, NuevaPersona } from './personas.tsx';
 import { ConProceso } from './proceso.tsx';
 
-const PASOS = ['herencias', 'personas', 'cuotas', 'bienes', 'revision'] as const;
+const PASOS = ['herencias', 'personas', 'cuotas', 'bienes', 'voluntad', 'revision'] as const;
 type Paso = (typeof PASOS)[number];
 
 export const Preparar = () => {
@@ -22,7 +23,7 @@ export const Preparar = () => {
         if (n < 0 || p.miRol !== 'COORDINADOR' || p.fase !== 'BORRADOR') return <Navigate to={`/procesos/${p.id}`} replace />;
         const avisar = (id: string, si: boolean) => setSinGuardar((antes) => [...antes.filter((x) => x !== id), ...(si ? [id] : [])]);
         const ruta = (i: number) => `/procesos/${p.id}/preparar/${PASOS[i]}`;
-        const Contenido = { herencias: Herencias, personas: Personas, cuotas: Cuotas, bienes: Gestion, revision: Revision }[PASOS[n]];
+        const Contenido = { herencias: Herencias, personas: Personas, cuotas: Cuotas, bienes: Gestion, voluntad: Condiciones, revision: Revision }[PASOS[n]];
         return (
           <div className={`mx-auto grid gap-6 ${paso === 'bienes' ? '' : 'max-w-2xl'}`}>
             <nav aria-label={p.nombre}>
@@ -49,27 +50,6 @@ export const Preparar = () => {
 
 type P = { p: DetalleProceso };
 type ConAviso = P & { avisar: (id: string, sinGuardar: boolean) => void };
-
-const FormularioHerencia = ({ p, h, cerrar }: P & { h?: Herencia; cerrar: () => void }) => {
-  const [f, setF] = useState(h ? deHerencia(h) : herenciaVacia);
-  // La versión que se leyó al abrir: si alguien cambia algo mientras tanto, no se pisa
-  const [version] = useState(h?.version);
-  const cambio = useCambio(p.id);
-  return (
-    <form className="grid gap-5" onSubmit={(e) => {
-      e.preventDefault();
-      cambio.mutate(h ? { metodo: 'PATCH', ruta: `/herencias/${h.id}`, cuerpo: { ...paraEnviar(f), version } } : { metodo: 'POST', ruta: '/herencias', cuerpo: paraEnviar(f) }, { onSuccess: cerrar });
-    }}>
-      {h && <Campo etiqueta={t('herencia.nombre')} required maxLength={120} value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />}
-      <CamposHerencia valor={f} cambiar={setF} />
-      <Fallo error={cambio.error} />
-      <div className="flex flex-wrap gap-3">
-        <Boton type="submit" disabled={cambio.isPending}>{t('app.guardar')}</Boton>
-        <Boton estilo="discreto" onClick={cerrar}>{t('app.cancelar')}</Boton>
-      </div>
-    </form>
-  );
-};
 
 const Herencias = ({ p }: P) => {
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -106,42 +86,6 @@ const Herencias = ({ p }: P) => {
         </div>
       )}
     </>
-  );
-};
-
-type RolNuevo = 'HEREDERO' | 'REPRESENTANTE' | 'OBSERVADOR';
-const NuevaPersona = ({ p, cerrar }: P & { cerrar: () => void }) => {
-  const [f, setF] = useState({ nombre: '', email: '', rol: 'HEREDERO' as RolNuevo, representaAId: '', esArbitro: false });
-  const cambio = useCambio(p.id);
-  const herederos = p.participantes.filter((x) => x.rol === 'HEREDERO');
-  return (
-    <form className="grid gap-5" onSubmit={(e) => {
-      e.preventDefault();
-      const cuerpo = { nombre: f.nombre, email: f.email || null, rol: f.rol, representaAId: f.rol === 'REPRESENTANTE' ? f.representaAId : null, esArbitro: f.rol === 'OBSERVADOR' && f.esArbitro };
-      cambio.mutate({ metodo: 'POST', ruta: '/participantes', cuerpo }, { onSuccess: cerrar });
-    }}>
-      <Campo etiqueta={t('personas.nombre')} required maxLength={80} autoComplete="off" autoFocus value={f.nombre} onChange={(e) => setF({ ...f, nombre: e.target.value })} />
-      <Campo etiqueta={t('personas.correo')} opcional ayuda={t('personas.correoAyuda')} type="email" autoComplete="off" maxLength={254} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
-      <Opciones titulo={t('personas.papel')} nombre="papel" valor={f.rol} cambiar={(rol) => setF({ ...f, rol })}
-        opciones={(['HEREDERO', 'REPRESENTANTE', 'OBSERVADOR'] as const).filter((r) => r !== 'REPRESENTANTE' || herederos.length).map((valor) => ({ valor, texto: t(`personas.${valor}`), ayuda: t(`personas.${valor}Ayuda`) }))} />
-      {f.rol === 'REPRESENTANTE' && (
-        <>
-          <Selector etiqueta={t('personas.representaA')} valor={f.representaAId} cambiar={(representaAId) => setF({ ...f, representaAId })} opciones={herederos} />
-          <p className="rounded-xl bg-verde-claro p-3">{t('personas.avisoMenor')}</p>
-        </>
-      )}
-      {f.rol === 'OBSERVADOR' && (
-        <label className="flex min-h-12 cursor-pointer items-center gap-3">
-          <input type="checkbox" className="size-5 shrink-0 accent-verde" checked={f.esArbitro} onChange={(e) => setF({ ...f, esArbitro: e.target.checked })} />
-          {t('personas.arbitro')}
-        </label>
-      )}
-      <Fallo error={cambio.error} />
-      <div className="flex flex-wrap gap-3">
-        <Boton type="submit" disabled={cambio.isPending}>{t('app.guardar')}</Boton>
-        <Boton estilo="discreto" onClick={cerrar}>{t('app.cancelar')}</Boton>
-      </div>
-    </form>
   );
 };
 
@@ -262,7 +206,7 @@ const Cuotas = ({ p, avisar }: ConAviso) => (
   </>
 );
 
-const DONDE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes' } as const;
+const DONDE = { FALTAN_HEREDEROS: 'personas', CUOTAS_NO_SUMAN_UNO: 'cuotas', HEREDERO_SIN_CUOTA: 'cuotas', HEREDERO_SIN_CONTACTO: 'personas', SIN_BIENES: 'bienes', CONDICIONES_CONTRADICTORIAS: 'voluntad' } as const;
 const Revision = ({ p }: P) => (
   <>
     <Titulo>{t('revision.titulo')}</Titulo>
@@ -271,8 +215,8 @@ const Revision = ({ p }: P) => (
         <h2>{t('revision.falta')}</h2>
         <ul className="mt-2 list-disc pl-6">
           {p.pendientes.map((x) => (
-            <li key={x.codigo + (x.herenciaId ?? '') + (x.participanteId ?? '')} className="py-1">
-              <Link to={`/procesos/${p.id}/preparar/${DONDE[x.codigo]}`}>{t(`pendiente.${x.codigo}`, { nombre: nombreDe(p, x.herenciaId ?? x.participanteId) })}</Link>
+            <li key={x.codigo + (x.herenciaId ?? '') + (x.participanteId ?? '') + (x.mensaje ?? '')} className="py-1">
+              <Link to={`/procesos/${p.id}/preparar/${DONDE[x.codigo]}`}>{x.mensaje ?? t(`pendiente.${x.codigo}`, { nombre: nombreDe(p, x.herenciaId ?? x.participanteId) })}</Link>
             </li>
           ))}
         </ul>

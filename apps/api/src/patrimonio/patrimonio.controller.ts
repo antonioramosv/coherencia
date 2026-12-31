@@ -51,6 +51,7 @@ export class PatrimonioController {
   async cambiarFase(@AccesoActual() a: Acceso, @Body() d: CambiarFaseDto) {
     const { desde } = await this.fases.cambiar(a, d);
     if (d.a === 'INVENTARIO') await this.avisos.inventarioAbierto(a, desde !== 'BORRADOR');
+    else await this.avisos.aTodos(a, d.a === 'PREFERENCIAS' ? 'PREFERENCIAS' : 'PREFERENCIAS_CERRADAS');
   }
 
   @Post('bienes')

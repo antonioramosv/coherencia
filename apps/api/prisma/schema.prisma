@@ -106,6 +106,7 @@ model Proceso {
   comentarios    Comentario[]
   inventarios    InventarioVersion[]
   alegaciones    Alegacion[]
+  condiciones    Condicion[]
   creadoEn       DateTime            @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn  DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -126,6 +127,8 @@ model Herencia {
   bienes             BienHerencia[]
   deudas             Deuda[]
   documentos         Adjunto[]
+  condiciones        Condicion[]    @relation("herencia")
+  otrasDonaciones    Condicion[]    @relation("otra_herencia")
   creadoEn           DateTime       @default(now()) @map("creado_en") @db.Timestamptz
   actualizadoEn      DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
 
@@ -134,34 +137,42 @@ model Herencia {
 }
 
 model Participante {
-  id                String           @id @default(uuid()) @db.Uuid
-  procesoId         String           @map("proceso_id") @db.Uuid
-  proceso           Proceso          @relation(fields: [procesoId], references: [id])
+  id                 String              @id @default(uuid()) @db.Uuid
+  procesoId          String              @map("proceso_id") @db.Uuid
+  proceso            Proceso             @relation(fields: [procesoId], references: [id])
   /// Nulo hasta que acepta la invitación.
-  usuarioId         String?          @map("usuario_id") @db.Uuid
-  usuario           Usuario?         @relation(fields: [usuarioId], references: [id])
-  nombre            String
+  usuarioId          String?             @map("usuario_id") @db.Uuid
+  usuario            Usuario?            @relation(fields: [usuarioId], references: [id])
+  nombre             String
   /// Nulo si lo representa otra persona.
-  email             String?
-  rol               Rol
-  representaAId     String?          @map("representa_a_id") @db.Uuid
-  representaA       Participante?    @relation("representacion", fields: [representaAId], references: [id])
-  representantes    Participante[]   @relation("representacion")
-  esArbitro         Boolean          @default(false) @map("es_arbitro")
-  estadoInvitacion  EstadoInvitacion @default(SIN_INVITAR) @map("estado_invitacion")
-  version           Int              @default(0)
-  cuotas            Cuota[]
-  invitaciones      Invitacion[]
-  comentarios       Comentario[]     @relation("autor")
-  alegaciones       Alegacion[]
-  pasosAlegacion    AlegacionPaso[]
-  acuerdosPedidos   Acuerdo[]
-  acuerdos          AcuerdoParte[]   @relation("parte")
-  respondidos       AcuerdoParte[]   @relation("respondido_por")
+  email              String?
+  rol                Rol
+  representaAId      String?             @map("representa_a_id") @db.Uuid
+  representaA        Participante?       @relation("representacion", fields: [representaAId], references: [id])
+  representantes     Participante[]      @relation("representacion")
+  esArbitro          Boolean             @default(false) @map("es_arbitro")
+  /// Solo representantes: tiene intereses propios en el reparto y no puede decidir por la persona a la que representa.
+  interesPropio      Boolean             @default(false) @map("interes_propio")
+  estadoInvitacion   EstadoInvitacion    @default(SIN_INVITAR) @map("estado_invitacion")
+  version            Int                 @default(0)
+  cuotas             Cuota[]
+  invitaciones       Invitacion[]
+  comentarios        Comentario[]        @relation("autor")
+  alegaciones        Alegacion[]
+  pasosAlegacion     AlegacionPaso[]
+  acuerdosPedidos    Acuerdo[]
+  acuerdos           AcuerdoParte[]      @relation("parte")
+  respondidos        AcuerdoParte[]      @relation("respondido_por")
+  condiciones        Condicion[]         @relation("persona")
+  condicionesPuestas Condicion[]         @relation("introducida_por")
+  envios             EnvioPreferencias[]
+  recordatorios      Recordatorio[]
+  asignados          DecisionBien[]      @relation("asignado_a")
+  decididos          DecisionBien[]      @relation("decidido_por")
   /// Se borra si cambia algo de lo que confirmó haber visto.
-  inventarioVistoEn DateTime?        @map("inventario_visto_en") @db.Timestamptz
-  creadoEn          DateTime         @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn     DateTime         @updatedAt @map("actualizado_en") @db.Timestamptz
+  inventarioVistoEn  DateTime?           @map("inventario_visto_en") @db.Timestamptz
+  creadoEn           DateTime            @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn      DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@unique([procesoId, usuarioId])
   @@unique([procesoId, email])
@@ -265,30 +276,35 @@ enum TipoComentario {
 }
 
 model Bien {
-  id            String         @id @default(uuid()) @db.Uuid
-  procesoId     String         @map("proceso_id") @db.Uuid
-  proceso       Proceso        @relation(fields: [procesoId], references: [id])
+  id            String          @id @default(uuid()) @db.Uuid
+  procesoId     String          @map("proceso_id") @db.Uuid
+  proceso       Proceso         @relation(fields: [procesoId], references: [id])
   categoria     Categoria
   nombre        String
   descripcion   String?
   /// Nulo mientras no se conoce.
-  valorCent     BigInt?        @map("valor_cent")
-  cargaCent     BigInt         @default(0) @map("carga_cent")
-  origenValor   OrigenValor?   @map("origen_valor")
-  fechaValor    DateTime?      @map("fecha_valor") @db.Date
-  destino       Destino        @default(REPARTIR)
-  refCatastral  String?        @map("ref_catastral")
+  valorCent     BigInt?         @map("valor_cent")
+  cargaCent     BigInt          @default(0) @map("carga_cent")
+  /// Usufructo de otra persona o servidumbre: va siempre con el bien, no es una deuda.
+  gravamenCent  BigInt          @default(0) @map("gravamen_cent")
+  origenValor   OrigenValor?    @map("origen_valor")
+  fechaValor    DateTime?       @map("fecha_valor") @db.Date
+  destino       Destino         @default(REPARTIR)
+  refCatastral  String?         @map("ref_catastral")
   direccion     String?
   lat           Float?
   lon           Float?
-  version       Int            @default(0)
+  version       Int             @default(0)
   herencias     BienHerencia[]
   datosExternos DatoExterno[]
   adjuntos      Adjunto[]
   comentarios   Comentario[]
   alegaciones   Alegacion[]
-  creadoEn      DateTime       @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn DateTime       @updatedAt @map("actualizado_en") @db.Timestamptz
+  condiciones   CondicionBien[]
+  preferencias  Preferencia[]
+  decisiones    DecisionBien[]
+  creadoEn      DateTime        @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn DateTime        @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@index([procesoId])
   @@map("bien")
@@ -385,16 +401,19 @@ model Comentario {
 
 /// Inventario congelado al terminar su fase.
 model InventarioVersion {
-  id                 String   @id @default(uuid()) @db.Uuid
-  procesoId          String   @map("proceso_id") @db.Uuid
-  proceso            Proceso  @relation(fields: [procesoId], references: [id])
+  id                 String              @id @default(uuid()) @db.Uuid
+  procesoId          String              @map("proceso_id") @db.Uuid
+  proceso            Proceso             @relation(fields: [procesoId], references: [id])
   numero             Int
   contenido          Json
   /// Por qué se siguió sin la confirmación de alguien.
-  motivoSinConfirmar String?  @map("motivo_sin_confirmar")
-  publicadoEn        DateTime @default(now()) @map("publicado_en") @db.Timestamptz
-  creadoEn           DateTime @default(now()) @map("creado_en") @db.Timestamptz
-  actualizadoEn      DateTime @updatedAt @map("actualizado_en") @db.Timestamptz
+  motivoSinConfirmar String?             @map("motivo_sin_confirmar")
+  envios             EnvioPreferencias[]
+  recordatorios      Recordatorio[]
+  decisiones         DecisionBien[]
+  publicadoEn        DateTime            @default(now()) @map("publicado_en") @db.Timestamptz
+  creadoEn           DateTime            @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn      DateTime            @updatedAt @map("actualizado_en") @db.Timestamptz
 
   @@unique([procesoId, numero])
   @@map("inventario_version")
@@ -564,4 +583,148 @@ model AcuerdoParte {
 
   @@unique([acuerdoId, participanteId])
   @@map("acuerdo_parte")
+}
+
+enum TipoCondicion {
+  BIEN_PARA
+  BIEN_NO_PARA
+  JUNTOS
+  NO_VENDER
+  USUFRUCTO
+  DONACION
+
+  @@map("tipo_condicion")
+}
+
+/// Lo que dispuso la persona fallecida o ya entregó en vida, con el sitio donde lo dice.
+model Condicion {
+  id               String          @id @default(uuid()) @db.Uuid
+  procesoId        String          @map("proceso_id") @db.Uuid
+  proceso          Proceso         @relation(fields: [procesoId], references: [id])
+  herenciaId       String          @map("herencia_id") @db.Uuid
+  herencia         Herencia        @relation("herencia", fields: [herenciaId], references: [id], onDelete: Restrict)
+  tipo             TipoCondicion
+  bienes           CondicionBien[]
+  participanteId   String?         @map("participante_id") @db.Uuid
+  participante     Participante?   @relation("persona", fields: [participanteId], references: [id], onDelete: Restrict)
+  /// true: además de su parte. Nulo si no es de un bien para una persona.
+  aparte           Boolean?
+  pagaCarga        Boolean         @default(false) @map("paga_carga")
+  importeCent      BigInt?         @map("importe_cent")
+  dispensa         Boolean?
+  /// Donaron dos personas. Si la herencia de la segunda está en el reparto, va en `otraHerencia`.
+  dosDonantes      Boolean         @default(false) @map("dos_donantes")
+  otraHerenciaId   String?         @map("otra_herencia_id") @db.Uuid
+  otraHerencia     Herencia?       @relation("otra_herencia", fields: [otraHerenciaId], references: [id], onDelete: Restrict)
+  titular          String?
+  clausula         String
+  introducidaPorId String          @map("introducida_por_id") @db.Uuid
+  introducidaPor   Participante    @relation("introducida_por", fields: [introducidaPorId], references: [id])
+  version          Int             @default(0)
+  creadoEn         DateTime        @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn    DateTime        @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([procesoId])
+  @@map("condicion")
+}
+
+model CondicionBien {
+  condicionId String    @map("condicion_id") @db.Uuid
+  condicion   Condicion @relation(fields: [condicionId], references: [id], onDelete: Cascade)
+  bienId      String    @map("bien_id") @db.Uuid
+  bien        Bien      @relation(fields: [bienId], references: [id], onDelete: Restrict)
+
+  @@id([condicionId, bienId])
+  @@index([bienId])
+  @@map("condicion_bien")
+}
+
+enum Nivel {
+  MUCHO
+  GUSTARIA
+  IGUAL
+  NO
+
+  @@map("nivel")
+}
+
+/// Respuesta de una persona sobre un inventario congelado. Secreta mientras la fase está abierta:
+/// solo la lee PreferenciasService.
+model EnvioPreferencias {
+  id                  String            @id @default(uuid()) @db.Uuid
+  /// Quien hereda, aunque responda quien la representa.
+  participanteId      String            @map("participante_id") @db.Uuid
+  participante        Participante      @relation(fields: [participanteId], references: [id])
+  inventarioVersionId String            @map("inventario_version_id") @db.Uuid
+  inventarioVersion   InventarioVersion @relation(fields: [inventarioVersionId], references: [id])
+  aportacionMaxCent   BigInt            @default(0) @map("aportacion_max_cent")
+  /// Nulo mientras es un borrador.
+  enviadoEn           DateTime?         @map("enviado_en") @db.Timestamptz
+  preferencias        Preferencia[]
+  version             Int               @default(0)
+  creadoEn            DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn       DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([participanteId, inventarioVersionId])
+  @@map("envio_preferencias")
+}
+
+model Preferencia {
+  id               String            @id @default(uuid()) @db.Uuid
+  envioId          String            @map("envio_id") @db.Uuid
+  envio            EnvioPreferencias @relation(fields: [envioId], references: [id], onDelete: Cascade)
+  bienId           String            @map("bien_id") @db.Uuid
+  bien             Bien              @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  nivel            Nivel
+  puntos           Int
+  compartiria      Boolean           @default(false) @map("aceptaria_compartir")
+  motivo           String?
+  motivoCompartido Boolean           @default(false) @map("motivo_compartido")
+  creadoEn         DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn    DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([envioId, bienId])
+  @@map("preferencia")
+}
+
+/// Avisos a quien no ha respondido. Hacen falta dos para seguir sin esa persona.
+model Recordatorio {
+  id                  String            @id @default(uuid()) @db.Uuid
+  participanteId      String            @map("participante_id") @db.Uuid
+  participante        Participante      @relation(fields: [participanteId], references: [id])
+  inventarioVersionId String            @map("inventario_version_id") @db.Uuid
+  inventarioVersion   InventarioVersion @relation(fields: [inventarioVersionId], references: [id])
+  creadoEn            DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn       DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@index([inventarioVersionId, participanteId])
+  @@map("recordatorio")
+}
+
+enum DestinoSinInteres {
+  VENDER
+  DONAR
+  ASIGNAR
+
+  @@map("destino_sin_interes")
+}
+
+/// Qué se hace con un bien que nadie quiere.
+model DecisionBien {
+  id                  String            @id @default(uuid()) @db.Uuid
+  inventarioVersionId String            @map("inventario_version_id") @db.Uuid
+  inventarioVersion   InventarioVersion @relation(fields: [inventarioVersionId], references: [id])
+  bienId              String            @map("bien_id") @db.Uuid
+  bien                Bien              @relation(fields: [bienId], references: [id], onDelete: Cascade)
+  destino             DestinoSinInteres
+  participanteId      String?           @map("participante_id") @db.Uuid
+  participante        Participante?     @relation("asignado_a", fields: [participanteId], references: [id])
+  motivo              String
+  decididoPorId       String            @map("decidido_por_id") @db.Uuid
+  decididoPor         Participante      @relation("decidido_por", fields: [decididoPorId], references: [id])
+  creadoEn            DateTime          @default(now()) @map("creado_en") @db.Timestamptz
+  actualizadoEn       DateTime          @updatedAt @map("actualizado_en") @db.Timestamptz
+
+  @@unique([inventarioVersionId, bienId])
+  @@map("decision_bien")
 }

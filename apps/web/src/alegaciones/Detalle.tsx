@@ -155,7 +155,7 @@ const Accion = ({ que, ...px }: P & { que: AccionAlegacion }) => {
       <>
         <h3>{t('ale.aplicar')}</h3>
         <p>{t('ale.aplicarAyuda')}</p>
-        {ASUNTOS_DE_INVENTARIO.includes(x.asunto) && <p><Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/${x.bienId ? `bienes/${x.bienId}` : 'patrimonio'}`}>{x.bienId ? t('ale.irBien', { nombre: x.sobre }) : t('ale.irInventario')}</Link></p>}
+        {ASUNTOS_DE_INVENTARIO.includes(x.asunto) && <p><Link className="inline-flex min-h-12 items-center" to={`/procesos/${p.id}/${x.bienId ? `bienes/${x.bienId}` : x.asunto === 'TESTAMENTO' ? 'voluntad' : 'patrimonio'}`}>{x.bienId ? t('ale.irBien', { nombre: x.sobre }) : t(x.asunto === 'TESTAMENTO' ? 'ale.irVoluntad' : 'ale.irInventario')}</Link></p>}
         <ConTexto {...px} ruta="/aplicacion" etiqueta={t('ale.aplicarTexto')} boton={t('ale.aplicarBoton')} />
       </>
     );

@@ -53,8 +53,11 @@ export class ProcesosController {
   }
 
   @Post(':procesoId/participantes')
-  crearParticipante(@AccesoActual() a: Acceso, @Body() d: CrearParticipanteDto) {
-    return this.participantes.crear(a, d);
+  async crearParticipante(@AccesoActual() a: Acceso, @Body() d: CrearParticipanteDto) {
+    const r = await this.participantes.crear(a, d);
+    // Con el inventario abierto ya hay algo que enseñarle
+    if (a.proceso.fase !== 'BORRADOR' && d.email) await this.participantes.invitar(a, r.id);
+    return r;
   }
   @Patch(':procesoId/participantes/:participanteId') @HttpCode(204)
   cambiarParticipante(@AccesoActual() a: Acceso, @Param('participanteId') id: string, @Body() d: CambiarParticipanteDto) {
