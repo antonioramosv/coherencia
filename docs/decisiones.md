@@ -70,7 +70,7 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 
 ## Alegaciones y acuerdos
 
-Circuito único para todas las fases, desde el inventario hasta la aceptación. Lo pidió Antonio el 2026-12-31: garantista y por escrito, pensando en hermanos enemistados. AL-1 está pendiente de su confirmación.
+Circuito único para todas las fases, desde el inventario hasta la aceptación. Lo pidió Antonio el 2026-12-31: garantista y por escrito, pensando en hermanos enemistados. Antonio eligió AL-1 el mismo día.
 
 | N.º | Fecha | Decisión | Motivo |
 |---|---|---|---|
