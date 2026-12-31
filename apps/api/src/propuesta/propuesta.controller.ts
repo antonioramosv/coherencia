@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { CalcularDto, DecidirSinInteresDto, MiPropuestaDto, MoverBienDto, PreguntarCompartirDto, PublicarDto, ResponderCompartirDto, RevisarAportacionDto, TallerDto, VerPropuestaDto } from '../comun/dto.ts';
 import { Limitar } from '../comun/limite.ts';
 import { type Acceso, AccesoActual, ConVoz, Permitir } from '../comun/permisos.ts';

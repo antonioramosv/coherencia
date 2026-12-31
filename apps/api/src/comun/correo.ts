@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { createTransport, type Transporter } from 'nodemailer';
 import { waitUntil } from '@vercel/functions';
@@ -48,6 +49,15 @@ export const conTls = (smtp: string) => {
   return u.href;
 };
 
+/**
+ * Mientras el dominio no esté autenticado, Brevo cambia el remitente en algunos envíos, pero deja el nuestro en la
+ * respuesta y en el identificador si no se indican.
+ */
+export const sinRemitente = (appUrl: string) => {
+  const { hostname } = new URL(appUrl);
+  return { replyTo: `Coherencia <no-responder@${hostname}>`, messageId: `<${randomUUID()}@${hostname}>` };
+};
+
 @Injectable()
 export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
@@ -55,6 +65,7 @@ export class CorreoSmtp extends Correo {
     // Los personajes de una demo no tienen buzón
     if (/@[0-9a-f]{8}\.vidal\.example$/.test(m.para)) return;
     this.transporte ??= createTransport({ url: conTls(config.smtpUrl), auth: config.smtpAcceso });
-    await this.transporte.sendMail({ from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
+    const oculto = sinRemitente(config.appUrl);
+    await this.transporte.sendMail({ ...oculto, from: config.correoDe, to: m.para, replyTo: m.responderA ?? oculto.replyTo, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }

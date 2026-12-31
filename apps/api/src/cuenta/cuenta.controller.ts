@@ -2,7 +2,7 @@ import { applyDecorators, BadRequestException, Body, Controller, Delete, Get, He
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiConsumes } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { LimitarAcceso } from '../acceso/acceso.service.ts';
 import { CambiarCorreoDto, CambiarPerfilDto, ConTokenDto, HerenciaDeCuentaDto, SesionAbiertaDto, YoDto } from '../comun/dto.ts';
 import { Limitar } from '../comun/limite.ts';

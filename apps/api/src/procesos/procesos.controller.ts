@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import {
   CambiarCuotasDto, CambiarNecesariasDto, CambiarHerenciaDto, CambiarParticipanteDto, CambiarProcesoDto, CrearHerenciaDto, CrearParticipanteDto, CrearProcesoDto,
   DetalleProcesoDto, EventoDto, ProcesoEnListaDto, ResumenProcesoDto,

@@ -4,7 +4,7 @@ Aplicación web para repartir una herencia por fases. La especificación (`COHER
 
 ## Estado
 
-Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta), 6 (acuerdo y cierre) y 7 (pulido y datos de demostración) terminados. Es el último de la especificación. Falta publicar (`docs/publicar.md`), cuando Antonio lo pida.
+Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias), 5 (propuesta), 6 (acuerdo y cierre) y 7 (pulido y datos de demostración) terminados. Es el último de la especificación. Publicada en https://coherencia-one.vercel.app (`docs/publicar.md`): lo que entra en la rama por defecto se publica solo.
 
 ## Comandos
 
@@ -33,7 +33,7 @@ Hitos 1 (motor de reparto), 2 (base), 3 (patrimonio), 4 (voluntad y preferencias
 - `apps/api/src/mensajes`: mensajes individuales y del grupo de cada herencia (MS-1 a MS-12). Los individuales nunca salen por un evento, correo o log
 - `apps/api/src/voluntad` y `apps/api/src/preferencias`: condiciones de origen y fase 2 (VP-1 a VP-13). Solo `puedeLeerlas` da acceso a respuestas ajenas
 - `apps/api/src/cuenta` y `apps/web/src/cuenta`: perfil, sesiones, relevo de la coordinación y eliminación (CU-1 a CU-12). Solo `BorradoService` borra un proceso. Una tabla nueva que cuelgue de un proceso se añade allí, y los datos personales, en `DatosService`
-- `apps/api/src/administracion` y `apps/web/src/administracion`: panel de administración (AD-1 a AD-9). `AdminGuard` protege todo `/api/admin`, y cada cambio se anota en `RegistroAdmin`. Quién puede registrarse está en `apps/api/src/acceso/registro.ts`
+- `apps/api/src/administracion` y `apps/web/src/administracion`: panel de administración (AD-1 a AD-11). `AdminGuard` protege todo `/api/admin`, y cada cambio se anota en `RegistroAdmin`. Quién puede registrarse está en `apps/api/src/acceso/registro.ts`
 - `apps/api/src/contacto` y `apps/web/src/contacto`: formulario para escribir al responsable (AD-10). Su correo nunca sale en la web ni en un correo a otra persona
 - `apps/api/src/campana` y `apps/web/src/campana`: lo que espera una decisión y las novedades (UI-16 a UI-18). Una fase nueva añade ahí lo suyo
 - `apps/api/src/conservacion`: cuánto se guarda un reparto cerrado, avisos y borrado (CI-14, PU-1 a PU-5). La tarea diaria nunca borra sin los cuatro avisos entregados

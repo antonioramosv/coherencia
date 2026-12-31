@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { AvisosDto, VerAvisosDto } from '../comun/dto.ts';
 import { UsuarioActual } from '../comun/permisos.ts';
 import type { Usuario } from '../generado/client.ts';

@@ -3,7 +3,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBody, ApiConsumes } from '@nestjs/swagger';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import {
   CambiarAdjuntoDto, AvisosCatastroDto, BuscarDireccionDto, BuscarPuntoDto, BuscarReferenciaDto, CambiarBienDto, CambiarDeudaDto, CambiarFaseDto, CrearBienDto,
   CrearComentarioDto, CrearDeudaDto, ImportarBienesDto, InventarioDto, RespuestaCatastroDto, SubirAdjuntoDto,

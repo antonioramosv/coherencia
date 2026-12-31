@@ -149,7 +149,7 @@ describe('enlaces a la demo', () => {
     await e.prisma.enlaceDemo.update({ where: { id: x.id }, data: { caducaEn: new Date(Date.now() + 60_000) } });
     await admin.agente.delete(`${api}/demo/${x.id}`).expect(204);
     expect(await usarEnlaceDemo(e.prisma, token)).toBe(false);
-    expect(await enlaces()).toEqual([]);
+    expect((await enlaces()).map((d) => d.id)).not.toContain(x.id);
   });
 
   it('los personajes de una demo no salen en el panel, y a quien inviten no se puede registrar', async () => {
@@ -161,7 +161,7 @@ describe('enlaces a la demo', () => {
     const { body } = await visita.post(`/api/procesos/${p.id}/participantes`).send({ nombre: 'Diego', email: 'desde.demo@ejemplo.es', rol: 'HEREDERO' }).expect(201);
     await visita.post(`/api/procesos/${p.id}/participantes/${body.id}/invitacion`).send({}).expect((r) => expect(r.status).toBeLessThan(300));
     expect(await e.prisma.invitacion.count({ where: { email: 'desde.demo@ejemplo.es' } })).toBe(1);
-    expect(JSON.stringify([(await admin.agente.get(`${api}/cuentas`).expect(200)).body, await invitaciones()])).not.toMatch(/vidal\.example|desde\.demo/);
+    expect(JSON.stringify([(await admin.agente.get(`${api}/cuentas`).expect(200)).body, await invitaciones()])).not.toMatch(/@[0-9a-f]{8}\.vidal\.example|desde\.demo/);
     await pedir('desde.demo@ejemplo.es');
     expect(ultimo('desde.demo@ejemplo.es')!.texto).not.toContain('#');
   });

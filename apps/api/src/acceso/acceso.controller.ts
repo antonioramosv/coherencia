@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, HttpCode, Post, Req, Res } from '@nestjs/common';
 import type { Response } from 'express';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { ConTokenDto, EntrarDto, PedirEnlaceDto, YoDto } from '../comun/dto.ts';
 import { cookieSesion, nombreCookie, type Peticion, ponerCookie, Publico, UsuarioActual } from '../comun/permisos.ts';
 import { paraYo } from '../cuenta/yo.ts';

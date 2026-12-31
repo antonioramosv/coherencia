@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put, StreamableFile } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { AlegacionesService } from '../alegaciones/alegaciones.service.ts';
 import {
   CerrarDto, CierreDto, ConvocarEncuentroDto, ProbarCambiosDto, ProponerIntercambioDto, PruebaDto, ResponderIntercambioDto, ResponderPropuestaDto, RetomarDto, TerminarEncuentroDto,

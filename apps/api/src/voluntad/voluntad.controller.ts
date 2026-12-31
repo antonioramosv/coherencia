@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, Post, Put } from '@nestjs/common';
-import { ZodResponse } from 'nestjs-zod';
+import { ZodResponse } from '../comun/respuesta.ts';
 import { CambiarCondicionDto, CrearCondicionDto, VoluntadDto } from '../comun/dto.ts';
 import { type Acceso, AccesoActual } from '../comun/permisos.ts';
 import { VoluntadService } from './voluntad.service.ts';

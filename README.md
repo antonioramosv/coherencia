@@ -9,6 +9,8 @@
 
 <p align="center">Repartir una herencia entre todos, con un criterio que cualquiera puede entender.</p>
 
+<p align="center"><a href="https://coherencia-one.vercel.app">coherencia-one.vercel.app</a></p>
+
 Muchas herencias se atascan porque alguien siente que no le escucharon o que nadie explicó el reparto. En Coherencia, la familia reúne los bienes, cada persona dice en privado qué le importa y un algoritmo propone el reparto más equilibrado posible. La decisión siempre es de la familia.
 
 ![Propuesta de Ana: recibe el piso y aporta 40.000 € para completar una parte de 110.000 €](docs/capturas/propuesta.png)
@@ -106,7 +108,7 @@ La [especificación](COHERENCIA.md) describe el producto, y las [decisiones](doc
 
 ## Estado y límites
 
-Proyecto personal, sin fines comerciales. Todavía no está publicado en internet.
+Proyecto personal, sin fines comerciales.
 
 - Aplica las reglas del Código Civil y de Galicia. En otros territorios con derecho propio solo sirve el inventario.
 - El Catastro no cubre el País Vasco ni Navarra. Allí los inmuebles se añaden a mano.
