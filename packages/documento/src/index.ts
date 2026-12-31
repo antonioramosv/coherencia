@@ -1,0 +1,4 @@
+export { documentoAcuerdo, documentoSinAcuerdo } from './documento.js';
+export { DocumentoInvalido } from './comprobar.js';
+export { AVISO, ALCANCE } from './textos.js';
+export { HITOS, REGLAS, type DatosAcuerdo, type DatosSinAcuerdo } from './tipos.js';

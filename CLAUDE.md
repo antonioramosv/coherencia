@@ -22,6 +22,7 @@ Hitos 1 (motor de reparto) y 2 (base) terminados. El Hito 3 (patrimonio) espera 
 
 - `packages/motor`: motor de reparto, puro (Hito 1)
 - `packages/comun`: esquemas Zod, tipos y formato de dinero (Hito 2)
+- `packages/documento`: PDF final, con acuerdo o sin él, sin conexión a la API
 - `packages/ui`: pantallas del heredero con datos de ejemplo, sin conexión a la API
 - `apps/api`: NestJS y Prisma (Hito 2)
 - `apps/web`: React y Vite (Hito 2)
