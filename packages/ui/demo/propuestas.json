@@ -1,6 +1,7 @@
 {
   "carmen": {
     "optimo": true,
+    "avisos": [],
     "personas": [
       {
         "id": "ana",
@@ -8,9 +9,13 @@
         "parteCent": 11000000,
         "valorBienesCent": 15300000,
         "importeCent": -4300000,
-        "bienesIds": [
-          "piso",
-          "piano"
+        "bienes": [
+          {
+            "id": "piso"
+          },
+          {
+            "id": "piano"
+          }
         ]
       },
       {
@@ -19,9 +24,13 @@
         "parteCent": 11000000,
         "valorBienesCent": 6600000,
         "importeCent": 4400000,
-        "bienesIds": [
-          "finca",
-          "reloj"
+        "bienes": [
+          {
+            "id": "finca"
+          },
+          {
+            "id": "reloj"
+          }
         ]
       },
       {
@@ -30,9 +39,13 @@
         "parteCent": 11000000,
         "valorBienesCent": 2100000,
         "importeCent": 8900000,
-        "bienesIds": [
-          "coche",
-          "joyas"
+        "bienes": [
+          {
+            "id": "coche"
+          },
+          {
+            "id": "joyas"
+          }
         ]
       }
     ],
@@ -99,6 +112,7 @@
   },
   "manuelYRosa": {
     "optimo": true,
+    "avisos": [],
     "personas": [
       {
         "id": "ana",
@@ -106,8 +120,10 @@
         "parteCent": 20000000,
         "valorBienesCent": 20000000,
         "importeCent": 0,
-        "bienesIds": [
-          "piso"
+        "bienes": [
+          {
+            "id": "piso"
+          }
         ]
       },
       {
@@ -116,8 +132,10 @@
         "parteCent": 20000000,
         "valorBienesCent": 18000000,
         "importeCent": 2000000,
-        "bienesIds": [
-          "casa"
+        "bienes": [
+          {
+            "id": "casa"
+          }
         ]
       }
     ],
@@ -167,6 +185,137 @@
             "nombre": "Herencia del padre",
             "parteCent": 10000000,
             "valorBienesCent": 0
+          }
+        ]
+      }
+    ]
+  },
+  "carmenCompartiendo": {
+    "optimo": true,
+    "avisos": [
+      "«Joyas» queda en copropiedad. Cualquiera de sus dueños podrá pedir en cualquier momento que se divida o se venda, salvo que pactéis no hacerlo, como máximo durante diez años que se pueden prorrogar. Conviene dejar por escrito quién lo usa, quién paga los gastos y cómo se sale."
+    ],
+    "personas": [
+      {
+        "id": "ana",
+        "nombre": "Ana",
+        "parteCent": 11000000,
+        "valorBienesCent": 15450000,
+        "importeCent": -4450000,
+        "bienes": [
+          {
+            "id": "piso"
+          },
+          {
+            "id": "joyas",
+            "parte": {
+              "num": 1,
+              "den": 2
+            },
+            "con": [
+              "carla"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "bruno",
+        "nombre": "Bruno",
+        "parteCent": 11000000,
+        "valorBienesCent": 6600000,
+        "importeCent": 4400000,
+        "bienes": [
+          {
+            "id": "finca"
+          },
+          {
+            "id": "reloj"
+          }
+        ]
+      },
+      {
+        "id": "carla",
+        "nombre": "Carla",
+        "parteCent": 11000000,
+        "valorBienesCent": 1950000,
+        "importeCent": 9050000,
+        "bienes": [
+          {
+            "id": "coche"
+          },
+          {
+            "id": "joyas",
+            "parte": {
+              "num": 1,
+              "den": 2
+            },
+            "con": [
+              "ana"
+            ]
+          },
+          {
+            "id": "piano"
+          }
+        ]
+      }
+    ],
+    "vistas": [
+      {
+        "yo": "ana",
+        "explicacion": [
+          "Recibes Piso.",
+          "Piso es uno de los bienes a los que diste más puntos: 43 de 100.",
+          "Compartes Joyas con Carla: tienes la mitad, que descuenta de tu parte.",
+          "Tus bienes valen 154.500 €, 44.500 € más que tu parte (110.000 €). Aportas esa cantidad, dentro del máximo que indicaste."
+        ],
+        "satisfaccion": {
+          "propia": 64,
+          "minimoGrupo": 64
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 15450000
+          }
+        ]
+      },
+      {
+        "yo": "bruno",
+        "explicacion": [
+          "Recibes Finca y Reloj.",
+          "Tus bienes valen 66.000 € y tu parte es de 110.000 €, así que recibes 44.000 € en dinero.",
+          "Piso vale más que tu parte y lo que indicaste que podrías aportar."
+        ],
+        "satisfaccion": {
+          "propia": 100,
+          "minimoGrupo": 64
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 6600000
+          }
+        ]
+      },
+      {
+        "yo": "carla",
+        "explicacion": [
+          "Recibes Coche y Piano.",
+          "Coche es uno de los bienes a los que diste más puntos: 43 de 100.",
+          "Compartes Joyas con Ana: tienes la mitad, que descuenta de tu parte.",
+          "Tus bienes valen 19.500 € y tu parte es de 110.000 €, así que recibes 90.500 € en dinero."
+        ],
+        "satisfaccion": {
+          "propia": 78,
+          "minimoGrupo": 64
+        },
+        "porHerencia": [
+          {
+            "nombre": "Herencia de Carmen",
+            "parteCent": 11000000,
+            "valorBienesCent": 1950000
           }
         ]
       }

@@ -59,6 +59,33 @@ test('propuesta: aportar o recibir, y sin mínimo del grupo con dos personas', (
   expect(screen.getByText('Qué se compensa entre las herencias')).toBeTruthy();
 });
 
+test('compartir: solo en lo que se quiere, y se desmarca al dejar de quererlo', async () => {
+  const u = userEvent.setup();
+  let actual: Preferencias = { niveles: {}, motivos: {}, aportacionMaxCent: 0 };
+  const Prueba = () => {
+    const [valor, setValor] = useState(actual);
+    actual = valor;
+    return <PantallaPreferencias {...{ proceso, bienes, parteCent, valor }} onCambio={setValor} onEnviar={nada} onModificar={nada} />;
+  };
+  render(<Prueba />);
+  const joyas = within(screen.getByRole('group', { name: 'Joyas' }));
+  expect(joyas.queryByLabelText('Aceptaría compartirlo')).toBeNull();
+  await u.click(joyas.getByRole('radio', { name: 'Me gustaría' }));
+  expect((joyas.getByLabelText('Aceptaría compartirlo') as HTMLInputElement).checked).toBe(false);
+  await u.click(joyas.getByLabelText('Aceptaría compartirlo'));
+  expect(actual.compartiria).toEqual(['joyas']);
+  await u.click(joyas.getByRole('radio', { name: 'No lo quiero' }));
+  expect(actual.compartiria).toEqual([]);
+  expect(joyas.queryByLabelText('Aceptaría compartirlo')).toBeNull();
+});
+
+test('propuesta: un bien compartido dice qué parte, con quién y qué riesgo tiene', () => {
+  render(<PantallaPropuesta proceso={proceso} propuesta={propuestaDe('carmen', 'ana', true)} />);
+  expect(screen.getByRole('heading', { name: /^Recibes/ }).textContent).toContain('la mitad de Joyas');
+  expect(screen.getByText('Te corresponde la mitad. Lo compartes con Carla.')).toBeTruthy();
+  expect(screen.getByText(/queda en copropiedad/)).toBeTruthy();
+});
+
 test('decisión: estar de acuerdo pide confirmación y alegar exige motivo', async () => {
   const u = userEvent.setup();
   const onAceptar = vi.fn();

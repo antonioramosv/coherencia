@@ -113,7 +113,7 @@
   .co-app textarea { resize: vertical; }
   .co-app select { min-height: 3.25rem; margin-bottom: .5rem; }
   .co-app textarea[aria-invalid="true"] { border-color: var(--color-error); border-width: 2px; }
-  .co-formulario .co-casilla { display: flex; gap: .7rem; align-items: center; min-height: 3rem; font-weight: 400; line-height: 1.25; cursor: pointer; }
+  :is(.co-formulario, .co-compartir) .co-casilla { display: flex; gap: .7rem; align-items: center; min-height: 3rem; font-weight: 400; line-height: 1.25; cursor: pointer; }
   .co-casilla input { width: 1.6rem; height: 1.6rem; flex: none; accent-color: var(--color-verde); }
   .co-hecho { font-weight: 600; }
   .co-hecho:empty, .co-error:empty { display: none; }
@@ -203,6 +203,9 @@
   .co-opciones label:has(:focus-visible) { outline: 3px solid var(--co-foco); outline-offset: 2px; z-index: 1; }
   .co-opciones .co-sin-cupo { background: var(--color-papel); color: var(--color-suave); }
   .co-eleccion .co-nota { margin-top: .5rem; }
+
+  .co-compartir ul { display: grid; gap: .4rem; list-style: disc; padding-left: 1.2rem; margin-bottom: .6rem; }
+  .co-compartir + .co-desplegable { margin-top: -.25rem; }
 
   .co-importe { font: 700 2rem/1.1 var(--font-serif); letter-spacing: -.02em; }
   .co-deslizador { display: flex; gap: .75rem; align-items: center; }

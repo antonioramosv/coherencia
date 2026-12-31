@@ -67,6 +67,8 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-7 | 2026-12-31 | Identidad: un anillo que se cierra como símbolo y para explicar el reparto, y fotos grandes de los bienes. Fondo blanco, berenjena y letra Figtree. | Elección de Antonio, que pide además un tono serio: colores apagados, formas contenidas y sin adornos. Sustituye al fondo crudo, el verde y la serifa de la sección 7. |
 | UI-8 | 2026-12-31 | En el anillo, la vuelta completa es la parte de cada persona. Lo que aporta va por fuera, en el color del dinero. | Así se ve que todas las partes se completan, y aportar no parece una pérdida. |
 | UI-9 | 2026-12-31 | Se alega sobre un bien o sobre todo el reparto. La pantalla dice que la lee quien coordina, y muestra la contestación junto a la alegación. | Es lo mínimo que se puede prometer mientras no se decida quién más la lee (UI-4). |
+| UI-10 | 2026-12-31 | «Aceptaría compartirlo» solo aparece en lo que se quiere, sin marcar, y se desmarca al dejar de quererlo. Lo que supone está junto a la casilla. | Compartir es voluntario (MC-1). El motor no admite compartir algo que no se quiere. |
+| UI-11 | 2026-12-31 | Un bien compartido se muestra con su fracción, el valor del bien entero y las demás personas. | La fracción evita redondeos, y el valor entero no se confunde con lo que descuenta de su parte. |
 
 ## Motor: cambios por la ley
 

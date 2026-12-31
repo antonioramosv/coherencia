@@ -1,4 +1,4 @@
-import type { Bien, Centimos, Nivel, Preferencias, Proceso, Propuesta, ReglaCierre } from '../src/index.js';
+import type { Bien, Centimos, Nivel, ParteDe, Preferencias, Proceso, Propuesta, ReglaCierre } from '../src/index.js';
 import calculadas from './propuestas.json' with { type: 'json' };
 import casa from './fotos/casa.jpg';
 import coche from './fotos/coche.jpg';
@@ -17,9 +17,10 @@ export interface Caso {
   personas: { id: string; nombre: string; preferencias: Preferencias }[];
 }
 
-const preferencias = (aportaEuros: number, niveles: Record<string, Nivel>, motivos: Preferencias['motivos'] = {}): Preferencias => ({
+const preferencias = (aportaEuros: number, niveles: Record<string, Nivel>, motivos: Preferencias['motivos'] = {}, compartiria: string[] = []): Preferencias => ({
   niveles,
   motivos,
+  compartiria,
   aportacionMaxCent: aportaEuros * 100,
 });
 
@@ -118,10 +119,10 @@ const carmen: Caso = {
     {
       id: 'ana',
       nombre: 'Ana',
-      preferencias: preferencias(50_000, { piso: 'mucho', joyas: 'mucho', piano: 'gustaria', reloj: 'igual', coche: 'no' }, { piso: { texto: 'Me gustaría vivir aquí.', compartido: true } }),
+      preferencias: preferencias(50_000, { piso: 'mucho', joyas: 'mucho', piano: 'gustaria', reloj: 'igual', coche: 'no' }, { piso: { texto: 'Me gustaría vivir aquí.', compartido: true } }, ['joyas']),
     },
     { id: 'bruno', nombre: 'Bruno', preferencias: preferencias(0, { piso: 'mucho', finca: 'gustaria', reloj: 'gustaria', joyas: 'igual', piano: 'igual', coche: 'igual' }) },
-    { id: 'carla', nombre: 'Carla', preferencias: preferencias(0, { coche: 'mucho', joyas: 'mucho', piano: 'gustaria', finca: 'igual', reloj: 'igual', piso: 'igual' }) },
+    { id: 'carla', nombre: 'Carla', preferencias: preferencias(0, { coche: 'mucho', joyas: 'mucho', piano: 'gustaria', finca: 'igual', reloj: 'igual', piso: 'igual' }, {}, ['joyas']) },
   ],
 };
 
@@ -187,17 +188,31 @@ export const REGLAS = {
   },
 } satisfies Record<string, ReglaCierre>;
 
+/** Ana y Carla aceptarían compartirlo, y el motor lo ofrece como opción. */
+export const BIEN_COMPARTIDO = 'joyas';
+
+type Calculada = {
+  optimo: boolean;
+  avisos: string[];
+  personas: (Omit<ParteDe, 'bienes'> & { bienes: { id: string; parte?: { num: number; den: number }; con?: string[] }[] })[];
+  vistas: Pick<Propuesta, 'yo' | 'explicacion' | 'satisfaccion' | 'porHerencia'>[];
+};
+
 /** Lo que verían esas personas con sus preferencias iniciales, según el motor (`test/demo.test.ts`). */
-export const propuestaDe = (caso: IdCaso, yo: string): Propuesta => {
-  const { explicacion, satisfaccion, porHerencia, ...x } = calculadas[caso].vistas.find((v) => v.yo === yo)!;
+export const propuestaDe = (caso: IdCaso, yo: string, compartiendo = false): Propuesta => {
+  const c = (calculadas as Record<string, Calculada>)[compartiendo && caso === 'carmen' ? 'carmenCompartiendo' : caso];
   return {
-    version: 1,
-    publicadaEn: '2027-02-01',
-    yo: x.yo,
-    optimo: calculadas[caso].optimo,
-    explicacion,
-    satisfaccion,
-    porHerencia,
-    personas: calculadas[caso].personas.map(({ bienesIds, ...p }) => ({ ...p, bienes: bienesIds.map((id) => casos[caso].bienes.find((b) => b.id === id)!) })),
+    ...c.vistas.find((v) => v.yo === yo)!,
+    version: compartiendo ? 2 : 1,
+    publicadaEn: compartiendo ? '2027-02-05' : '2027-02-01',
+    optimo: c.optimo,
+    avisos: c.avisos,
+    personas: c.personas.map((p) => ({
+      ...p,
+      bienes: p.bienes.map(({ id, parte, con = [] }) => ({
+        ...casos[caso].bienes.find((b) => b.id === id)!,
+        ...(parte && { compartido: { ...parte, con: con.map((x) => casos[caso].personas.find((q) => q.id === x)!.nombre) } }),
+      })),
+    })),
   };
 };
