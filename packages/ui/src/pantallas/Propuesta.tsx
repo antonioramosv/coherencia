@@ -22,19 +22,22 @@ export interface PropsPropuesta {
   propuesta: Datos;
   /** Dentro de la app, con su propio menú. */
   integrada?: boolean;
+  /** Lo que haya que decir antes de la propuesta. */
+  nota?: ReactNode;
 }
 
-export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPropuesta) => {
+export const PantallaPropuesta = ({ proceso, propuesta: p, integrada, nota }: PropsPropuesta) => {
   const t = useTextos();
   const tp = t.propuesta;
   const mia = p.personas.find((x) => x.id === p.yo);
-  if (!mia) throw new Error('La propuesta no incluye a quien la mira');
-  const avisos = [p.ajustadaManualmente && tp.manual, !p.optimo && !p.ajustadaManualmente && tp.noOptima, p.dependeDeVentas && tp.ventas, ...(p.avisos ?? [])].filter((x) => typeof x === 'string');
+  if (p.yo && !mia) throw new Error('La propuesta no incluye a quien la mira');
+  const avisos = [p.ajustadaManualmente && (p.motivoAjuste ? tp.manualPor(p.motivoAjuste) : tp.manual), !p.optimo && !p.ajustadaManualmente && tp.noOptima, p.dependeDeVentas && tp.ventas, ...(p.avisos ?? [])].filter((x) => typeof x === 'string');
   const s = p.satisfaccion;
 
   return (
-    <Pantalla integrada={integrada} cabecera={<Cabecera proceso={proceso} fase="propuesta" titulo={tp.titulo} intro={tp.intro} />}>
-        <section className="co-parte" aria-labelledby="resumen">
+    <Pantalla integrada={integrada} cabecera={<Cabecera proceso={proceso} fase="propuesta" titulo={mia ? tp.titulo : tp.tituloSinParte} intro={mia && tp.intro} />}>
+        {nota}
+        {mia ? <section className="co-parte" aria-labelledby="resumen">
           <AnilloDeParte persona={mia} posicion={p.personas.indexOf(mia)}>
             <span>{t.tuParte}</span>
             <strong>{euros(mia.parteCent)}</strong>
@@ -44,7 +47,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPro
             <Cuentas mia={mia} tono={tonoDe(p.personas.indexOf(mia))} />
             <p className="co-suave">{tp.version(p.version, fecha(p.publicadaEn))}</p>
           </div>
-        </section>
+        </section> : <p className="co-suave">{tp.version(p.version, fecha(p.publicadaEn))}</p>}
 
         {avisos.map((a) => (
           <p key={a} className="co-nota">
@@ -52,7 +55,7 @@ export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPro
           </p>
         ))}
 
-        {mia.bienes.length > 0 && (
+        {mia && mia.bienes.length > 0 && (
           <section aria-labelledby="recibes">
             <h2 id="recibes">{tp.recibesTitulo}</h2>
             <ul className="co-album">
@@ -71,14 +74,14 @@ export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPro
           </section>
         )}
 
-        {p.porHerencia && p.porHerencia.length > 1 && (
+        {mia && p.porHerencia && p.porHerencia.length > 1 && (
           <section aria-labelledby="herencias">
             <h2 id="herencias">{tp.herencias}</h2>
             <Compensacion mia={mia} herencias={p.porHerencia} />
           </section>
         )}
 
-        <div className="co-dos">
+        {mia && <div className="co-dos">
           <section className="co-porque" aria-labelledby="porque">
             <h2 id="porque">{tp.porque}</h2>
             {p.explicacion.map((frase) => (
@@ -108,13 +111,43 @@ export const PantallaPropuesta = ({ proceso, propuesta: p, integrada }: PropsPro
               </div>
             </section>
           )}
-        </div>
+        </div>}
 
         <section aria-labelledby="completo">
           <h2 id="completo">{tp.completo}</h2>
           <p className="co-medida">{tp.completoAyuda}</p>
           <RepartoCompleto personas={p.personas} yo={p.yo} />
         </section>
+        {!!(p.fuera?.length || p.motivos?.length) && (
+          <div className="co-dos">
+            {!!p.fuera?.length && (
+              <section aria-labelledby="fuera">
+                <h2 id="fuera">{tp.fuera}</h2>
+                <ul className="co-lista">
+                  {p.fuera.map((b) => (
+                    <li key={b.id}>
+                      <strong>{b.nombre}</strong> · {euros(b.valorCent)}
+                      <span className="co-suave">{b.destino === 'vender' ? tp.vender : tp.donar}{b.motivo && `: ${b.motivo}`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {!!p.motivos?.length && (
+              <section aria-labelledby="motivos">
+                <h2 id="motivos">{tp.motivos}</h2>
+                <ul className="co-lista">
+                  {p.motivos.map((m) => (
+                    <li key={`${m.persona}-${m.bien}`}>
+                      «{m.texto}»
+                      <span className="co-suave">{m.persona} · {m.bien}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
         <AvisoLegal />
     </Pantalla>
   );
@@ -190,7 +223,7 @@ const Compensacion = ({ mia, herencias }: { mia: ParteDe; herencias: NonNullable
   );
 };
 
-const RepartoCompleto = ({ personas, yo }: { personas: ParteDe[]; yo: string }) => {
+const RepartoCompleto = ({ personas, yo }: { personas: ParteDe[]; yo?: string }) => {
   const t = useTextos();
   const tp = t.propuesta;
   const dinero = (x: ParteDe) => {

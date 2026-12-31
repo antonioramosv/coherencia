@@ -137,6 +137,11 @@ export const es = {
 
   propuesta: {
     titulo: 'Tu propuesta',
+    tituloSinParte: 'La propuesta',
+    fuera: 'Lo que no se reparte',
+    vender: 'Se vende',
+    donar: 'Se dona',
+    motivos: 'Lo que cada persona ha querido contar',
     version: (n: number, dia: string) => `Versión ${n}, publicada el ${dia}`,
     intro: 'Todavía no es una decisión: después podrás aceptarla o alegar.',
     recibes: (bienes: string) => `Recibes ${bienes}`,
@@ -178,6 +183,7 @@ export const es = {
     compartidoCon: (parte: string, con: string) => `Te corresponde ${parte}. Lo compartes con ${con}.`,
     valorEntero: (importe: string) => `${importe} en total`,
     manual: 'Quien coordina ha ajustado esta propuesta a mano.',
+    manualPor: (motivo: string) => `Quien coordina ha ajustado esta propuesta a mano: «${motivo}»`,
     noOptima: 'Es el mejor reparto encontrado, pero podría haber otro mejor.',
     ventas: 'Hay bienes por vender. Los importes pueden variar según el precio real de venta.',
   },

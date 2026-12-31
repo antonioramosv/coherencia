@@ -138,6 +138,8 @@ export class FasesService {
         await registrar(tx, id, a.yo.id, faltan.length ? 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA' : 'PREFERENCIAS_CERRADAS');
       } else if ((fase === 'PREFERENCIAS' || fase === 'PROPUESTA') && d.a === 'INVENTARIO') {
         await poner('INVENTARIO');
+        // Lo publicado se conserva; el borrador ya no sirve
+        await tx.propuesta.deleteMany({ where: { procesoId: id, publicadaEn: null } });
         await registrar(tx, id, a.yo.id, 'INVENTARIO_REABIERTO');
       } else throw conflicto('FASE', 'No se puede pasar a esa fase desde la actual.');
       return { desde: fase, a: d.a };

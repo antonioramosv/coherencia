@@ -21,6 +21,8 @@ export class BorradoService {
     await tx.alegacionPaso.deleteMany({ where: { alegacion: deEste } });
     await tx.alegacion.deleteMany({ where: deEste });
     await tx.evento.deleteMany({ where: deEste });
+    await tx.propuesta.deleteMany({ where: deEste });
+    await tx.ofertaCompartir.deleteMany({ where: { inventarioVersion: deEste } });
     await tx.decisionBien.deleteMany({ where: { inventarioVersion: deEste } });
     await tx.recordatorio.deleteMany({ where: { inventarioVersion: deEste } });
     await tx.envioPreferencias.deleteMany({ where: { inventarioVersion: deEste } });

@@ -5,4 +5,5 @@ export * from './patrimonio.js';
 export * from './alegaciones.js';
 export * from './voluntad.js';
 export * from './preferencias.js';
+export * from './propuesta.js';
 export * from './avisos.js';

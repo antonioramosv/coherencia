@@ -1,5 +1,6 @@
 import { expect } from 'vitest';
 import { AccesoService } from '../src/acceso/acceso.service.ts';
+import { documento } from '../src/app.ts';
 import { crearBien, crearProceso, type Entorno, type Persona } from './ayuda.ts';
 
 /** Un proceso con quien coordina y las personas que haga falta, para probar fases completas. */
@@ -33,3 +34,16 @@ export const familia = async (e: Entorno) => {
   };
 };
 export type Familia = Awaited<ReturnType<typeof familia>>;
+
+/** Todo lo que puede leer una persona, de todas las rutas de lectura de la API. */
+export const leerTodo = async (e: Entorno, f: Familia, a: Persona, bienId: string) => {
+  const alegaciones = (await a.agente.get(`${f.url}/alegaciones`)).body as { id: string }[];
+  const rutas = Object.entries(documento(e.app).paths).filter(([r, m]) => 'get' in m && (r.includes('{procesoId}') || r === '/api/procesos' || r === '/api/yo/avisos')).map(([r]) => r);
+  expect(rutas.length).toBeGreaterThan(10);
+  const textos: string[] = [];
+  for (const r of rutas) {
+    const x = await a.agente.get(r.replace('{procesoId}', f.id).replace('{alegacionId}', alegaciones[0]?.id ?? bienId).replace(/\{\w+\}/g, bienId));
+    textos.push(`${r} ${x.status} ${x.text ?? ''}`);
+  }
+  return textos;
+};

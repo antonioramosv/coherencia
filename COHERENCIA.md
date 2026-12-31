@@ -131,7 +131,7 @@ Prototipo: `docs/prototipos/preferencias.html`.
 Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los demás, **incluido el coordinador**, solo ven "enviado" o "pendiente".
 
 - **Para avanzar:** todos han enviado. Si alguien no responde tras dos recordatorios, separados tres días, y otros tres días de espera, el coordinador puede continuar: esa persona cuenta con 0 puntos en todo y mantiene intacta su cuota económica.
-- **Bienes que nadie quiere:** pasan a una lista en la que el coordinador decide si se venden, se donan o se asignan igualmente. Los herederos lo ven en la propuesta.
+- **Bienes que nadie quiere:** se proponen para la venta por defecto. Es provisional: el coordinador puede donarlos o asignarlos igualmente, con un motivo. Los herederos lo ven en la propuesta.
 
 ### Fase 3. Propuesta: "Un primer reparto"
 - El motor (sección 4) calcula el reparto. El coordinador puede fijar asignaciones obligatorias indicando el motivo, y recalcular.
@@ -151,6 +151,16 @@ Puede guardar y modificar hasta el cierre. Mientras la fase está abierta, los d
 - El coordinador responde a todas: *aceptada*, *aceptada en parte* o *rechazada*, siempre con motivo.
 - Las reclamaciones de valor o de datos aceptadas crean una nueva versión del inventario y recalculan. Las demás crean una nueva versión de la propuesta.
 - No hay un máximo de versiones: con unanimidad se repite hasta que todos acepten. Si se alarga, la app sugiere mediar o cerrar sin acuerdo, pero lo decide quien coordina.
+
+### Puesta en común (opcional, entre las alegaciones y la aceptación)
+
+Confirmada por Antonio el 31 de diciembre de 2026. Se construye en el Hito 6.
+
+- La familia se reúne fuera de la app, en persona o por vídeo. Es optativa y se puede repetir.
+- La app prepara lo que hay que hablar: alegaciones abiertas, bienes que nadie quiere y bienes que se podrían compartir. Nunca enseña preferencias privadas.
+- Durante el encuentro se prueban cambios sobre un borrador, con las cuentas a la vista.
+- Al terminar quedan un resumen escrito y una versión nueva de la propuesta.
+- Nadie acepta durante la reunión: cada persona acepta o alega después, a solas. No asistir no quita ningún derecho.
 
 ### Fase 5. Aceptación (7 días)
 - Cada heredero **acepta o alega** sobre **una versión concreta**. No existe un rechazo sin más: alegar exige un motivo y siempre recibe respuesta.
@@ -321,9 +331,9 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | **Preferencia** | envío, bien, nivel, puntos, aceptaria_compartir, motivo, motivo_compartido |
 | **Recordatorio** | participante, inventario_version |
 | **DecisionBien** | inventario_version, bien, destino, participante, motivo |
-| **Propuesta** | proceso, inventario_version, número, estado, entrada_motor (JSON), version_motor, optimo, ajustada_manualmente |
-| **Asignacion** | propuesta, bien, participante, parte_num, parte_den (1/1 salvo copropiedad), obligatoria, aparte, motivo |
-| **Saldo** | propuesta, participante, importe_cent, detalle por herencia (JSON), satisfacción, explicación |
+| **Propuesta** | proceso, inventario_version, número (nulo en el borrador), entrada y resultado del motor (JSON), version_motor, optimo, publicable, ajustada_manualmente, motivo_ajuste, publicada_en, publicada_por |
+| **OfertaCompartir** | inventario_version, bien, estado |
+| **RespuestaCompartir** | oferta, participante, num, den, acepta, respondido_por |
 | **Alegacion** | proceso, autor, asunto, bien, herencias, fase, texto, valor propuesto, abierta, estado, resultado, por_aplicar |
 | **AlegacionPaso** | alegación, autor, tipo, resultado, texto, reservado. Solo de inserción |
 | **Acuerdo** | alegación, propuesta, lanzado_por, plazo, estado |
@@ -348,6 +358,10 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 | Preferencias, fase cerrada | Sí, **si no hereda** | Sí | No | No |
 | Motivo marcado "compartir" | Tras el cierre, si no hereda; si hereda, tras publicar | Sí | Tras publicar | No |
 | Aportación máxima | Tras el cierre, si no hereda | Sí | No | No |
+| Propuesta en borrador | Sí; sin datos de los demás si hereda | – | No | No |
+| Propuesta publicada: bienes y dinero | Sí | – | Sí | Sí |
+| Explicación y encaje de cada persona | En el taller, si no hereda | Sí | No | No |
+| Quién no quiere compartir un bien, o quién sube su aportación | No | Sí | No | No |
 | Alegación reservada | Sí | Sí | No | No |
 | Alegación abierta | Sí | Sí | Si les afecta | Sí |
 | Respuesta a un acuerdo abierto | Solo si ha respondido | Sí | No | No |
@@ -497,4 +511,4 @@ Un hito cada vez. No se empieza el siguiente hasta que el actual pasa sus tests.
 3. **¿Uso en vida?** El titular podría preparar el inventario y conocer las preferencias antes de fallecer. Posible segunda versión.
 4. **¿Ve el coordinador las preferencias al cerrar la fase?** Aquí, solo si no hereda (confirmado por Antonio el 31 de diciembre de 2026). La alternativa es que solo las use el motor: más confianza, pero más difícil resolver reclamaciones.
 5. **Puntos estratégicos.** Alguien puede exagerar para lograr un bien. El secreto, la fuerza fija y los puntos alcanzables lo reducen, pero no lo eliminan. Hay que probarlo con familias reales.
-6. **Privacidad con dos herederos.** Puntos 5, 6, 8 y 9 de `docs/plan-hito-1.md`. Afectan a la propuesta: hay que resolverlos en el Hito 5. La reapertura está resuelta en VP-3.
+6. **Privacidad con dos herederos.** Resuelta en PR-5, PR-6 y PR-10 de `docs/decisiones.md`.

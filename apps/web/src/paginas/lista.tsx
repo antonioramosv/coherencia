@@ -7,7 +7,7 @@ import { Boton, Campo, Cargando, Encabezado, Enlace, Fallo, Tarjeta, Titulo } fr
 import { fecha, t } from '../textos/index.ts';
 import { CamposHerencia, herenciaVacia, paraEnviar } from './herencia.tsx';
 
-const toca = (p: ResumenProceso) => t(!p.abierto ? 'lista.tocaEsperar' : p.misPreferencias === 'PENDIENTES' ? 'lista.tocaElegir' : p.miRol === 'COORDINADOR' && p.fase === 'PREFERENCIAS' ? 'lista.tocaSeguir' : p.fase === 'INVENTARIO' && p.miRol !== 'OBSERVADOR' ? (p.miRol === 'COORDINADOR' ? 'lista.tocaGestionar' : 'lista.tocaInventario') : p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? 'lista.tocaPreparar' : 'lista.tocaVer');
+const toca = (p: ResumenProceso) => t(!p.abierto ? 'lista.tocaEsperar' : p.tePreguntan ? 'lista.tocaResponder' : p.fase === 'PROPUESTA' && p.hayPropuesta ? 'lista.tocaPropuesta' : p.fase === 'PROPUESTA' && p.miRol === 'COORDINADOR' ? 'lista.tocaProponer' : p.misPreferencias === 'PENDIENTES' ? 'lista.tocaElegir' : p.miRol === 'COORDINADOR' && p.fase === 'PREFERENCIAS' ? 'lista.tocaSeguir' : p.fase === 'INVENTARIO' && p.miRol !== 'OBSERVADOR' ? (p.miRol === 'COORDINADOR' ? 'lista.tocaGestionar' : 'lista.tocaInventario') : p.miRol === 'COORDINADOR' && p.fase === 'BORRADOR' ? 'lista.tocaPreparar' : 'lista.tocaVer');
 
 export const Lista = () => {
   const { data, error } = useQuery(consultas.procesos);

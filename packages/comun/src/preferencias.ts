@@ -108,6 +108,7 @@ export const SinInteres = z.object({
     sePuedeVender: z.boolean(),
     /** A quién se puede asignar igualmente. */
     candidatos: z.array(id),
+    /** Sin decisión, se propone para la venta. Si no se puede vender, hay que decidir. */
     decision: z.object({ destino: z.enum(DESTINOS_SIN_INTERES), participanteId: id.nullable(), motivo: z.string() }).nullable(),
   })),
 });

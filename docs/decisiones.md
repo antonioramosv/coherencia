@@ -96,6 +96,7 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-16 | 2026-12-31 | Una campana reúne lo de todas las herencias. El número cuenta solo lo que espera una decisión; las novedades, sin decisión pendiente, muestran un punto. | Que se vea lo que hace falta hacer sin crear urgencia. |
 | UI-17 | 2026-12-31 | La campana usa los mismos servicios que las pantallas y no guarda avisos: se calculan al pedirlos. Solo se guarda hasta cuándo se han visto las novedades. | Nadie se entera por ella de una alegación reservada ni de unas preferencias, y un aviso resuelto desaparece solo. |
 | UI-18 | 2026-12-31 | Son novedad los últimos 15 cambios de otras personas en 30 días, desde que cada una entró. De cada alegación, solo su último paso. | Las listas largas no se leen; el historial completo está en Actividad. |
+| UI-19 | 2026-12-31 | La campana cuenta como pendiente decir si se compartiría un bien. Revisar la aportación es solo novedad. | Es voluntario y no consta quién lo ha mirado: quedaría pendiente aunque se decida no cambiarla. |
 
 ## Alegaciones y acuerdos
 
@@ -177,3 +178,22 @@ Con prefijo propio para no chocar con otros hilos. Aplican las respuestas legale
 | MC-4 | 2026-12-30 | Si no se ofrece, no se explica. | Decir que alguien quería compartir y otra persona no revelaría preferencias. |
 | MC-5 | 2026-12-30 | Dejar un bien en copropiedad ya no aparece entre las salidas cuando no hay solución. | No debe servir para cuadrar cuentas. |
 | MC-6 | 2026-12-30 | Las partes son fracciones, no porcentajes enteros. | Entre tres hermanos, 1/3 no es 33 %. |
+
+## Propuesta (Hito 5)
+
+| N.º | Fecha | Decisión | Motivo |
+|---|---|---|---|
+| PR-1 | 2026-12-31 | Lo que nadie quiere se propone para la venta sin que nadie lo decida. Quien coordina puede donarlo o asignarlo, con motivo, y deshacerlo. Si una condición impide venderlo, hay que decidir antes de calcular. | Pedido por Antonio. |
+| PR-2 | 2026-12-31 | Hay un solo borrador por proceso. Al publicar recibe número y la base de datos impide cambiarlo. Se puede publicar otra versión sin límite, y las anteriores se siguen viendo. | Trazabilidad, y con unanimidad se itera hasta el acuerdo. |
+| PR-3 | 2026-12-31 | Publicar no cambia de fase: se sigue en Propuesta. | Las reclamaciones son del Hito 6. |
+| PR-4 | 2026-12-31 | Solo se publica un reparto calculado con los datos actuales y que respeta límites y condiciones. Si se ajustó a mano, con un motivo que leen todas las personas. | Evita publicar algo que ya no vale. |
+| PR-5 | 2026-12-31 | Quien coordina y hereda no recibe encaje, límites, explicaciones ajenas ni quién podría compartir. Tampoco puede mover bienes. | Al probar cambios descubriría los límites de los demás, y tiene interés en el resultado. |
+| PR-6 | 2026-12-31 | Si no hay reparto, quien coordina sin heredar ve cuánto falta. Si hereda, solo sabe que no lo hay y qué se podría vender. | La cantidad que falta sale de los límites ajenos. |
+| PR-7 | 2026-12-31 | Se puede pedir a todas las personas que revisen su aportación. Cada una solo puede subir la suya, y no consta quién lo hace. | Preguntar solo a una revelaría su límite. |
+| PR-8 | 2026-12-31 | Para que haya reparto se puede vender un bien que alguien quiere, pero no asignarlo. | Asignarlo a dedo se saltaría el cálculo. |
+| PR-9 | 2026-12-31 | Compartir un bien exige el sí de cada persona, y vale solo para esa versión del inventario. Con un no se descarta, sin decir de quién es. | Compartir es voluntario (MC-1) y nadie debe sentirse señalado. |
+| PR-10 | 2026-12-31 | El mínimo del grupo solo se enseña con tres personas o más. | Con dos, es el dato de la otra. |
+| PR-11 | 2026-12-31 | Los motivos compartidos se enseñan con la propuesta a quienes heredan, los representan o coordinan, y no a quien observa. | Tabla de la sección 6. |
+| PR-12 | 2026-12-31 | Al reabrir el inventario se borra el borrador. Lo publicado se conserva y deja de ser vigente. | El borrador se calculó con otros datos. |
+| PR-13 | 2026-12-31 | El resultado del motor se guarda como JSON, en lugar de las tablas Asignacion y Saldo. | Es inmutable y se lee siempre entero. |
+| PR-14 | 2026-12-31 | El cálculo se corta a los 10 segundos y se avisa si no se ha podido demostrar que sea el mejor. | Ocupa el servidor mientras trabaja. |

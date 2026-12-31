@@ -131,16 +131,20 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await revisar(bruno);
     await page.reload();
     await boton(page, 'Cerrar las preferencias').click();
-    await expect(page.getByRole('heading', { name: 'Bienes que nadie quiere' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Preparar la propuesta' })).toBeVisible();
+    await page.goto(`/procesos/${id}/preferencias/seguimiento`);
     await expect(page.getByText('Vivo al lado')).toBeVisible();
   });
 
   await test.step('Marta decide qué se hace con lo que nadie quiere', async () => {
+    await page.goto(`/procesos/${id}/propuesta`);
+    await expect(page.getByText('Se vende', { exact: true })).toBeVisible();
+    await boton(page, 'Cambiar qué se hace con Enciclopedia').click();
     await page.getByLabel('Donarlo').check();
     await page.getByLabel('¿Por qué?').fill('La biblioteca del barrio la acepta.');
     await revisar(page);
     await boton(page, 'Guardar la decisión').click();
-    await expect(page.getByText('Decidido: Donarlo.')).toBeVisible();
+    await expect(page.getByText('Se dona: La biblioteca')).toBeVisible();
     await ana.goto(`/procesos/${id}/preferencias`);
     await expect(ana.getByText('La fase está cerrada')).toBeVisible();
     await expect(boton(ana, 'Cambiar mis preferencias')).toHaveCount(0);
@@ -206,7 +210,8 @@ test('quien coordina hereda, y hay que resolver las reglas y la representación'
     await expect(page.getByText('Has enviado tus preferencias')).toBeVisible();
     await page.goto(`/procesos/${id}/preferencias/seguimiento`);
     await boton(page, 'Cerrar las preferencias').click();
-    await expect(page.getByText('Todos los bienes tienen a alguien')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Preparar la propuesta' })).toBeVisible();
+    await page.goto(`/procesos/${id}/preferencias/seguimiento`);
     await expect(page.getByRole('heading', { name: 'Lo que ha respondido cada persona' })).toHaveCount(0);
     await expect(page.getByText('Estudia piano.')).toHaveCount(0);
     await revisar(page);

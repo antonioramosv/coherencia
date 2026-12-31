@@ -15,6 +15,7 @@ import { NoExiste } from './paginas/noExiste.tsx';
 import { Preparar } from './paginas/preparar.tsx';
 import { Actividad, ConProceso, Proceso } from './paginas/proceso.tsx';
 import { MisPreferencias } from './preferencias/Mias.tsx';
+import { PaginaPropuesta } from './propuesta/Propuesta.tsx';
 import { Seguimiento } from './preferencias/Seguimiento.tsx';
 import { PaginaVoluntad } from './voluntad/Condiciones.tsx';
 import { PaginaDocumentos } from './patrimonio/Documentos.tsx';
@@ -52,6 +53,7 @@ createRoot(document.getElementById('raiz')!).render(
                 <Route path="voluntad" element={<PaginaVoluntad />} />
                 <Route path="preferencias" element={<MisPreferencias />} />
                 <Route path="preferencias/seguimiento" element={<Seguimiento />} />
+                <Route path="propuesta" element={<PaginaPropuesta />} />
                 <Route path="alegaciones" element={<ListaAlegaciones />} />
                 <Route path="alegaciones/nueva" element={<NuevaAlegacion />} />
                 <Route path="alegaciones/:alegacionId" element={<DetalleAlegacion />} />

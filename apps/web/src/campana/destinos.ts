@@ -8,6 +8,7 @@ export const dePendiente = ({ tipo, proceso, alegacion }: AvisoPendiente) => {
     case 'COORDINACION_OFRECIDA': return '/cuenta';
     case 'ELEGIR_PREFERENCIAS': return `${base}/preferencias`;
     case 'CERRAR_PREFERENCIAS': return `${base}/preferencias/seguimiento`;
+    case 'RESPONDER_COMPARTIR': case 'PREPARAR_PROPUESTA': return `${base}/propuesta`;
     default: return `${base}/patrimonio`;
   }
 };
@@ -16,6 +17,7 @@ export const deNovedad = ({ accion, proceso, alegacion, bienId }: Novedad) => {
   if (alegacion) return `${base}/alegaciones/${alegacion.id}`;
   if (!accion) return base;
   if (accion === 'DESTINO_DECIDIDO' || accion.startsWith('PREFERENCIAS')) return `${base}/preferencias/seguimiento`;
+  if (/^(PROPUESTA|APORTACION|COMPARTIR)/.test(accion)) return `${base}/propuesta`;
   if (bienId) return `${base}/bienes/${bienId}`;
   if (accion.startsWith('CONDICION')) return `${base}/voluntad`;
   if (accion.startsWith('DOCUMENTO')) return `${base}/documentos`;

@@ -3,15 +3,18 @@ import type { CambiarCuotas, CambiarHerencia, CrearHerencia, CrearProceso, Detal
 import { cambioSimultaneo, conflicto } from '../comun/errores.ts';
 import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
-import type { Prisma, Proceso, Rol, Usuario } from '../generado/client.ts';
+import type { Participante, Prisma, Proceso, Rol, Usuario } from '../generado/client.ts';
 import { herenciasVisibles } from '../patrimonio/visibilidad.ts';
 import { type DatosEvento, registrar } from './eventos.ts';
+import { decidePor, preguntasPara } from '../propuesta/pendiente.ts';
 import { contradicciones } from '../voluntad/revisar.ts';
 import { fotografiar } from './foto.ts';
 import { FasesService } from './fases.service.ts';
 
-const resumen = (p: Proceso, miRol: Rol, misPreferencias: ResumenProceso['misPreferencias'] = null): ResumenProceso => ({
-  id: p.id, nombre: p.nombre, fase: p.fase, plazoFase: p.plazoFase?.toISOString() ?? null, miRol, abierto: miRol === 'COORDINADOR' || p.fase !== 'BORRADOR', misPreferencias,
+type Toca = Pick<ResumenProceso, 'misPreferencias' | 'hayPropuesta' | 'tePreguntan'>;
+const NADA: Toca = { misPreferencias: null, hayPropuesta: false, tePreguntan: false };
+const resumen = (p: Proceso, miRol: Rol, toca = NADA): ResumenProceso => ({
+  id: p.id, nombre: p.nombre, fase: p.fase, plazoFase: p.plazoFase?.toISOString() ?? null, miRol, abierto: miRol === 'COORDINADOR' || p.fase !== 'BORRADOR', ...toca,
 });
 const conFecha = <T extends { fechaFallecimiento?: string | null }>({ fechaFallecimiento: f, ...h }: T) => ({
   ...h, fechaFallecimiento: f ? new Date(f) : f,
@@ -23,7 +26,17 @@ export class ProcesosService {
 
   async mios(u: Usuario): Promise<ResumenProceso[]> {
     const ps = await this.prisma.participante.findMany({ where: { usuarioId: u.id }, include: { proceso: true }, orderBy: { proceso: { creadoEn: 'desc' } } });
-    return Promise.all(ps.map(async (p) => resumen(p.proceso, p.rol, await this.misPreferencias(p.proceso, p))));
+    return Promise.all(ps.map(async (p) => resumen(p.proceso, p.rol, await this.toca(p.proceso, p))));
+  }
+
+  private async toca(p: Proceso, yo: Participante): Promise<Toca> {
+    const [misPreferencias, publicadas, preguntas] = await Promise.all([
+      this.misPreferencias(p, yo),
+      p.fase === 'BORRADOR' ? 0 : this.prisma.propuesta.count({ where: { procesoId: p.id, publicadaEn: { not: null } } }),
+      preguntasPara(this.prisma, p, yo.rol === 'OBSERVADOR' ? null : decidePor(yo)),
+    ]);
+    const persona = yo.representaAId ?? yo.id;
+    return { misPreferencias, hayPropuesta: publicadas > 0, tePreguntan: preguntas.aportacion || preguntas.ofertas.some((o) => o.respuestas.some((r) => r.participanteId === persona && r.acepta === null)) };
   }
 
   /** Si a quien pregunta le toca responder, y si ya lo ha hecho. */
@@ -46,7 +59,7 @@ export class ProcesosService {
   }
 
   async detalle({ proceso, yo, coordina, abierto }: Acceso): Promise<DetalleProceso> {
-    const base = { ...resumen(proceso, yo.rol, await this.misPreferencias(proceso, yo)), version: proceso.version };
+    const base = { ...resumen(proceso, yo.rol, await this.toca(proceso, yo)), version: proceso.version };
     if (!abierto) return { ...base, herencias: [], participantes: [], pendientes: [] };
     const [herencias, participantes, bienes] = await Promise.all([
 

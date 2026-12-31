@@ -5,6 +5,7 @@ import type { Acceso } from '../comun/permisos.ts';
 import { PrismaService } from '../comun/prisma.service.ts';
 import type { Usuario } from '../generado/client.ts';
 import { FasesService } from '../procesos/fases.service.ts';
+import { decidePor, preguntasPara } from '../propuesta/pendiente.ts';
 import { ProcesosService } from '../procesos/procesos.service.ts';
 
 const DIAS = 30;
@@ -15,10 +16,11 @@ const CONTADAS: (typeof ACCIONES)[number][] = [
   'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
   'BIEN_CREADO', 'BIEN_ELIMINADO', 'VALOR_CAMBIADO', 'DEUDA_CREADA', 'DEUDA_CAMBIADA', 'DEUDA_ELIMINADA', 'DOCUMENTO_ANADIDO',
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'COMENTARIO_CREADO', 'RECUERDO_CREADO',
+  'APORTACION_PEDIDA', 'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA',
   'CUENTA_ELIMINADA', 'COORDINACION_CAMBIADA',
 ];
 /** A los demás no les ayuda saber quién ha contestado ya, y puede sonar a presión. */
-const CONTADAS_A_QUIEN_COORDINA: typeof CONTADAS = ['INVITACION_ACEPTADA', 'INVENTARIO_CONFIRMADO', 'PREFERENCIAS_ENVIADAS'];
+const CONTADAS_A_QUIEN_COORDINA: typeof CONTADAS = ['INVITACION_ACEPTADA', 'INVENTARIO_CONFIRMADO', 'PREFERENCIAS_ENVIADAS', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO'];
 const breve = (x: Alegacion) => ({ id: x.id, asunto: x.asunto, sobre: x.sobre });
 
 /**
@@ -65,16 +67,30 @@ export class CampanaService {
       const tipo = ACCIONES_PRINCIPALES.find((k) => x.puedo.includes(k));
       return tipo ? [{ tipo, proceso, alegacion: breve(x), plazo: tipo === 'RESPONDER_ACUERDO' ? x.acuerdos.find((k) => k.estado === 'ABIERTO')!.plazo : null }] : [];
     });
+    const toca = await this.toca(a);
+    // Subir la aportación es voluntario y no consta quién lo ha mirado: es una novedad, no algo pendiente
+    if (toca.faltaCompartir) salida.push(deFase('RESPONDER_COMPARTIR', null));
+    if (fase === 'PROPUESTA' && a.coordina && !toca.hayPropuesta) salida.push(deFase('PREPARAR_PROPUESTA', null));
     if (fase === 'INVENTARIO') {
       if (!a.coordina && a.yo.rol !== 'OBSERVADOR' && !a.yo.inventarioVistoEn) salida.push(deFase('CONFIRMAR_INVENTARIO'));
       if (a.coordina && !(await this.fases.pendientesDeInventario(this.prisma, a.proceso.id)).length) salida.push(deFase('CERRAR_INVENTARIO', null));
     }
     if (fase === 'PREFERENCIAS') {
-      if ((await this.procesos.misPreferencias(a.proceso, a.yo)) === 'PENDIENTES') salida.push(deFase('ELEGIR_PREFERENCIAS'));
+      if (toca.misPreferencias === 'PENDIENTES') salida.push(deFase('ELEGIR_PREFERENCIAS'));
       if (a.coordina && !(await this.fases.alegacionesPendientes(this.prisma, a.proceso.id)).length && (await this.fases.respuestas(this.prisma, a.proceso.id)).every((x) => x.enviado || x.sePuedeSeguir))
         salida.push(deFase('CERRAR_PREFERENCIAS', null));
     }
     return salida;
+  }
+
+  private async toca({ proceso, yo }: Acceso) {
+    const persona = yo.rol === 'OBSERVADOR' ? null : decidePor(yo);
+    const [misPreferencias, hayPropuesta, { ofertas }] = await Promise.all([
+      this.procesos.misPreferencias(proceso, yo),
+      this.prisma.propuesta.count({ where: { procesoId: proceso.id, publicadaEn: { not: null } } }),
+      preguntasPara(this.prisma, proceso, persona),
+    ]);
+    return { misPreferencias, hayPropuesta: hayPropuesta > 0, faltaCompartir: ofertas.some((o) => o.respuestas.some((r) => r.participanteId === persona && r.acepta === null)) };
   }
 
   private async novedades(a: Acceso, proceso: Novedad['proceso'], xs: Alegacion[], desde: Date, vistas: Date | null): Promise<Novedad[]> {

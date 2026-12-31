@@ -10,6 +10,8 @@ it('cada aviso lleva a su asunto', () => {
   expect(dePendiente({ tipo: 'RESPONDER', proceso, alegacion, plazo: null })).toBe('/procesos/p/alegaciones/a');
   expect(dePendiente({ tipo: 'CONFIRMAR_INVENTARIO', proceso, alegacion: null, plazo: null })).toBe('/procesos/p/patrimonio');
   expect(dePendiente({ tipo: 'COORDINACION_OFRECIDA', proceso, alegacion: null, plazo: null })).toBe('/cuenta');
+  expect(dePendiente({ tipo: 'RESPONDER_COMPARTIR', proceso, alegacion: null, plazo: null })).toBe('/procesos/p/propuesta');
+  expect(n({ accion: 'PROPUESTA_PUBLICADA' })).toBe('/procesos/p/propuesta');
   expect(n({ alegacion })).toBe('/procesos/p/alegaciones/a');
   expect(n({ accion: 'VALOR_CAMBIADO', bienId: 'b' })).toBe('/procesos/p/bienes/b');
   expect(n({ accion: 'BIEN_ELIMINADO' })).toBe('/procesos/p/patrimonio');

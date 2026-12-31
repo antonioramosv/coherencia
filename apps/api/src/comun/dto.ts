@@ -47,6 +47,15 @@ export class RecordarDto extends createZodDto(c.Recordar) {}
 export class PreferenciasRecibidasDto extends createZodDto(c.PreferenciasRecibidas) {}
 export class SinInteresDto extends createZodDto(c.SinInteres) {}
 export class DecidirSinInteresDto extends createZodDto(c.DecidirSinInteres) {}
+export class MiPropuestaDto extends createZodDto(c.MiPropuesta) {}
+export class VerPropuestaDto extends createZodDto(c.VerPropuesta) {}
+export class TallerDto extends createZodDto(c.Taller) {}
+export class CalcularDto extends createZodDto(c.Calcular) {}
+export class MoverBienDto extends createZodDto(c.MoverBien) {}
+export class PublicarDto extends createZodDto(c.Publicar) {}
+export class RevisarAportacionDto extends createZodDto(c.RevisarAportacion) {}
+export class PreguntarCompartirDto extends createZodDto(c.PreguntarCompartir) {}
+export class ResponderCompartirDto extends createZodDto(c.ResponderCompartir) {}
 export class AlegacionDto extends createZodDto(c.Alegacion) {}
 export class CrearAlegacionDto extends createZodDto(c.CrearAlegacion) {}
 export class EscribirEnAlegacionDto extends createZodDto(c.EscribirEnAlegacion) {}
