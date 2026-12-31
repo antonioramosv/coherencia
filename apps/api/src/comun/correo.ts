@@ -48,6 +48,9 @@ export const conTls = (smtp: string) => {
   return u.href;
 };
 
+/** Brevo cambia los enlaces por otros suyos para contar los clics, y los de acceso no deben pasar por nadie. */
+const SIN_SEGUIMIENTO = { 'X-Mailin-Track': 'false', 'X-Mailin-Track-Clicks': 'false', 'X-Mailin-Track-Opens': 'false' };
+
 @Injectable()
 export class CorreoSmtp extends Correo {
   private transporte?: Transporter;
@@ -55,6 +58,6 @@ export class CorreoSmtp extends Correo {
     // Los personajes de una demo no tienen buzón
     if (/@[0-9a-f]{8}\.vidal\.example$/.test(m.para)) return;
     this.transporte ??= createTransport({ url: conTls(config.smtpUrl), auth: config.smtpAcceso });
-    await this.transporte.sendMail({ from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
+    await this.transporte.sendMail({ headers: SIN_SEGUIMIENTO, from: config.correoDe, to: m.para, replyTo: m.responderA, subject: m.asunto, text: m.texto, html: enHtml(m.asunto, m.texto, m.boton) });
   }
 }
