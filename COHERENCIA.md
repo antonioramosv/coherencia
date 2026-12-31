@@ -360,7 +360,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 - Adjuntos en almacenamiento privado. Cada descarga comprueba la sesión y el permiso. Eliminar los metadatos de ubicación de las fotos.
 - Las consultas al Catastro salen del servidor y solo llevan la referencia, la dirección o las coordenadas.
 - Alojamiento en la UE, cifrado en tránsito y en reposo, y sin analítica de terceros en el MVP.
-- Exportación y borrado de datos personales. Conservación de expedientes cerrados: 12 meses **[DECIDIR]**.
+- Exportación y borrado de datos personales desde la cuenta (CU-1 a CU-12 de `docs/decisiones.md`). Conservación de expedientes cerrados: 12 meses **[DECIDIR]**.
 - Los correos nunca incluyen importes, bienes ni preferencias: solo avisan y enlazan.
 
 ---
@@ -390,7 +390,7 @@ Todas las tablas llevan `id` (UUID), `creado_en` y `actualizado_en`.
 16. Aceptar o alegar, con resumen y confirmación.
 
 **Diseño**
-- Pensado primero para móvil. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
+- El acceso principal es el ordenador, con menú lateral y módulos separados. El móvil tiene que funcionar igual de bien. Habrá usuarios de más de 70 años: texto base de 18 px, botones de al menos 48 px y accesibilidad WCAG 2.2 AA.
 - Aspecto serio y cálido: fondo blanco, berenjena como color principal, letra Figtree, un anillo para explicar el reparto y fotos grandes de los bienes. Nada de iconografía fúnebre ni estética bancaria.
 - El rojo se reserva para errores, nunca para "aportas dinero".
 - Español al inicio, con textos en archivos de traducción para añadir gallego.

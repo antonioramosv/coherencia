@@ -1,5 +1,7 @@
 import type { Borrador, MiPropuesta, ParteDePersona, Taller } from '@coherencia/comun';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { BorradoService } from '../src/cuenta/borrado.service.ts';
+import { DatosService } from '../src/cuenta/datos.service.ts';
 import { arrancar, buzon, crearBien, type Entorno, HERENCIA, type Persona } from './ayuda.ts';
 import { type Familia, familia, leerTodo } from './ayuda-familia.ts';
 
@@ -238,6 +240,18 @@ describe('versiones', () => {
     await Promise.all([calcular(), calcular()]);
     expect(await e.prisma.propuesta.count({ where: { procesoId: f.id } })).toBe(2);
   });
+});
+
+it('borrar el proceso se lleva las propuestas, y la copia de datos solo lleva la parte propia', async () => {
+  await familiaVidal([40_000, 0, 0]);
+  await calcularYPublicar();
+  await borrador();
+  const u = await e.prisma.usuario.findUniqueOrThrow({ where: { email: bruno.email } });
+  const copia = JSON.stringify(await e.app.get(DatosService).de(u));
+  expect(copia).toContain('"propuestas":[{"version":1');
+  for (const x of ['Ana', 'Carla', SECRETO.privado]) expect(copia).not.toContain(x);
+  await e.prisma.$transaction((tx) => e.app.get(BorradoService).borrarProceso(tx, f.id));
+  expect(await e.prisma.propuesta.count({ where: { procesoId: f.id } })).toBe(0);
 });
 
 describe('compartir un bien', () => {

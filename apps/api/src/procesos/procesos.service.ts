@@ -137,11 +137,11 @@ export class ProcesosService {
   }
 
   async actividad(a: Acceso): Promise<Evento[]> {
-    const { proceso, coordina } = a;
+    const { proceso, coordina, yo } = a;
     const ve = await herenciasVisibles(this.prisma, a);
     const [eventos, participantes, herencias, bienes] = await Promise.all([
       this.prisma.evento.findMany({
-        where: { procesoId: proceso.id, ...(coordina ? {} : { visibilidad: 'TODOS' }) }, orderBy: { creadoEn: 'desc' }, take: 500,
+        where: { procesoId: proceso.id, ...(!coordina ? { visibilidad: 'TODOS' } : yo.coordinaDesde ? { OR: [{ visibilidad: 'TODOS' }, { creadoEn: { gte: yo.coordinaDesde } }] } : {}) }, orderBy: { creadoEn: 'desc' }, take: 500,
       }),
       this.prisma.participante.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),
       this.prisma.herencia.findMany({ where: { procesoId: proceso.id }, select: { id: true, nombre: true } }),

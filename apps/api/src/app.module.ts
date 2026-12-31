@@ -23,6 +23,12 @@ import { PreferenciasController } from './preferencias/preferencias.controller.t
 import { PreferenciasService } from './preferencias/preferencias.service.ts';
 import { PropuestaController } from './propuesta/propuesta.controller.ts';
 import { PropuestaService } from './propuesta/propuesta.service.ts';
+import { BorradoService } from './cuenta/borrado.service.ts';
+import { CuentaController } from './cuenta/cuenta.controller.ts';
+import { CuentaService } from './cuenta/cuenta.service.ts';
+import { DatosService } from './cuenta/datos.service.ts';
+import { RelevoController } from './cuenta/relevo.controller.ts';
+import { RelevoService } from './cuenta/relevo.service.ts';
 import { FasesService } from './procesos/fases.service.ts';
 import { ParticipantesService } from './procesos/participantes.service.ts';
 import { ProcesosController } from './procesos/procesos.controller.ts';
@@ -31,10 +37,11 @@ import { VoluntadController } from './voluntad/voluntad.controller.ts';
 import { VoluntadService } from './voluntad/voluntad.service.ts';
 
 @Module({
-  controllers: [AccesoController, ProcesosController, PatrimonioController, AlegacionesController, VoluntadController, PreferenciasController, PropuestaController, MapaController],
+  controllers: [AccesoController, CuentaController, RelevoController, ProcesosController, PatrimonioController, AlegacionesController, VoluntadController, PreferenciasController, PropuestaController, MapaController],
   providers: [
     PrismaService, AccesoService, ProcesosService, ParticipantesService, FasesService,
     BienesService, AdjuntosService, ComentariosService, CatastroService, PdfService, AvisosService, AlegacionesService, HistorialService, VoluntadService, PreferenciasService, PropuestaService,
+    CuentaService, BorradoService, DatosService, RelevoService,
     { provide: Almacen, useClass: AlmacenEnDisco },
     { provide: Correo, useClass: CorreoSmtp },
     // El orden importa: primero quién es, después si participa

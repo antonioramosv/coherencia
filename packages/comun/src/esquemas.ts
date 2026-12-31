@@ -20,6 +20,9 @@ const fechaPasada = z.iso.date().refine((f) => f <= new Date(Date.now() + 86_400
 
 export const PedirEnlace = z.object({ email });
 export const ConToken = z.object({ token });
+export const Entrar = z.object({ token, /** false en un dispositivo compartido. */ recordar: z.boolean().default(true) });
+export const CambiarCorreo = z.object({ email });
+export const OfrecerRelevo = z.object({ participanteId: id });
 export const CambiarPerfil = z.object({ nombre: texto(80).optional(), idioma: z.enum(['es', 'gl']).optional() });
 
 const herencia = {
@@ -65,6 +68,21 @@ export const CambiarCuotas = z.object({
 
 // Respuestas
 export const Yo = z.object({ id, email: z.string(), nombre: z.string().nullable(), idioma: z.string() });
+export const SesionAbierta = z.object({ id, dispositivo: z.string().nullable(), usadaEn: z.string(), estaMisma: z.boolean() });
+const persona = z.object({ id, nombre: z.string() });
+/** Qué pasa con cada herencia si se elimina la cuenta. */
+export const HerenciaDeCuenta = z.object({
+  id,
+  nombre: z.string(),
+  coordino: z.boolean(),
+  /** BORRAR: nadie más ha entrado. RELEVO: antes debe coordinarla otra persona. SIGUE: continúa sin ti. */
+  alEliminar: z.enum(['BORRAR', 'RELEVO', 'SIGUE']),
+  /** A quién se ha ofrecido la coordinación. Solo para quien coordina. */
+  ofrecidaA: persona.nullable(),
+  /** Quien coordina me la ofrece. */
+  meLaOfrecen: z.boolean(),
+  candidatos: z.array(persona),
+});
 export const ResumenProceso = z.object({
   id,
   nombre: z.string(),
@@ -123,6 +141,7 @@ export const ACCIONES = [
   'ALEGACION_PRESENTADA', 'ALEGACION_ABIERTA', 'ALEGACION_RESPONDIDA', 'ALEGACION_NO_CONFORME', 'ALEGACION_CONFORME', 'ALEGACION_RETIRADA', 'ALEGACION_CONSTANCIA', 'ALEGACION_APLICADA',
   'CONDICION_CREADA', 'CONDICION_CAMBIADA', 'CONDICION_ELIMINADA', 'PREFERENCIAS_ENVIADAS', 'RECORDATORIO_ENVIADO', 'PREFERENCIAS_CERRADAS', 'PREFERENCIAS_CERRADAS_SIN_RESPUESTA', 'DESTINO_DECIDIDO',
   'PROPUESTA_PUBLICADA', 'PROPUESTA_AJUSTADA_PUBLICADA', 'APORTACION_PEDIDA', 'COMPARTIR_PREGUNTADO', 'COMPARTIR_CONFIRMADO', 'COMPARTIR_DESCARTADO',
+  'CUENTA_ELIMINADA', 'COORDINACION_OFRECIDA', 'COORDINACION_CAMBIADA',
   'ACUERDO_LANZADO', 'ACUERDO_RESPONDIDO', 'ACUERDO_ALCANZADO', 'ACUERDO_NO_ALCANZADO',
 ] as const;
 export const Evento = z.object({
@@ -134,6 +153,9 @@ export const Evento = z.object({
   sobre: z.string().nullable(),
 });
 
+export type CambiarPerfil = z.infer<typeof CambiarPerfil>;
+export type SesionAbierta = z.infer<typeof SesionAbierta>;
+export type HerenciaDeCuenta = z.infer<typeof HerenciaDeCuenta>;
 export type Yo = z.infer<typeof Yo>;
 export type ResumenProceso = z.infer<typeof ResumenProceso>;
 export type DetalleProceso = z.infer<typeof DetalleProceso>;

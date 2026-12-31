@@ -16,6 +16,8 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
     await page.goto(await enlaceDe('marta@ejemplo.es', '/entrar/confirmar'));
     await expect(page).toHaveURL(/confirmar$/);
     await page.keyboard.press('Tab');
+    await expect(page.getByLabel('Es un dispositivo compartido')).toBeFocused();
+    await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     await expect(page.getByText('Todavía no participas')).toBeVisible();
     await revisar(page);

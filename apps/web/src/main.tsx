@@ -23,6 +23,9 @@ import { NuevoBien } from './patrimonio/Nuevo.tsx';
 import { FichaBien } from './patrimonio/Ficha.tsx';
 import { Gestion } from './patrimonio/Gestion.tsx';
 import { Inventario } from './patrimonio/Inventario.tsx';
+import { Cuenta } from './cuenta/Cuenta.tsx';
+import { ConfirmarCorreo, DeshacerCorreo, EliminarCuenta } from './cuenta/desdeCorreo.tsx';
+import { Condiciones, Privacidad } from './cuenta/Legal.tsx';
 import { t } from './textos/index.ts';
 
 const Patrimonio = () => <ConProceso>{(p) => (p.miRol === 'COORDINADOR' ? <Gestion p={p} /> : <Inventario p={p} />)}</ConProceso>;
@@ -62,9 +65,15 @@ createRoot(document.getElementById('raiz')!).render(
               <Route path="entrar" element={<Entrar />} />
               <Route path="entrar/confirmar" element={<Confirmar />} />
               <Route path="invitacion" element={<Invitacion />} />
+              <Route path="privacidad" element={<Privacidad />} />
+              <Route path="condiciones" element={<Condiciones />} />
+              <Route path="cuenta/correo" element={<ConfirmarCorreo />} />
+              <Route path="cuenta/deshacer" element={<DeshacerCorreo />} />
+              <Route path="cuenta/eliminar" element={<EliminarCuenta />} />
               <Route element={<ConSesion />}>
                 <Route index element={<Lista />} />
                 <Route path="nueva" element={<Nueva />} />
+                <Route path="cuenta" element={<Cuenta />} />
               </Route>
               <Route path="*" element={<NoExiste />} />
             </Route>

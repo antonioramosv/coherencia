@@ -26,6 +26,7 @@
   .co-app :focus-visible { outline: 3px solid var(--co-foco); outline-offset: 2px; }
   .co-app h2:focus { outline: none; }
   .co-ancho { max-width: 66rem; margin-inline: auto; padding-inline: 1.25rem; }
+  .co-integrada h1 { font-size: clamp(2rem, 6.5vw, 2.6rem); }
   .co-integrada .co-ancho { max-width: none; padding-inline: 0; }
   .co-integrada .co-cabecera { padding-block: 0; }
   .co-integrada .co-cuerpo { padding-block: 2rem 0; }
@@ -189,7 +190,7 @@
   .co-puntos-anillo .co-anillo-centro strong { font-size: 1.25rem; line-height: 1; }
   .co-puntos-anillo .co-anillo-centro span { font-size: .875rem; }
   .co-puntos-anillo > div:last-child { display: grid; gap: .2rem; }
-  .co-elecciones { display: grid; gap: 2.5rem 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr)); }
+  .co-elecciones { display: grid; gap: 2.5rem 2rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); }
   .co-eleccion .co-imagen { aspect-ratio: 2 / 1; }
   .co-eleccion .co-fila { margin-block: .8rem .7rem; }
   .co-eleccion h3 { font-size: 1.5rem; }
