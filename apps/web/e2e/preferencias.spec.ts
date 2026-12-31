@@ -47,7 +47,7 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await boton(page, 'Añadir una condición').click();
     await page.getByLabel('Tipo de condición').selectOption('Bien que no puede recibir una persona');
     await page.getByLabel('Bien').selectOption('Reloj del abuelo');
-    await page.getByLabel('Persona excluida').selectOption('Bruno');
+    await page.getByLabel('Persona que no puede recibirlo').selectOption('Bruno');
     await page.getByLabel('Referencia').fill('Error');
     await boton(page, 'Guardar').click();
     await expect(aviso(page)).toContainText('no se pueden cumplir a la vez');
@@ -89,7 +89,7 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
     await ana.getByRole('group', { name: 'Coche' }).getByLabel('Me importa mucho').click();
     await expect(aviso(ana)).toBeVisible();
     await ana.getByRole('group', { name: 'Coche' }).getByLabel('Me gustaría').check();
-    await ana.getByRole('group', { name: 'Enciclopedia' }).getByLabel('No lo quiero').check();
+    await ana.getByRole('group', { name: 'Enciclopedia' }).getByLabel('Prefiero no recibirlo').check();
     await piso.getByText('Añadir un motivo').click();
     // El borrador se guarda varias veces: hay que esperar al que ya lleva el motivo
     const conMotivo = ana.waitForResponse((r) => r.request().method() !== 'GET' && !!r.request().postData()?.includes('Vivo al lado y cuidé allí de mamá.'));
@@ -124,7 +124,7 @@ test('de las condiciones del testamento a cerrar las preferencias', async ({ pag
   await test.step('Bruno responde y Marta cierra la fase', async () => {
     await bruno.goto(`/procesos/${id}/preferencias`);
     await bruno.getByRole('group', { name: 'Coche' }).getByLabel('Me importa mucho').check();
-    await bruno.getByRole('group', { name: 'Enciclopedia' }).getByLabel('No lo quiero').check();
+    await bruno.getByRole('group', { name: 'Enciclopedia' }).getByLabel('Prefiero no recibirlo').check();
     await boton(bruno, 'Continuar').click();
     await boton(bruno, 'Continuar').click();
     await boton(bruno, 'Enviar mis preferencias').click();

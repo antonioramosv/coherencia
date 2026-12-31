@@ -108,6 +108,7 @@ Con prefijo propio para no chocar con la numeración de otros hitos. Son del dis
 | UI-28 | 2026-12-31 | Sin sesión, «/» es una página de inicio con qué hace Coherencia, y enlaces al registro (`/registro`) y a la entrada. No menciona la demo: Antonio la facilita a quien se la pide. Con sesión, «/» son sus herencias. | Lo pidió Antonio: lo primero que se vea no debe ser la herramienta, y una demo abierta gastaría recursos sin necesidad. |
 | UI-29 | 2026-12-31 | Una sola rueda explica las cinco fases con el caso A de la especificación, y al final se puede usar. Las cuentas son las del simulador, en el navegador. | Se entiende viendo el mismo ejemplo del README y de la demo, sin capturas que haya que rehacer. |
 | UI-30 | 2026-12-31 | La página de inicio se enseña sin esperar a la API. El navegador anota si la última vez había sesión, sin decir de quién, para no enseñarla a quien ya ha entrado. | En el alojamiento gratuito, el primer arranque de la API puede tardar. |
+| UI-31 | 2026-12-31 | Los textos evitan el lenguaje de contabilidad y de rechazo. Los niveles «Me da igual» y «No lo quiero» de la especificación se muestran como «Sin preferencia» y «Prefiero no recibirlo». Su significado no cambia. | Antonio pidió más tacto: detrás de cada herencia hay una persona fallecida. |
 
 ## Alegaciones y acuerdos
 

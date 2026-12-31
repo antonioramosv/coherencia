@@ -4,7 +4,7 @@ import { CASO_4_7, preparar } from './familia.ts';
 
 conCorreo();
 const de = (page: Page, bien: string, para: string) => page.getByRole('group', { name: `Destinatario de ${bien}` }).getByRole('button', { name: para });
-const cuentas = (page: Page, quien: string) => page.getByRole('list', { name: 'Cuentas de cada persona' }).getByRole('listitem').filter({ hasText: quien });
+const cuentas = (page: Page, quien: string) => page.getByRole('list', { name: 'Parte de cada persona' }).getByRole('listitem').filter({ hasText: quien });
 const centro = (page: Page) => page.getByRole('status').filter({ hasText: /repartir|equilibr/i });
 /** Un punto de la rueda, en vueltas desde arriba. */
 const enRueda = async (page: Page, vueltas: number) => {

@@ -113,7 +113,7 @@ export const resultado = (g: Guardada, publicable: boolean, aportacionPedida: bo
     const falta = r.tipo === 'sin_solucion' ? (r.salidas.find((s) => s.tipo === 'aumentar_aportaciones')?.totalCent ?? null) : null;
     return {
       tipo: 'SIN_SOLUCION',
-      causas: r.tipo !== 'sin_solucion' ? [r.mensaje] : porAportaciones && !todo ? ['No hay ningún reparto posible con lo que cada persona ha dicho que puede aportar.'] : r.causas.map((c) => c.mensaje),
+      causas: r.tipo !== 'sin_solucion' ? [r.mensaje] : porAportaciones && !todo ? ['Todavía no hay un reparto posible con lo que cada persona ha dicho que puede aportar.'] : r.causas.map((c) => c.mensaje),
       faltaCent: todo ? falta : null,
       salidas: r.tipo === 'sin_solucion' ? r.salidas.filter((s) => s.tipo === 'revisar_condiciones' || (todo && s.tipo === 'aumentar_aportacion_de' && s.importeCent !== falta)).map((s) => s.mensaje) : [],
       vender: vendibles(e, r).map((ids) => ({ bienes: ids.map(nombre) })),

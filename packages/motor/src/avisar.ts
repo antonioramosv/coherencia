@@ -51,7 +51,7 @@ export const avisoCompensa = (p: Problema, e: Evaluacion): Aviso => {
   const detalle = lista(excesos.map((x) => `${nombre(x.personaId)} recibe ${formatearEuros(x.importeCent)} más que su parte en «${herencia(x.herenciaId)}»`));
   return {
     tipo: 'compensa_entre_herencias', excesos,
-    mensaje: `Este reparto cuadra en el conjunto, pero no en cada herencia: ${detalle}. Hacienda puede mirar cada herencia por separado y cobrar impuestos por esas diferencias. Consultadlo con un asesor antes de aceptar.`,
+    mensaje: `Este reparto está equilibrado en el conjunto, pero no en cada herencia: ${detalle}. Hacienda puede mirar cada herencia por separado y cobrar impuestos por esas diferencias. Consultadlo con un asesor antes de aceptar.`,
   };
 };
 

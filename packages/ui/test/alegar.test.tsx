@@ -12,5 +12,5 @@ test('inventario: si la app trae sus alegaciones, sustituyen a los avisos y sale
   expect(screen.queryByText('Falta un bien')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: bienes[0].nombre }));
   expect(within(screen.getByRole('dialog')).getByText(`Alegar ${bienes[0].id}`)).toBeTruthy();
-  expect(screen.queryByText('No me cuadra el valor')).toBeNull();
+  expect(screen.queryByText('No estoy conforme con el valor')).toBeNull();
 });

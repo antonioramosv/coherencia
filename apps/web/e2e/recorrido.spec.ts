@@ -25,7 +25,7 @@ test('de crear una herencia a que alguien acepte la invitación', async ({ page,
   });
 
   await test.step('empieza una herencia', async () => {
-    await page.getByRole('link', { name: 'Empezar una herencia' }).click();
+    await page.getByRole('link', { name: 'Preparar una herencia' }).click();
     await page.getByLabel('Tu nombre').fill('Marta');
     await page.getByLabel('Nombre del reparto').fill('Familia Vidal');
     await page.getByLabel('Nombre de la persona fallecida').fill('Rosa Vidal');

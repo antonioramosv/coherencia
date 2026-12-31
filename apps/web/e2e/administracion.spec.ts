@@ -85,7 +85,7 @@ test('registro solo por invitación y administración', async ({ page, browser }
     await boton(rosa, 'Recibir enlace').click();
     await rosa.goto(await enlaceDe('rosa.adm@ejemplo.es', '/entrar/confirmar'));
     await boton(rosa, 'Entrar').click();
-    await expect(rosa.getByRole('link', { name: 'Empezar una herencia' })).toBeVisible();
+    await expect(rosa.getByRole('link', { name: 'Preparar una herencia' })).toBeVisible();
     const api = apiDe(rosa);
     const { id } = await api('POST', 'procesos', { nombre: 'Familia Vidal', miNombre: 'Rosa', herencia: { nombre: 'Herencia de Luis', fallecidoNombre: 'Luis', territorio: 'GALICIA' } });
     for (const nombre of ['Iván', 'Lara']) {

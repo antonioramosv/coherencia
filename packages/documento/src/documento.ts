@@ -285,7 +285,7 @@ export const documentoAcuerdo = async (datos: DatosAcuerdo): Promise<Uint8Array>
 
   const revisar = porRevisar(d);
   const excesos = d.herencias.flatMap((h) => d.saldos.flatMap((s) => s.porHerencia.filter((x) => x.herenciaId === h.id && x.importeCent < 0).map((x) => `${nombre.get(s.personaId)}, ${euros(-x.importeCent)}${d.herencias.length > 1 ? ` en «${h.nombre}»` : ''}`)));
-  if (excesos.length) revisar.push(`Hay bienes por encima de la parte de quien los recibe: ${lista(excesos)}. ${d.herencias.length > 1 ? 'Hacienda puede mirar cada herencia por separado, aunque el conjunto cuadre. ' : ''}Compensarlo puede tener impuestos.`);
+  if (excesos.length) revisar.push(`Hay bienes por encima de la parte de quien los recibe: ${lista(excesos)}. ${d.herencias.length > 1 ? 'Hacienda puede mirar cada herencia por separado, aunque el conjunto esté equilibrado. ' : ''}Compensarlo puede tener impuestos.`);
   if (d.herencias.length > 1 && new Set(d.herencias.map((h) => h.cuotas.map((c) => c.personaId).sort().join('|'))).size > 1)
     revisar.push('No todas las personas heredan en todas las herencias. Si alguien recibe a cambio bienes o dinero de una herencia que no es suya, puede hacer falta documentarlo de otra forma.');
   l.h2('Antes de formalizarlo', 36);

@@ -93,7 +93,7 @@ test('las tareas de quien hereda, en un móvil de 375 px y solo con teclado', as
     await pulsar(carla, carla.getByRole('link', { name: 'Indicar mis preferencias', exact: true }));
     await elegir(carla, carla.getByRole('group', { name: 'Coche' }), 'Me importa mucho');
     await elegir(carla, carla.getByRole('group', { name: 'Piano' }), 'Me gustaría');
-    await elegir(carla, carla.getByRole('group', { name: 'Finca' }), 'No lo quiero');
+    await elegir(carla, carla.getByRole('group', { name: 'Finca' }), 'Prefiero no recibirlo');
     await pulsar(carla, boton(carla, 'Continuar'));
     await pulsar(carla, boton(carla, 'Aportar 1.000 € más'));
     await pulsar(carla, boton(carla, 'Continuar'));

@@ -46,7 +46,7 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
     const mixto = dif.some((x) => x.d > 0) && dif.some((x) => x.d < 0);
     if (mixto && porSeparado) {
       const cada = dif.filter((x) => x.d).map(({ h, d }) => `${d > 0 ? 'aportas' : 'recibes'} ${formatearEuros(Math.abs(d))} en «${h.nombre}»`);
-      frases.push(`Tus bienes valen ${valor} y tu parte es de ${parte}. Cada herencia cuadra por separado: ${lista(cada)}.`);
+      frases.push(`Tus bienes valen ${valor} y tu parte es de ${parte}. Cada herencia se compensa por separado: ${lista(cada)}.`);
     } else if (e.saldo[i] < 0) {
       frases.push(
         `Tus bienes valen ${valor}, ${formatearEuros(-e.saldo[i])} más que tu parte (${parte}). Aportas esa cantidad, ${dentro ? 'dentro del' : 'por encima del'} máximo que indicaste.`,
@@ -55,7 +55,7 @@ export const explicar = (p: Problema, destino: number[], e: Evaluacion, origen: 
       frases.push(
         e.valorTotal[i] ? `Tus bienes valen ${valor} y tu parte es de ${parte}, así que recibes ${saldo} en dinero.` : `Recibes tu parte en dinero: ${saldo}.`,
       );
-    else frases.push(`Tus bienes valen ${valor}, justo tu parte. No aportas ni recibes dinero.`);
+    else frases.push(`Tus bienes valen ${valor}, lo mismo que tu parte. No aportas ni recibes dinero.`);
 
     // Compensación entre herencias
     const adelanta = e.aporta[i] - Math.max(0, -e.saldo[i]);
